@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>情報技術部 公式ポータルサイト</title>
+  <!-- Bulma 1.0.2 & Font Awesome -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    /* 水色ベースカラー設定（ライトモード） */
+    :root {
+      --bulma-primary-h: 199deg;
+      --bulma-primary-s: 89%;
+      --bulma-primary-l: 48%;
+      --app-bg: #f0f9ff;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #bae6fd;
+    }
+
+    /* システム設定連動のダークモード */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bulma-scheme-main: #0f172a;
+        --bulma-scheme-main-bis: #1e293b;
+        --bulma-scheme-main-ter: #334155;
+        --bulma-text: #f1f5f9;
+        --bulma-text-strong: #ffffff;
+        --bulma-border: #334155;
+        --app-bg: #0b1120;
+        --card-bg: #1e293b;
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --border-color: #0369a1;
+      }
+      .input, .textarea {
+        background-color: #0f172a !important;
+        color: #f8fafc !important;
+        border-color: #334155 !important;
+      }
+      .input::placeholder, .textarea::placeholder {
+        color: #64748b !important;
+      }
+    }
+
+    body {
+      background-color: var(--app-bg);
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    .box, .card, .modal-card-body, .modal-card-head, .modal-card-foot {
+      background-color: var(--card-bg);
+      color: var(--text-main);
+      border-color: var(--border-color);
+    }
+
+    .box, .card {
+      border: 1px solid var(--border-color);
+    }
+
+    .title, .label, .modal-card-title {
+      color: var(--text-main) !important;
+    }
+
+    .subtitle, .has-text-grey {
+      color: var(--text-muted) !important;
+    }
+
+    .table {
+      background-color: transparent;
+      color: var(--text-main);
+    }
+    .table thead th, .table td {
+      color: var(--text-main);
+      border-color: var(--border-color);
+    }
+
+    /* リッチテキストエディタ */
+    .rich-editor {
+      min-height: 150px;
+      padding: 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background-color: var(--card-bg);
+      color: var(--text-main);
+      outline: none;
+    }
+    .rich-editor:focus {
+      border-color: #0ea5e9;
+      box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.25);
+    }
+
+    /* 幹部用ワイドモーダル＆スマホ最適化 */
+    #adminModal .modal-card {
+      width: 95%;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .modal-card {
+      width: 94%;
+      max-width: 640px;
+    }
+    .tabs ul {
+      overflow-x: auto;
+      white-space: nowrap;
+      -webkit-overflow-scrolling: touch;
+    }
+    @media screen and (max-width: 768px) {
+      .section {
+        padding: 1.5rem 0.9rem;
+      }
+      .mobile-full-btns .button {
+        flex: 1 1 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ナビゲーションバー -->
+  <nav class="navbar is-primary has-shadow" role="navigation">
+    <div class="container">
+      <div class="navbar-brand">
+        <a class="navbar-item has-text-weight-bold is-size-5 has-text-white" href="#" onclick="switchView('home'); closeMobileNav();">
+          <span class="icon mr-2"><i class="fas fa-laptop-code"></i></span>
+          <span>情報技術部 ポータル</span>
+        </a>
+        <a role="button" class="navbar-burger has-text-white" id="nav-burger" aria-label="menu" aria-expanded="false">
+          <span></span><span></span><span></span><span></span>
+        </a>
+      </div>
+
+      <div id="mainNav" class="navbar-menu">
+        <div class="navbar-end">
+          <a class="navbar-item has-text-white" href="#" onclick="switchView('home'); closeMobileNav();">
+            <span class="icon is-small mr-1"><i class="fas fa-home"></i></span>
+            <span>ホーム</span>
+          </a>
+          <a class="navbar-item has-text-white" href="#" onclick="switchView('works'); closeMobileNav();">
+            <span class="icon is-small mr-1"><i class="fas fa-folder-open"></i></span>
+            <span>作品URL一覧</span>
+          </a>
+          <a id="nav-instagram" class="navbar-item has-text-white" href="https://www.instagram.com/" target="_blank" rel="noopener">
+            <span class="icon is-medium"><i class="fab fa-instagram fa-lg"></i></span>
+            <span class="is-hidden-desktop ml-1">公式Instagram</span>
+          </a>
+          <div class="navbar-item">
+            <!-- 幹部用ダッシュボードウィンドウを開くボタン -->
+            <button onclick="openAdminWindow(); closeMobileNav();" class="button is-white is-outlined is-small has-text-weight-bold is-fullwidth-mobile">
+              <span class="icon is-small"><i class="fas fa-user-shield"></i></span>
+              <span>幹部ダッシュボード</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== ビュー1: ホーム画面 ==================== -->
+  <main id="view-home" class="section">
+    <div class="container">
+
+      <!-- クイックアクセスエリア -->
+      <div class="box mb-5">
+        <div class="columns is-vcentered">
+          <div class="column">
+            <h1 class="title is-4 mb-1">情報技術部 メンバーポータル</h1>
+            <p class="is-size-7 has-text-grey">活動日程の確認、各種フォーム、共有ドライブへのアクセス</p>
+          </div>
+          <div class="column is-narrow">
+            <div class="buttons mobile-full-btns">
+              <a id="btn-google-form" href="#" target="_blank" rel="noopener" class="button is-info has-text-white">
+                <span class="icon"><i class="fas fa-file-alt"></i></span>
+                <span>Google Form</span>
+              </a>
+              <button onclick="openModal('driveModal')" class="button is-primary has-text-white">
+                <span class="icon"><i class="fab fa-google-drive"></i></span>
+                <span>Google Drive</span>
+              </button>
+              <a id="btn-instagram" href="#" target="_blank" rel="noopener" class="button is-light" title="Instagramを開く" style="flex: 0 0 auto;">
+                <span class="icon has-text-danger"><i class="fab fa-instagram fa-lg"></i></span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="columns is-variable is-5">
+        <!-- 左カラム：次の部活予定（Googleスプレッドシート連携・直近3回分） -->
+        <div class="column is-5">
+          <div class="box" style="height: 100%;">
+            <h2 class="title is-5 mb-3">
+              <span class="icon has-text-primary mr-1"><i class="far fa-calendar-check"></i></span>
+              次の部活予定（直近3回）
+            </h2>
+            <div id="schedule-list">
+              <p class="is-size-7 has-text-grey">スプレッドシートから読み込み中...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右カラム：お知らせ一覧（題名・小見出し・日付のみ表示） -->
+        <div class="column is-7">
+          <div class="box" style="height: 100%;">
+            <div class="level is-mobile mb-3">
+              <div class="level-left">
+                <h2 class="title is-5 mb-0">
+                  <span class="icon has-text-primary mr-1"><i class="fas fa-bullhorn"></i></span>
+                  お知らせ
+                </h2>
+              </div>
+              <div class="level-right">
+                <span class="is-size-7 has-text-grey">タップで本文を表示</span>
+              </div>
+            </div>
+            <div id="news-list">
+              <p class="is-size-7 has-text-grey">読み込み中...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ==================== ビュー2: 作品URL一覧ページ ==================== -->
+  <main id="view-works" class="section is-hidden">
+    <div class="container">
+      <div class="level mb-5">
+        <div class="level-left">
+          <div>
+            <h1 class="title is-3 mb-1">部員制作 作品URL一覧</h1>
+            <p class="subtitle is-6 has-text-grey">情報技術部のメンバーが制作したWebアプリ・ゲーム・ツール集</p>
+          </div>
+        </div>
+        <div class="level-right">
+          <button class="button is-primary is-outlined" onclick="switchView('home')">
+            <span class="icon"><i class="fas fa-arrow-left"></i></span>
+            <span>ホームに戻る</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="works-grid" class="columns is-multiline"></div>
+    </div>
+  </main>
+
+  <!-- ==================== モーダル1: お知らせ本文表示 ==================== -->
+  <div id="newsModal" class="modal">
+    <div class="modal-background" onclick="closeModal('newsModal')"></div>
+    <div class="modal-card">
+      <header class="modal-card-head">
+        <div style="flex: 1; padding-right: 1rem;">
+          <p id="modal-news-date" class="is-size-7 has-text-primary has-text-weight-bold mb-1"></p>
+          <p id="modal-news-title" class="modal-card-title is-size-5 has-text-weight-bold" style="word-break: break-word;"></p>
+          <p id="modal-news-subtitle" class="is-size-7 has-text-grey mt-1"></p>
+        </div>
+        <button class="delete" aria-label="close" onclick="closeModal('newsModal')"></button>
+      </header>
+      <section class="modal-card-body">
+        <div id="modal-news-content" class="content"></div>
+      </section>
+      <footer class="modal-card-foot is-justify-content-flex-end">
+        <button class="button" onclick="closeModal('newsModal')">閉じる</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル2: Google Drive アクセス＆権限申請 ==================== -->
+  <div id="driveModal" class="modal">
+    <div class="modal-background" onclick="closeModal('driveModal')"></div>
+    <div class="modal-card">
+      <header class="modal-card-head">
+        <p class="modal-card-title is-size-5 has-text-weight-bold">
+          <i class="fab fa-google-drive has-text-primary mr-2"></i>共有 Google Drive
+        </p>
+        <button class="delete" aria-label="close" onclick="closeModal('driveModal')"></button>
+      </header>
+      <section class="modal-card-body">
+        <div class="mb-5">
+          <p class="has-text-weight-bold mb-2">すでにアクセス権限がある方</p>
+          <a id="modal-drive-link" href="#" target="_blank" rel="noopener" class="button is-primary is-fullwidth has-text-white">
+            <span class="icon"><i class="fas fa-external-link-alt"></i></span>
+            <span>Google Drive へ移動する</span>
+          </a>
+        </div>
+
+        <hr>
+
+        <div>
+          <p class="has-text-weight-bold mb-1">まだ権限がない方（アクセス権限の申請）</p>
+          <p class="is-size-7 has-text-grey mb-3">Googleアカウントのメールアドレスを入力して送信すると、幹部が確認して共有権限を付与します。</p>
+          <form id="drive-request-form">
+            <div class="field">
+              <label class="label is-small">メールアドレス</label>
+              <div class="control has-icons-left">
+                <input id="req-email" class="input" type="email" placeholder="example@gmail.com" required>
+                <span class="icon is-small is-left"><i class="fas fa-envelope"></i></span>
+              </div>
+            </div>
+            <div class="field">
+              <label class="label is-small">学年・氏名（任意）</label>
+              <div class="control">
+                <input id="req-note" class="input is-small" type="text" placeholder="例：1年 情報 太郎">
+              </div>
+            </div>
+            <button type="submit" class="button is-info is-outlined is-fullwidth">
+              権限を申請する
+            </button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル3: 幹部用ダッシュボードウィンドウ ==================== -->
+  <div id="adminModal" class="modal">
+    <div class="modal-background" onclick="closeModal('adminModal')"></div>
+    <div class="modal-card">
+      <header class="modal-card-head has-background-primary">
+        <p class="modal-card-title is-size-5 has-text-weight-bold has-text-white" style="color: #fff !important;">
+          <i class="fas fa-user-shield mr-2"></i>幹部用ダッシュボード
+        </p>
+        <button class="delete" aria-label="close" onclick="closeModal('adminModal')"></button>
+      </header>
+
+      <section class="modal-card-body">
+        <!-- パスワード認証フォーム（未ログイン時表示） -->
+        <div id="admin-login-box" style="max-width: 400px; margin: 1.5rem auto;">
+          <form id="login-form">
+            <div class="field">
+              <label class="label is-small">幹部パスワード（Cloudflare API照合）</label>
+              <div class="control has-icons-left">
+                <input id="admin-pass" class="input" type="password" placeholder="パスワードを入力" required>
+                <span class="icon is-small is-left"><i class="fas fa-key"></i></span>
+              </div>
+            </div>
+            <button type="submit" class="button is-primary is-fullwidth has-text-white">認証して開く</button>
+          </form>
+        </div>
+
+        <!-- ダッシュボード本体（ログイン後表示） -->
+        <div id="admin-dashboard-box" class="is-hidden">
+          <div class="tabs is-boxed is-small mb-4" id="admin-tabs">
+            <ul>
+              <li class="is-active" data-tab="panel-news"><a><i class="fas fa-bullhorn mr-1"></i>お知らせ追加</a></li>
+              <li data-tab="panel-works"><a><i class="fas fa-laptop-code mr-1"></i>作品URL追加</a></li>
+              <li data-tab="panel-urls"><a><i class="fas fa-link mr-1"></i>サイト内URL管理</a></li>
+              <li data-tab="panel-drive"><a><i class="fab fa-google-drive mr-1"></i>Drive申請確認</a></li>
+            </ul>
+          </div>
+
+          <!-- タブ1: お知らせ追加（簡易Word風エディタ） -->
+          <div id="panel-news" class="admin-panel">
+            <div class="columns">
+              <div class="column is-7">
+                <form id="add-news-form">
+                  <div class="field">
+                    <label class="label is-small">題名</label>
+                    <input id="news-title" class="input is-small" type="text" placeholder="例：文化祭展示ミーティング" required>
+                  </div>
+                  <div class="field">
+                    <label class="label is-small">小見出し</label>
+                    <input id="news-subtitle" class="input is-small" type="text" placeholder="例：今週金曜の放課後に第1PC室へ" required>
+                  </div>
+                  <div class="field">
+                    <label class="label is-small">本文（太字・下線・文字色変更）</label>
+                    <div class="buttons has-addons mb-2">
+                      <button type="button" class="button is-small" onclick="execCmd('bold')" title="太字"><i class="fas fa-bold"></i></button>
+                      <button type="button" class="button is-small" onclick="execCmd('underline')" title="下線"><i class="fas fa-underline"></i></button>
+                      <button type="button" class="button is-small" onclick="execCmd('foreColor', '#ef4444')" title="赤文字"><span style="color:#ef4444; font-weight:bold;">A</span></button>
+                      <button type="button" class="button is-small" onclick="execCmd('foreColor', '#0ea5e9')" title="水色文字"><span style="color:#0ea5e9; font-weight:bold;">A</span></button>
+                      <button type="button" class="button is-small" onclick="execCmd('foreColor', '#10b981')" title="緑文字"><span style="color:#10b981; font-weight:bold;">A</span></button>
+                      <button type="button" class="button is-small" onclick="execCmd('removeFormat')" title="書式クリア"><i class="fas fa-eraser"></i></button>
+                    </div>
+                    <div id="news-editor" class="rich-editor" contenteditable="true"></div>
+                  </div>
+                  <button type="submit" class="button is-primary is-small has-text-white is-fullwidth-mobile">お知らせを公開</button>
+                </form>
+              </div>
+              <div class="column is-5">
+                <p class="label is-small">投稿済み一覧</p>
+                <div id="admin-news-list" style="max-height: 300px; overflow-y: auto;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- タブ2: 作品URLの追加 -->
+          <div id="panel-works" class="admin-panel is-hidden">
+            <div class="columns">
+              <div class="column is-6">
+                <form id="add-work-form">
+                  <div class="field">
+                    <label class="label is-small">作品タイトル</label>
+                    <input id="work-title" class="input is-small" type="text" placeholder="例：文化祭シューティング" required>
+                  </div>
+                  <div class="field">
+                    <label class="label is-small">制作者名</label>
+                    <input id="work-author" class="input is-small" type="text" placeholder="例：2年 鈴木" required>
+                  </div>
+                  <div class="field">
+                    <label class="label is-small">作品URL</label>
+                    <input id="work-url" class="input is-small" type="url" placeholder="https://..." required>
+                  </div>
+                  <div class="field">
+                    <label class="label is-small">説明</label>
+                    <textarea id="work-desc" class="textarea is-small" rows="2" placeholder="作品の概要など"></textarea>
+                  </div>
+                  <button type="submit" class="button is-primary is-small has-text-white is-fullwidth-mobile">作品を追加</button>
+                </form>
+              </div>
+              <div class="column is-6">
+                <p class="label is-small">登録済み作品</p>
+                <div id="admin-works-list" style="max-height: 300px; overflow-y: auto;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- タブ3: サイト内URLの管理 -->
+          <div id="panel-urls" class="admin-panel is-hidden">
+            <form id="update-urls-form">
+              <div class="field">
+                <label class="label is-small">Google Drive URL</label>
+                <input id="set-drive" class="input is-small" type="url" placeholder="https://drive.google.com/...">
+              </div>
+              <div class="field">
+                <label class="label is-small">Google Form URL</label>
+                <input id="set-form" class="input is-small" type="url" placeholder="https://docs.google.com/forms/...">
+              </div>
+              <div class="field">
+                <label class="label is-small">活動予定 Google スプレッドシート URL</label>
+                <input id="set-sheet" class="input is-small" type="url" placeholder="https://docs.google.com/spreadsheets/d/...">
+                <p class="help">※「リンクを知っている全員が閲覧可」に設定（A列2行目〜日付曜日、B列〜活動時間）</p>
+              </div>
+              <div class="field">
+                <label class="label is-small">公式 Instagram URL</label>
+                <input id="set-insta" class="input is-small" type="url" placeholder="https://www.instagram.com/...">
+              </div>
+              <button type="submit" class="button is-primary is-small has-text-white is-fullwidth-mobile">URL設定を保存</button>
+            </form>
+          </div>
+
+          <!-- タブ4: Driveの申請確認 -->
+          <div id="panel-drive" class="admin-panel is-hidden">
+            <div class="table-container">
+              <table class="table is-fullwidth is-striped is-size-7">
+                <thead>
+                  <tr>
+                    <th>申請日時</th>
+                    <th>メールアドレス</th>
+                    <th>学年・氏名</th>
+                    <th>状態</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-drive-list"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="modal-card-foot is-justify-content-space-between">
+        <button id="logout-btn" class="button is-small is-danger is-light is-hidden" onclick="adminLogout()">ログアウト</button>
+        <button class="button is-small ml-auto" onclick="closeModal('adminModal')">閉じる</button>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    let announcementsData = [];
+    let authToken = sessionStorage.getItem('adminToken') || '';
+
+    // ビュー切替（ホーム ⇔ 作品URL一覧）
+    function switchView(viewName) {
+      document.getElementById('view-home').classList.toggle('is-hidden', viewName !== 'home');
+      document.getElementById('view-works').classList.toggle('is-hidden', viewName !== 'works');
+      window.scrollTo(0, 0);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('is-active'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('is-active'); }
+
+    // スマホ用ハンバーガーメニュー開閉
+    const burger = document.getElementById('nav-burger');
+    const mainNav = document.getElementById('mainNav');
+    burger.addEventListener('click', () => {
+      burger.classList.toggle('is-active');
+      mainNav.classList.toggle('is-active');
+    });
+    function closeMobileNav() {
+      burger.classList.remove('is-active');
+      mainNav.classList.remove('is-active');
+    }
+
+    // お知らせ詳細モーダルを開く
+    function showNewsDetail(index) {
+      const item = announcementsData[index];
+      if (!item) return;
+      document.getElementById('modal-news-date').textContent = item.created_at;
+      document.getElementById('modal-news-title').textContent = item.title;
+      document.getElementById('modal-news-subtitle').textContent = item.subtitle;
+      document.getElementById('modal-news-content').innerHTML = item.content;
+      openModal('newsModal');
+    }
+
+    // 公開データ読み込み
+    async function loadPortalData() {
+      try {
+        const [pubRes, schRes] = await Promise.all([
+          fetch('/api/public-data'),
+          fetch('/api/schedule')
+        ]);
+        const pubData = await pubRes.json();
+        const schData = await schRes.json();
+
+        // 各種URL反映
+        const s = pubData.settings || {};
+        document.getElementById('btn-google-form').href = s.form_url || '#';
+        document.getElementById('modal-drive-link').href = s.drive_url || '#';
+        document.getElementById('btn-instagram').href = s.instagram_url || '#';
+        document.getElementById('nav-instagram').href = s.instagram_url || '#';
+
+        // スケジュール（直近3回分）
+        const scheduleEl = document.getElementById('schedule-list');
+        if (schData.schedules && schData.schedules.length > 0) {
+          scheduleEl.innerHTML = schData.schedules.map((item, idx) => `
+            <div class="notification is-info is-light p-3 mb-2">
+              <div class="is-flex is-justify-content-space-between is-align-items-center is-flex-wrap-wrap" style="gap: 4px;">
+                <div>
+                  <span class="tag is-primary mr-2">第${idx + 1}回</span>
+                  <strong class="is-size-6">${item.date}</strong>
+                </div>
+                <span class="has-text-weight-semibold is-size-6">
+                  <i class="far fa-clock mr-1"></i>${item.time}
+                </span>
+              </div>
+            </div>
+          `).join('');
+        } else {
+          scheduleEl.innerHTML = `<p class="is-size-7 has-text-grey">予定データがありません（幹部ダッシュボードからスプレッドシートURLを設定してください）。</p>`;
+        }
+
+        // お知らせ一覧（題名・小見出し・日付のみ）
+        announcementsData = pubData.announcements || [];
+        const newsEl = document.getElementById('news-list');
+        if (announcementsData.length > 0) {
+          newsEl.innerHTML = announcementsData.map((n, idx) => `
+            <div class="box p-3 mb-2" style="cursor: pointer;" onclick="showNewsDetail(${idx})">
+              <div class="is-flex is-justify-content-space-between is-align-items-start">
+                <div style="flex: 1; padding-right: 8px;">
+                  <p class="has-text-weight-bold is-size-6 mb-1">${n.title}</p>
+                  <p class="is-size-7 has-text-grey">${n.subtitle}</p>
+                </div>
+                <span class="tag is-primary is-light is-small">${n.created_at}</span>
+              </div>
+            </div>
+          `).join('');
+        } else {
+          newsEl.innerHTML = `<p class="is-size-7 has-text-grey">現在お知らせはありません。</p>`;
+        }
+
+        // 作品URL一覧
+        const works = pubData.works || [];
+        const worksEl = document.getElementById('works-grid');
+        if (works.length > 0) {
+          worksEl.innerHTML = works.map(w => `
+            <div class="column is-4-desktop is-6-tablet is-12-mobile">
+              <div class="card" style="height: 100%; display: flex; flex-direction: column;">
+                <div class="card-content" style="flex: 1;">
+                  <p class="title is-5 mb-2">${w.title}</p>
+                  <p class="subtitle is-7 mb-3"><span class="tag is-info is-light">制作: ${w.author}</span></p>
+                  <p class="is-size-7 has-text-grey">${w.description || ''}</p>
+                </div>
+                <footer class="card-footer">
+                  <a href="${w.url}" target="_blank" rel="noopener" class="card-footer-item has-text-primary has-text-weight-bold">
+                    <i class="fas fa-external-link-alt mr-2"></i>作品を開く
+                  </a>
+                </footer>
+              </div>
+            </div>
+          `).join('');
+        } else {
+          worksEl.innerHTML = `<div class="column is-12"><p class="has-text-grey">まだ作品が登録されていません。</p></div>`;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // Driveアクセス権限申請フォーム送信
+    document.getElementById('drive-request-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('req-email').value;
+      const note = document.getElementById('req-note').value;
+
+      const res = await fetch('/api/drive-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, note })
+      });
+
+      if (res.ok) {
+        alert('権限申請を送信しました！幹部の承認をお待ちください。');
+        e.target.reset();
+        closeModal('driveModal');
+      } else {
+        alert('送信に失敗しました。');
+      }
+    });
+
+    // ==================== 幹部用ダッシュボード処理 ====================
+    function execCmd(command, value = null) {
+      document.execCommand(command, false, value);
+      document.getElementById('news-editor').focus();
+    }
+
+    async function apiFetch(url, options = {}) {
+      options.headers = {
+        ...options.headers,
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      };
+      return fetch(url, options);
+    }
+
+    function openAdminWindow() {
+      openModal('adminModal');
+      if (authToken) {
+        showAdminDashboard();
+      } else {
+        document.getElementById('admin-login-box').classList.remove('is-hidden');
+        document.getElementById('admin-dashboard-box').classList.add('is-hidden');
+        document.getElementById('logout-btn').classList.add('is-hidden');
+      }
+    }
+
+    function adminLogout() {
+      authToken = '';
+      sessionStorage.removeItem('adminToken');
+      document.getElementById('admin-login-box').classList.remove('is-hidden');
+      document.getElementById('admin-dashboard-box').classList.add('is-hidden');
+      document.getElementById('logout-btn').classList.add('is-hidden');
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const password = document.getElementById('admin-pass').value;
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+      const data = await res.json();
+      if (data.success) {
+        authToken = data.token;
+        sessionStorage.setItem('adminToken', authToken);
+        e.target.reset();
+        showAdminDashboard();
+      } else {
+        alert('パスワードが正しくありません。');
+      }
+    });
+
+    async function showAdminDashboard() {
+      document.getElementById('admin-login-box').classList.add('is-hidden');
+      document.getElementById('admin-dashboard-box').classList.remove('is-hidden');
+      document.getElementById('logout-btn').classList.remove('is-hidden');
+      await refreshAdminData();
+    }
+
+    async function refreshAdminData() {
+      const [pubRes, reqRes] = await Promise.all([
+        fetch('/api/public-data'),
+        apiFetch('/api/admin/drive-requests')
+      ]);
+
+      if (reqRes.status === 401) {
+        adminLogout();
+        return;
+      }
+
+      const pubData = await pubRes.json();
+      const reqData = await reqRes.json();
+
+      // URL設定フォームへ反映
+      const s = pubData.settings || {};
+      document.getElementById('set-drive').value = s.drive_url || '';
+      document.getElementById('set-form').value = s.form_url || '';
+      document.getElementById('set-sheet').value = s.sheet_url || '';
+      document.getElementById('set-insta').value = s.instagram_url || '';
+
+      // お知らせ管理一覧
+      document.getElementById('admin-news-list').innerHTML = (pubData.announcements || []).map(n => `
+        <div class="is-flex is-justify-content-space-between is-align-items-center py-2" style="border-bottom: 1px solid var(--border-color);">
+          <div style="padding-right: 8px;">
+            <p class="has-text-weight-bold is-size-7">${n.title}</p>
+            <p class="is-size-7 has-text-grey">${n.created_at}</p>
+          </div>
+          <button class="button is-danger is-small is-light" onclick="deleteItem('announcements', ${n.id})">削除</button>
+        </div>
+      `).join('');
+
+      // 作品管理一覧
+      document.getElementById('admin-works-list').innerHTML = (pubData.works || []).map(w => `
+        <div class="is-flex is-justify-content-space-between is-align-items-center py-2" style="border-bottom: 1px solid var(--border-color);">
+          <div style="padding-right: 8px; overflow: hidden;">
+            <p class="has-text-weight-bold is-size-7">${w.title} (${w.author})</p>
+            <a href="${w.url}" target="_blank" class="is-size-7" style="word-break: break-all;">${w.url}</a>
+          </div>
+          <button class="button is-danger is-small is-light" onclick="deleteItem('works', ${w.id})">削除</button>
+        </div>
+      `).join('');
+
+      // Drive申請一覧
+      document.getElementById('admin-drive-list').innerHTML = (reqData.requests || []).map(r => `
+        <tr>
+          <td>${r.created_at}</td>
+          <td class="has-text-weight-bold">${r.email}</td>
+          <td>${r.note || '-'}</td>
+          <td><span class="tag ${r.status === '付与済み' ? 'is-success' : 'is-warning'} is-light">${r.status}</span></td>
+          <td>
+            ${r.status !== '付与済み'
+              ? `<button class="button is-primary is-small" onclick="approveDrive(${r.id})">付与済みにする</button>`
+              : '-'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // お知らせ追加
+    document.getElementById('add-news-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('news-title').value;
+      const subtitle = document.getElementById('news-subtitle').value;
+      const content = document.getElementById('news-editor').innerHTML;
+
+      await apiFetch('/api/admin/announcements', {
+        method: 'POST',
+        body: JSON.stringify({ title, subtitle, content })
+      });
+      e.target.reset();
+      document.getElementById('news-editor').innerHTML = '';
+      alert('お知らせを公開しました！');
+      await Promise.all([refreshAdminData(), loadPortalData()]);
+    });
+
+    // 作品URL追加
+    document.getElementById('add-work-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await apiFetch('/api/admin/works', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: document.getElementById('work-title').value,
+          author: document.getElementById('work-author').value,
+          url: document.getElementById('work-url').value,
+          description: document.getElementById('work-desc').value
+        })
+      });
+      e.target.reset();
+      alert('作品URLを追加しました！');
+      await Promise.all([refreshAdminData(), loadPortalData()]);
+    });
+
+    // URL設定保存
+    document.getElementById('update-urls-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await apiFetch('/api/admin/settings', {
+        method: 'POST',
+        body: JSON.stringify({
+          drive_url: document.getElementById('set-drive').value,
+          form_url: document.getElementById('set-form').value,
+          sheet_url: document.getElementById('set-sheet').value,
+          instagram_url: document.getElementById('set-insta').value
+        })
+      });
+      alert('サイト内URLを更新しました！');
+      await loadPortalData();
+    });
+
+    async function deleteItem(type, id) {
+      if (!confirm('本当に削除しますか？')) return;
+      await apiFetch(`/api/admin/${type}/${id}`, { method: 'DELETE' });
+      await Promise.all([refreshAdminData(), loadPortalData()]);
+    }
+
+    async function approveDrive(id) {
+      await apiFetch(`/api/admin/drive-requests/${id}`, { method: 'PATCH' });
+      await refreshAdminData();
+    }
+
+    // 管理画面内タブ切替
+    document.querySelectorAll('#admin-tabs li').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('#admin-tabs li').forEach(t => t.classList.remove('is-active'));
+        tab.classList.add('is-active');
+        const target = tab.dataset.tab;
+        document.querySelectorAll('.admin-panel').forEach(p => {
+          p.classList.toggle('is-hidden', p.id !== target);
+        });
+      });
+    });
+
+    // 初期読み込み
+    document.addEventListener('DOMContentLoaded', loadPortalData);
+  </script>
+</body>
+</html>
