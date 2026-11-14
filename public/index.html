@@ -135,7 +135,7 @@
       }
     }
 
-    /* ダーク/ライト両対応のフィルタ設定パネル（視認性改善） */
+    /* ダーク/ライト両対応のフィルタ設定パネル */
     .filter-settings-box {
       padding: 1.25rem;
       border-radius: 8px;
@@ -227,7 +227,7 @@
       box-shadow: var(--card-hover-shadow);
     }
 
-    /* Powered by Gemini フッターバッジ */
+    /* Built with Gemini フッターバッジ */
     .gemini-badge {
       display: inline-flex;
       align-items: center;
@@ -690,7 +690,7 @@
 
                 <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 4px;"></span>
 
-                <button type="button" class="button is-small is-info is-light" onmousedown="insertCustomLink(event)">
+                <button type="button" class="button is-small is-info is-light" onmousedown="openInsertLinkModal(event)">
                   <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
                   <span>リンク挿入</span>
                 </button>
@@ -1038,11 +1038,81 @@
     </div>
   </div>
 
+  <!-- ================= モーダル：カスタム確認ダイアログ（confirm()代替） ================= -->
+  <div id="confirm-modal" class="modal">
+    <div class="modal-background" onclick="resolveConfirmModal(false)"></div>
+    <div class="modal-card" style="max-width: 440px;">
+      <header class="modal-card-head">
+        <p class="modal-card-title" id="confirm-modal-title">操作の確認</p>
+        <button class="delete" aria-label="close" onclick="resolveConfirmModal(false)"></button>
+      </header>
+      <section class="modal-card-body">
+        <p id="confirm-modal-message" class="is-size-6"></p>
+      </section>
+      <footer class="modal-card-foot is-justify-content-flex-end">
+        <button class="button" onclick="resolveConfirmModal(false)">キャンセル</button>
+        <button class="button is-danger" id="confirm-modal-ok-btn" onclick="resolveConfirmModal(true)">削除する</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ================= モーダル：カスタムリンク挿入ダイアログ（prompt()代替） ================= -->
+  <div id="link-modal" class="modal">
+    <div class="modal-background" onclick="closeModal('link-modal')"></div>
+    <div class="modal-card" style="max-width: 460px;">
+      <header class="modal-card-head">
+        <p class="modal-card-title">リンクの挿入</p>
+        <button class="delete" aria-label="close" onclick="closeModal('link-modal')"></button>
+      </header>
+      <section class="modal-card-body">
+        <div class="field">
+          <label class="label">リンク先 URL（必須）</label>
+          <div class="control has-icons-left">
+            <input id="link-modal-url" class="input" type="url" placeholder="https://..." onkeydown="if(event.key==='Enter') confirmInsertLink()" />
+            <span class="icon is-small is-left"><i class="fa-solid fa-link"></i></span>
+          </div>
+        </div>
+        <div class="field" id="link-modal-label-field">
+          <label class="label">表示テキスト（任意・空欄ならURLを表示）</label>
+          <div class="control">
+            <input id="link-modal-label" class="input" type="text" placeholder="例：応募フォームはこちら" onkeydown="if(event.key==='Enter') confirmInsertLink()" />
+          </div>
+        </div>
+      </section>
+      <footer class="modal-card-foot is-justify-content-flex-end">
+        <button class="button" onclick="closeModal('link-modal')">キャンセル</button>
+        <button class="button is-info" onclick="confirmInsertLink()">挿入する</button>
+      </footer>
+    </div>
+  </div>
+
   <!-- ================= フロントエンド制御スクリプト ================= -->
   <script>
     let appData = { settings: {}, announcements: [], works: [] };
     let adminToken = sessionStorage.getItem('it_club_token') || '';
     let siteToken = localStorage.getItem('it_club_site_token') || sessionStorage.getItem('it_club_site_token') || '';
+    let confirmModalResolver = null;
+    let savedEditorRange = null;
+
+    // カスタム確認モーダル（ブラウザ標準confirmの代替）
+    function showConfirmModal(message, title = '削除の確認', okLabel = '削除する') {
+      return new Promise((resolve) => {
+        confirmModalResolver = resolve;
+        document.getElementById('confirm-modal-title').textContent = title;
+        document.getElementById('confirm-modal-message').textContent = message;
+        document.getElementById('confirm-modal-ok-btn').textContent = okLabel;
+        openModal('confirm-modal');
+      });
+    }
+
+    function resolveConfirmModal(result) {
+      closeModal('confirm-modal');
+      if (confirmModalResolver) {
+        const fn = confirmModalResolver;
+        confirmModalResolver = null;
+        fn(result);
+      }
+    }
 
     // 左下カスタムトースト通知（type: 'success' | 'error' | 'info'）
     function showToast(message, type = 'success', duration = 3500) {
@@ -1260,26 +1330,56 @@
       document.execCommand('foreColor', false, hexColor);
     }
 
-    function insertCustomLink(event) {
+    // カスタムリンク挿入モーダル（ブラウザ標準promptの代替）
+    function openInsertLinkModal(event) {
       event.preventDefault();
       const editor = document.getElementById('news-content-editor');
       editor.focus();
       const selection = window.getSelection();
-      const selectedText = selection ? selection.toString().trim() : '';
+      if (selection && selection.rangeCount > 0) {
+        savedEditorRange = selection.getRangeAt(0).cloneRange();
+      } else {
+        savedEditorRange = null;
+      }
 
-      const url = prompt('リンク先のURLを入力してください（https://...）:', 'https://');
-      if (!url || !/^https?:\/\//i.test(url.trim())) {
-        if (url !== null) showToast('http:// または https:// で始まるURLを入力してください', 'error');
+      const selectedText = selection ? selection.toString().trim() : '';
+      document.getElementById('link-modal-url').value = 'https://';
+      document.getElementById('link-modal-label').value = selectedText;
+      document.getElementById('link-modal-label-field').classList.toggle('hidden', Boolean(selectedText));
+      openModal('link-modal');
+      setTimeout(() => document.getElementById('link-modal-url').focus(), 50);
+    }
+
+    function confirmInsertLink() {
+      const url = document.getElementById('link-modal-url').value.trim();
+      const labelInput = document.getElementById('link-modal-label').value.trim();
+
+      if (!url || !/^https?:\/\//i.test(url)) {
+        showToast('http:// または https:// で始まるURLを入力してください', 'error');
         return;
       }
 
+      closeModal('link-modal');
+      const editor = document.getElementById('news-content-editor');
+      editor.focus();
+
+      if (savedEditorRange) {
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(savedEditorRange);
+      }
+
+      const currentSelection = window.getSelection();
+      const selectedText = currentSelection ? currentSelection.toString().trim() : '';
+
       if (selectedText) {
-        document.execCommand('createLink', false, url.trim());
+        document.execCommand('createLink', false, url);
       } else {
-        const label = prompt('表示するリンク文字を入力してください（空欄ならURLそのまま）:', '') || url.trim();
-        const aHtml = `<a href="${escapeHtml(url.trim())}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`;
+        const label = labelInput || url;
+        const aHtml = `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`;
         document.execCommand('insertHTML', false, aHtml);
       }
+      savedEditorRange = null;
     }
 
     function openModal(id) {
@@ -1731,7 +1831,10 @@
     }
 
     async function deleteItem(type, id) {
-      if (!confirm('本当に削除しますか？')) return;
+      const targetName = type === 'announcements' ? 'このお知らせ' : 'この作品';
+      const confirmed = await showConfirmModal(`本当に${targetName}を削除しますか？この操作は取り消せません。`);
+      if (!confirmed) return;
+
       const res = await memberFetch(`/api/admin/${type}/${id}`, {
         method: 'DELETE',
       });
@@ -1824,7 +1927,7 @@
       }
     }
 
-    // 記憶済みIPアドレス一覧の読み込み＆個別削除（ダークモード視認性改善済み）
+    // 記憶済みIPアドレス一覧の読み込み＆個別削除
     async function loadTrustedIpsList() {
       const res = await memberFetch('/api/admin/trusted-ips');
       if (!res.ok) return;
@@ -1862,7 +1965,13 @@
     }
 
     async function deleteSingleIp(ip) {
-      if (!confirm(`IPアドレス「${ip}」の自動ログイン記憶を消去しますか？`)) return;
+      const confirmed = await showConfirmModal(
+        `IPアドレス「${ip}」の自動ログイン記憶を消去しますか？次回アクセス時にパスワード再入力が必要になります。`,
+        'IP記憶の消去',
+        '消去する'
+      );
+      if (!confirmed) return;
+
       const res = await memberFetch('/api/admin/trusted-ips/delete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1877,7 +1986,13 @@
     }
 
     async function resetTrustedIps() {
-      if (!confirm('記憶済みのIPアドレスをすべて削除しますか？次回アクセス時に全員パスワード再入力が必要になります。')) return;
+      const confirmed = await showConfirmModal(
+        '記憶済みのIPアドレスをすべて消去しますか？次回アクセス時に全員パスワード再入力が必要になります。',
+        '全IPの一括消去',
+        'すべて消去'
+      );
+      if (!confirmed) return;
+
       const res = await memberFetch('/api/admin/trusted-ips', { method: 'DELETE' });
       if (res.ok) {
         await loadTrustedIpsList();
