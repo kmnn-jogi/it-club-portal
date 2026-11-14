@@ -61,8 +61,31 @@
       margin-top: 1rem;
       padding-top: 1rem;
       border-top: 1px solid rgba(56, 189, 248, 0.3);
-      white-space: pre-wrap;
       line-height: 1.8;
+      word-break: break-word;
+      cursor: text;
+    }
+    .news-detail-body a {
+      color: #0284c7;
+      text-decoration: underline;
+      font-weight: 600;
+    }
+    @media (prefers-color-scheme: dark) {
+      .news-detail-body a {
+        color: #38bdf8;
+      }
+    }
+    .news-detail-body ul {
+      list-style: disc;
+      margin-left: 1.5rem;
+      margin-top: 0.4rem;
+      margin-bottom: 0.4rem;
+    }
+    .news-detail-body ol {
+      list-style: decimal;
+      margin-left: 1.5rem;
+      margin-top: 0.4rem;
+      margin-bottom: 0.4rem;
     }
     .news-card.is-expanded .news-detail-body {
       display: block;
@@ -83,6 +106,53 @@
         opacity: 1;
         transform: translateY(0);
       }
+    }
+
+    /* リッチテキストエディタ（管理画面用） */
+    .rich-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      padding: 0.5rem;
+      border: 1px solid rgba(128, 128, 128, 0.3);
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+      background-color: rgba(14, 165, 233, 0.06);
+      align-items: center;
+    }
+    .rich-editor {
+      min-height: 160px;
+      max-height: 400px;
+      overflow-y: auto;
+      padding: 0.75rem 1rem;
+      border: 1px solid rgba(128, 128, 128, 0.3);
+      border-radius: 0 0 6px 6px;
+      line-height: 1.75;
+      outline: none;
+    }
+    .rich-editor:focus {
+      border-color: var(--aqua-primary);
+      box-shadow: 0 0 0 0.125em rgba(14, 165, 233, 0.25);
+    }
+    .rich-editor:empty::before {
+      content: attr(data-placeholder);
+      color: #94a3b8;
+      pointer-events: none;
+    }
+    .rich-editor ul {
+      list-style: disc;
+      margin-left: 1.5rem;
+    }
+    .rich-editor ol {
+      list-style: decimal;
+      margin-left: 1.5rem;
+    }
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(0, 0, 0, 0.2);
     }
 
     /* 作品一覧ページ遷移カード＆作品カード */
@@ -339,7 +409,7 @@
         </ul>
       </div>
 
-      <!-- タブ1: お知らせ管理 -->
+      <!-- タブ1: お知らせ管理（リッチテキスト対応） -->
       <div id="tab-news" class="admin-tab-pane">
         <div class="box mb-5">
           <h3 class="title is-4">新規お知らせの投稿</h3>
@@ -356,10 +426,60 @@
             </div>
           </div>
           <div class="field">
-            <label class="label">詳細内容（カードをタップすると展開されます）</label>
-            <div class="control">
-              <textarea id="news-content" class="textarea" rows="5" placeholder="詳しい日時や場所、注意事項などを入力してください"></textarea>
+            <label class="label">詳細内容（文字装飾・色変更・URLリンク対応）</label>
+            <!-- 装飾ツールバー -->
+            <div class="rich-toolbar">
+              <button type="button" class="button is-small" title="太字" onmousedown="formatText(event, 'bold')">
+                <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
+              </button>
+              <button type="button" class="button is-small" title="斜体" onmousedown="formatText(event, 'italic')">
+                <span class="icon is-small"><i class="fa-solid fa-italic"></i></span>
+              </button>
+              <button type="button" class="button is-small" title="下線" onmousedown="formatText(event, 'underline')">
+                <span class="icon is-small"><i class="fa-solid fa-underline"></i></span>
+              </button>
+              <button type="button" class="button is-small" title="打ち消し線" onmousedown="formatText(event, 'strikeThrough')">
+                <span class="icon is-small"><i class="fa-solid fa-strikethrough"></i></span>
+              </button>
+              <button type="button" class="button is-small" title="箇条書き" onmousedown="formatText(event, 'insertUnorderedList')">
+                <span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span>
+              </button>
+
+              <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 4px;"></span>
+
+              <!-- 文字色プリセット -->
+              <button type="button" class="button is-small" title="赤色（重要）" onmousedown="formatColor(event, '#ef4444')">
+                <span class="color-dot" style="background: #ef4444;"></span>
+              </button>
+              <button type="button" class="button is-small" title="水色（アクセント）" onmousedown="formatColor(event, '#0284c7')">
+                <span class="color-dot" style="background: #0284c7;"></span>
+              </button>
+              <button type="button" class="button is-small" title="緑色" onmousedown="formatColor(event, '#16a34a')">
+                <span class="color-dot" style="background: #16a34a;"></span>
+              </button>
+              <button type="button" class="button is-small" title="オレンジ色" onmousedown="formatColor(event, '#ea580c')">
+                <span class="color-dot" style="background: #ea580c;"></span>
+              </button>
+              <button type="button" class="button is-small" title="書式をリセット" onmousedown="formatText(event, 'removeFormat')">
+                <span class="icon is-small"><i class="fa-solid fa-eraser"></i></span>
+              </button>
+
+              <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 4px;"></span>
+
+              <!-- 選択文字にリンク設定 -->
+              <button type="button" class="button is-small is-info is-light" onmousedown="insertCustomLink(event)">
+                <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
+                <span>リンク挿入</span>
+              </button>
             </div>
+            <!-- リッチテキスト入力本体 -->
+            <div
+              id="news-content-editor"
+              class="rich-editor"
+              contenteditable="true"
+              data-placeholder="詳しい日時や場所、注意事項を入力してください。https://... のURLはそのまま貼っても自動でクリックできるリンクになります。"
+            ></div>
+            <p class="help">※文字をドラッグして選択した状態で上のボタンを押すと太字や色変更ができます。URLをそのまま貼り付けても自動でクリック可能なリンクになります。</p>
           </div>
           <button class="button is-info" onclick="createAnnouncement()">
             <span class="icon"><i class="fa-solid fa-plus"></i></span>
@@ -611,13 +731,11 @@
       updateAdminButtonState();
       await loadPublicData();
       await loadSchedule();
-      // URLハッシュが #works の場合は作品一覧ページを直接開く
       if (window.location.hash === '#works') {
         showWorksView(false);
       }
     });
 
-    // ブラウザの戻る・進むボタン対応
     window.addEventListener('hashchange', () => {
       if (window.location.hash === '#works') {
         showWorksView(false);
@@ -638,6 +756,128 @@
         .replace(/'/g, '&#039;');
     }
 
+    // リッチテキスト装飾を安全に保ちつつ、裸のURLを自動でクリック可能なリンクに変換する
+    function formatRichContent(rawHtml) {
+      if (!rawHtml) return '詳細本文はありません。';
+
+      const template = document.createElement('template');
+      template.innerHTML = rawHtml;
+
+      const allowedTags = new Set([
+        'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE',
+        'BR', 'P', 'DIV', 'SPAN', 'FONT', 'UL', 'OL', 'LI', 'A'
+      ]);
+
+      function sanitizeNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          // テキストノード内の http(s)://... を <a> タグに自動変換
+          const text = node.textContent;
+          const urlRegex = /(https?:\/\/[^\s<>"'）)」』】]+)/g;
+          if (!urlRegex.test(text)) return;
+
+          const frag = document.createDocumentFragment();
+          let lastIdx = 0;
+          text.replace(urlRegex, (match, url, offset) => {
+            if (offset > lastIdx) {
+              frag.appendChild(document.createTextNode(text.slice(lastIdx, offset)));
+            }
+            const a = document.createElement('a');
+            a.href = url;
+            a.textContent = url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            frag.appendChild(a);
+            lastIdx = offset + match.length;
+          });
+          if (lastIdx < text.length) {
+            frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+          }
+          node.parentNode.replaceChild(frag, node);
+          return;
+        }
+
+        if (node.nodeType !== Node.ELEMENT_NODE) {
+          node.remove();
+          return;
+        }
+
+        const tag = node.tagName;
+        if (!allowedTags.has(tag)) {
+          // 許可外タグは中身のテキストだけ残す
+          const textNode = document.createTextNode(node.textContent);
+          node.parentNode.replaceChild(textNode, node);
+          return;
+        }
+
+        // 属性のサニタイズ（styleの色とhrefのみ許可）
+        const color = node.style ? node.style.color : '';
+        const fontColorAttr = tag === 'FONT' ? node.getAttribute('color') : '';
+        const hrefAttr = tag === 'A' ? node.getAttribute('href') : '';
+
+        while (node.attributes.length > 0) {
+          node.removeAttribute(node.attributes[0].name);
+        }
+
+        if (color) node.style.color = color;
+        if (fontColorAttr) node.style.color = fontColorAttr;
+
+        if (tag === 'A') {
+          if (hrefAttr && /^https?:\/\//i.test(hrefAttr.trim())) {
+            node.setAttribute('href', hrefAttr.trim());
+            node.setAttribute('target', '_blank');
+            node.setAttribute('rel', 'noopener noreferrer');
+          } else {
+            node.removeAttribute('href');
+          }
+          // <a> タグ内のテキストは二重リンク化しない
+          return;
+        }
+
+        // 子ノードを再帰的に処理
+        Array.from(node.childNodes).forEach(sanitizeNode);
+      }
+
+      Array.from(template.content.childNodes).forEach(sanitizeNode);
+      return template.innerHTML;
+    }
+
+    // リッチテキストエディタのコマンド操作
+    function formatText(event, command) {
+      event.preventDefault();
+      document.getElementById('news-content-editor').focus();
+      document.execCommand(command, false, null);
+    }
+
+    function formatColor(event, hexColor) {
+      event.preventDefault();
+      const editor = document.getElementById('news-content-editor');
+      editor.focus();
+      document.execCommand('styleWithCSS', false, true);
+      document.execCommand('foreColor', false, hexColor);
+    }
+
+    function insertCustomLink(event) {
+      event.preventDefault();
+      const editor = document.getElementById('news-content-editor');
+      editor.focus();
+      const selection = window.getSelection();
+      const selectedText = selection ? selection.toString().trim() : '';
+
+      const url = prompt('リンク先のURLを入力してください（https://...）:', 'https://');
+      if (!url || !/^https?:\/\//i.test(url.trim())) {
+        if (url !== null) alert('http:// または https:// で始まるURLを入力してください');
+        return;
+      }
+
+      if (selectedText) {
+        document.execCommand('createLink', false, url.trim());
+      } else {
+        const label = prompt('表示するリンク文字を入力してください（空欄ならURLそのまま）:', '') || url.trim();
+        const aHtml = `<a href="${escapeHtml(url.trim())}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`;
+        document.execCommand('insertHTML', false, aHtml);
+      }
+    }
+
     function openModal(id) {
       document.getElementById(id).classList.add('is-active');
     }
@@ -645,20 +885,17 @@
       document.getElementById(id).classList.remove('is-active');
     }
 
-    // ビュー切り替え共通ヘルパー
     function hideAllViews() {
       document.getElementById('public-view').classList.add('hidden');
       document.getElementById('works-view').classList.add('hidden');
       document.getElementById('admin-view').classList.add('hidden');
     }
 
-    // ヘッダー左上のサイト名クリックでホームに戻る
     function returnToHome(event) {
       if (event) event.preventDefault();
       showPublicView();
     }
 
-    // 作品一覧専用ページを開く
     function showWorksView(updateHash = true) {
       hideAllViews();
       document.getElementById('works-view').classList.remove('hidden');
@@ -667,7 +904,6 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // ホーム（トップ）に戻る
     function showPublicView(updateHash = true) {
       hideAllViews();
       document.getElementById('public-view').classList.remove('hidden');
@@ -729,7 +965,7 @@
       }
     }
 
-    // お知らせ一覧描画（カードタップでその場で展開・拡大）
+    // お知らせ一覧描画（リッチテキスト＆自動URLリンク対応）
     function renderAnnouncements() {
       const list = document.getElementById('announcement-list');
       if (!appData.announcements || appData.announcements.length === 0) {
@@ -740,7 +976,7 @@
       list.innerHTML = appData.announcements
         .map(
           (item) => `
-        <div id="news-card-${item.id}" class="box news-card mb-3" onclick="toggleAnnouncement(${item.id})">
+        <div id="news-card-${item.id}" class="box news-card mb-3" onclick="toggleAnnouncement(event, ${item.id})">
           <div class="level is-mobile mb-0">
             <div class="level-left" style="flex-shrink: 1;">
               <div>
@@ -755,20 +991,21 @@
               </span>
             </div>
           </div>
-          <div class="news-detail-body">${escapeHtml(item.content || '詳細本文はありません。')}</div>
+          <div class="news-detail-body" onclick="event.stopPropagation()">${formatRichContent(item.content)}</div>
         </div>`
         )
         .join('');
     }
 
-    // お知らせの枠を拡大・縮小切り替え
-    function toggleAnnouncement(id) {
+    // お知らせの枠を拡大・縮小切り替え（リンククリック時は閉じない）
+    function toggleAnnouncement(event, id) {
+      if (event && event.target && event.target.closest('a')) return;
       const card = document.getElementById(`news-card-${id}`);
       if (!card) return;
       card.classList.toggle('is-expanded');
     }
 
-    // 作品一覧専用ページの描画（キーワード検索対応）
+    // 作品一覧専用ページの描画
     function renderWorks() {
       const list = document.getElementById('works-list');
       const query = (document.getElementById('works-search-input')?.value || '').trim().toLowerCase();
@@ -942,7 +1179,8 @@
     async function createAnnouncement() {
       const title = document.getElementById('news-title').value.trim();
       const subtitle = document.getElementById('news-subtitle').value.trim();
-      const content = document.getElementById('news-content').value.trim();
+      const editor = document.getElementById('news-content-editor');
+      const content = editor.innerHTML.trim();
       if (!title) return alert('タイトルを入力してください');
 
       const res = await fetch('/api/admin/announcements', {
@@ -953,7 +1191,7 @@
       if (res.ok) {
         document.getElementById('news-title').value = '';
         document.getElementById('news-subtitle').value = '';
-        document.getElementById('news-content').value = '';
+        editor.innerHTML = '';
         await loadPublicData();
         renderAdminLists();
         alert('お知らせを公開しました');
