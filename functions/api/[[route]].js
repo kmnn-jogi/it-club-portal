@@ -1,7 +1,52 @@
+// A1表記（例: "A2:A100" や "Sheet1!B2:B50"）を解析するヘルパー
+function parseA1Range(rangeStr, defaultCol = 0, defaultStart = 1, defaultEnd = 99) {
+  if (!rangeStr) return { col: defaultCol, startRow: defaultStart, endRow: defaultEnd };
+  const clean = rangeStr.includes('!') ? rangeStr.split('!')[1] : rangeStr;
+  const match = clean.trim().toUpperCase().match(/^([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?$/);
+  if (!match) return { col: defaultCol, startRow: defaultStart, endRow: defaultEnd };
+
+  const colToIdx = (letters) => {
+    let idx = 0;
+    for (let i = 0; i < letters.length; i++) {
+      idx = idx * 26 + (letters.charCodeAt(i) - 64);
+    }
+    return idx - 1;
+  };
+
+  const col = colToIdx(match[1]);
+  const startRow = Math.max(0, parseInt(match[2], 10) - 1);
+  const endRow = match[4] ? Math.max(startRow, parseInt(match[4], 10) - 1) : startRow;
+  return { col, startRow, endRow };
+}
+
+// ダブルクォーテーション内のカンマを考慮したCSV1行パーサー
+function parseCSVLine(line) {
+  const result = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      result.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  result.push(cur.trim());
+  return result;
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
-  // 末尾スラッシュの有無に関わらず確実に /api 以降のパスを取得
   const path = url.pathname.replace(/^\/api/, '').replace(/\/$/, '') || '/';
   const method = request.method;
 
@@ -11,7 +56,6 @@ export async function onRequest(context) {
       headers: { 'Content-Type': 'application/json' },
     });
 
-  // 幹部認証チェック用ヘルパー（前後の空白除去にも対応）
   const isAuthorized = () => {
     const authHeader = request.headers.get('Authorization') || '';
     const token = authHeader.replace('Bearer ', '').trim();
@@ -20,7 +64,7 @@ export async function onRequest(context) {
   };
 
   try {
-    // 1. 幹部ログイン（Workers環境変数のパスワードと照合）
+    // 1. 幹部ログイン
     if (path === '/login' && method === 'POST') {
       const { password } = await request.json();
       const inputPass = (password || '').trim();
@@ -32,7 +76,7 @@ export async function onRequest(context) {
       return json({ success: false, message: 'パスワードが違います' }, 401);
     }
 
-    // 2. 公開データ一括取得（設定・お知らせ・作品一覧）
+    // 2. 公開データ一括取得
     if (path === '/public-data' && method === 'GET') {
       const settingsRes = await env.DB.prepare('SELECT key, value FROM settings').all();
       const settings = {};
@@ -53,38 +97,87 @@ export async function onRequest(context) {
       });
     }
 
-    // 3. Google スプレッドシートから直近3回分の活動予定を取得
+    // 3. Google スプレッドシートからシート（ページ）・範囲指定＆フィルタ適用で予定を取得
     if (path === '/schedule' && method === 'GET') {
-      const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'sheet_url'").first();
-      if (!row || !row.value) {
-        return json({ schedules: [] });
-      }
+      const settingsRes = await env.DB.prepare('SELECT key, value FROM settings').all();
+      const settings = {};
+      settingsRes.results.forEach((row) => (settings[row.key] = row.value));
 
-      // 共有URLからスプレッドシートIDを抽出してCSVエクスポートURLに変換
-      const match = row.value.match(/\/d\/([a-zA-Z0-9-_]+)/);
+      const sheetUrl = settings.sheet_url || '';
+      if (!sheetUrl) return json({ schedules: [] });
+
+      const match = sheetUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
       if (!match) return json({ schedules: [], error: 'URL形式が不正です' });
 
-      const csvUrl = `https://docs.google.com/spreadsheets/d/${match[1]}/export?format=csv`;
+      const spreadsheetId = match[1];
+      const sheetPage = (settings.sheet_page || '').trim();
+
+      let csvUrl = '';
+      if (sheetPage !== '') {
+        if (/^\d+$/.test(sheetPage)) {
+          const sheetIndex = Math.max(0, parseInt(sheetPage, 10) - 1);
+          csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${sheetIndex}`;
+        } else {
+          csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetPage)}`;
+        }
+      } else {
+        const gidMatch = sheetUrl.match(/[?&#]gid=(\d+)/);
+        const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : '';
+        csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv${gidParam}`;
+      }
+
       const csvRes = await fetch(csvUrl);
-      if (!csvRes.ok) return json({ schedules: [], error: 'スプレッドシートが公開設定になっていません' });
+      if (!csvRes.ok) {
+        return json({ schedules: [], error: 'スプレッドシートが公開設定になっていないか、指定したシートが見つかりません' });
+      }
 
       const csvText = await csvRes.text();
-      // 簡易CSVパース（2行目以降を取得）
-      const lines = csvText
-        .split(/\r?\n/)
-        .slice(1)
-        .map((line) => line.split(',').map((cell) => cell.replace(/^"|"$/g, '').trim()))
-        .filter((cols) => cols[0]); // A列が空でない行
+      const rows = csvText.split(/\r?\n/).map(parseCSVLine);
 
-      const schedules = lines.slice(0, 3).map((cols) => ({
-        date: cols[0] || '', // A列: 日付曜日
-        time: cols[1] || '時間未定', // B列: 活動時間
-      }));
+      const dateRange = parseA1Range(settings.sheet_date_range || 'A2:A100', 0, 1, 99);
+      const timeRange = parseA1Range(settings.sheet_time_range || 'B2:B100', 1, 1, 99);
+
+      const filterMode = settings.sheet_filter_mode || 'exclude';
+      const keywords = (settings.sheet_filter_keywords || '')
+        .split(/[,、\n]/)
+        .map((k) => k.trim())
+        .filter(Boolean);
+
+      const schedules = [];
+      const count = dateRange.endRow - dateRange.startRow + 1;
+
+      for (let i = 0; i < count; i++) {
+        const dRowIdx = dateRange.startRow + i;
+        const tRowIdx = timeRange.startRow + i;
+        if (dRowIdx >= rows.length) break;
+
+        const dateVal = (rows[dRowIdx][dateRange.col] || '').trim();
+        const timeVal =
+          tRowIdx < rows.length && rows[tRowIdx][timeRange.col]
+            ? rows[tRowIdx][timeRange.col].trim()
+            : '';
+
+        if (!dateVal) continue;
+
+        if (keywords.length > 0) {
+          const combined = `${dateVal} ${timeVal}`;
+          const hit = keywords.some((kw) => combined.includes(kw));
+          if (filterMode === 'exclude' && hit) continue;
+          if (filterMode === 'include' && !hit) continue;
+        }
+
+        schedules.push({
+          date: dateVal,
+          time: timeVal || '時間未定',
+        });
+
+        if (schedules.length >= 3) break;
+      }
 
       return json({ schedules });
     }
 
-    // 4. Google Drive 権限申請の送信（一般ユーザー用）
+    // 4. Google Drive 権限申請
     if (path === '/drive-request' && method === 'POST') {
       const { email, note } = await request.json();
       if (!email || !email.includes('@')) {
@@ -101,10 +194,19 @@ export async function onRequest(context) {
       return json({ error: 'Unauthorized' }, 401);
     }
 
-    // 5. サイト内URLの更新
+    // 5. サイト内URL・スプレッドシートページ/範囲・フィルタ設定の更新
     if (path === '/admin/settings' && method === 'POST') {
       const body = await request.json();
-      const keys = ['drive_url', 'form_url', 'sheet_url', 'instagram_url'];
+      const keys = [
+        'drive_url',
+        'sheet_url',
+        'instagram_url',
+        'sheet_page',
+        'sheet_date_range',
+        'sheet_time_range',
+        'sheet_filter_mode',
+        'sheet_filter_keywords',
+      ];
       for (const k of keys) {
         if (body[k] !== undefined) {
           await env.DB.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
