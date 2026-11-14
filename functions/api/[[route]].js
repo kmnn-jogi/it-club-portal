@@ -43,7 +43,6 @@ function parseCSVLine(line) {
   return result;
 }
 
-// 必要なテーブル・カラムを自動補完（マイグレーション不要化）
 async function ensureSchema(db) {
   await db.prepare(
     'CREATE TABLE IF NOT EXISTS trusted_ips (ip TEXT PRIMARY KEY, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)'
@@ -51,7 +50,7 @@ async function ensureSchema(db) {
   try {
     await db.prepare('ALTER TABLE announcements ADD COLUMN is_pinned INTEGER DEFAULT 0').run();
   } catch (_) {
-    // 既にカラムが存在する場合は無視
+    // 既に存在する場合は無視
   }
 }
 
@@ -68,18 +67,15 @@ export async function onRequest(context) {
       headers: { 'Content-Type': 'application/json' },
     });
 
-  // 部員用パスワード（未設定なら幹部パスワードで代用）
   const getMemberPass = () => (env.MEMBER_PASSWORD || env.ADMIN_PASSWORD || '').trim();
   const getAdminPass = () => (env.ADMIN_PASSWORD || '').trim();
 
-  // 幹部認証チェック
   const isAdminAuthorized = () => {
     const token = (request.headers.get('Authorization') || '').replace('Bearer ', '').trim();
     const adminPass = getAdminPass();
     return adminPass !== '' && token === adminPass;
   };
 
-  // 部員サイト閲覧認証チェック（トークン一致 または 記憶済みIP）
   const isMemberAuthorized = async () => {
     if (isAdminAuthorized()) return true;
     const memberToken = (request.headers.get('X-Site-Token') || '').trim();
@@ -96,7 +92,7 @@ export async function onRequest(context) {
   try {
     await ensureSchema(env.DB);
 
-    // 0. サイトロック状態確認（IP自動認証チェック）
+    // 0. サイトロック状態確認
     if (path === '/site-status' && method === 'GET') {
       const authorized = await isMemberAuthorized();
       return json({
@@ -106,7 +102,7 @@ export async function onRequest(context) {
       });
     }
 
-    // 0-2. サイト全体ロック解除ログイン（IP記憶選択対応）
+    // 0-2. サイト全体ロック解除ログイン
     if (path === '/site-login' && method === 'POST') {
       const { password, rememberMode } = await request.json();
       const inputPass = (password || '').trim();
@@ -143,7 +139,7 @@ export async function onRequest(context) {
       return json({ error: 'Site Locked' }, 401);
     }
 
-    // 2. 公開データ一括取得（ピン留め優先ソート）
+    // 2. 公開データ一括取得
     if (path === '/public-data' && method === 'GET') {
       const settingsRes = await env.DB.prepare('SELECT key, value FROM settings').all();
       const settings = {};
@@ -261,7 +257,7 @@ export async function onRequest(context) {
       return json({ error: 'Unauthorized' }, 401);
     }
 
-    // 5. サイト内URL・スプレッドシート・GoogleクライアントID設定の更新
+    // 5. サイト設定の更新（URL・日程設定・認証設定・GitHub URLすべて対応）
     if (path === '/admin/settings' && method === 'POST') {
       const body = await request.json();
       const keys = [
@@ -269,6 +265,7 @@ export async function onRequest(context) {
         'sheet_url',
         'instagram_url',
         'google_client_id',
+        'github_repo_url',
         'sheet_page',
         'sheet_date_range',
         'sheet_time_range',
@@ -333,14 +330,83 @@ export async function onRequest(context) {
       return json({ success: true });
     }
 
-    // 9. 記憶済みIP一覧の取得・リセット（管理用）
+    // 9. 記憶済みIP一覧の取得・個別削除・一括リセット
     if (path === '/admin/trusted-ips' && method === 'GET') {
-      const res = await env.DB.prepare('SELECT * FROM trusted_ips ORDER BY created_at DESC').all();
-      return json({ ips: res.results });
+      const res = await env.DB.prepare('SELECT ip, created_at FROM trusted_ips ORDER BY created_at DESC').all();
+      return json({ ips: res.results, currentIp: clientIp });
+    }
+    if (path === '/admin/trusted-ips/delete' && method === 'POST') {
+      const { ip } = await request.json();
+      if (!ip) return json({ success: false, message: 'IPが指定されていません' }, 400);
+      await env.DB.prepare('DELETE FROM trusted_ips WHERE ip = ?').bind(ip).run();
+      return json({ success: true });
     }
     if (path === '/admin/trusted-ips' && method === 'DELETE') {
       await env.DB.prepare('DELETE FROM trusted_ips').run();
       return json({ success: true });
+    }
+
+    // 10. システム構成・D1・Pages・GitHubバージョン情報の取得
+    if (path === '/admin/system-info' && method === 'GET') {
+      const sqliteVerRes = await env.DB.prepare('SELECT sqlite_version() AS ver').first();
+      const newsCount = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM announcements').first();
+      const worksCount = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM works').first();
+      const reqCount = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM drive_requests').first();
+      const ipCount = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM trusted_ips').first();
+
+      const repoRow = await env.DB.prepare("SELECT value FROM settings WHERE key = 'github_repo_url'").first();
+      const repoUrl = (repoRow?.value || '').trim();
+      let githubInfo = null;
+
+      if (repoUrl) {
+        const ghMatch = repoUrl.match(/github\.com\/([^/]+)\/([^/]+?)(?:\.git|\/|$)/);
+        if (ghMatch) {
+          const owner = ghMatch[1];
+          const repo = ghMatch[2];
+          try {
+            const ghRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/commits?per_page=1`, {
+              headers: { 'User-Agent': 'IT-Club-Portal-Cloudflare-Pages' },
+            });
+            if (ghRes.ok) {
+              const commits = await ghRes.json();
+              if (Array.isArray(commits) && commits.length > 0) {
+                githubInfo = {
+                  owner,
+                  repo,
+                  sha: commits[0].sha.slice(0, 7),
+                  message: commits[0].commit?.message || '',
+                  date: commits[0].commit?.committer?.date || '',
+                  html_url: commits[0].html_url || repoUrl,
+                };
+              }
+            } else {
+              githubInfo = { error: `GitHub API取得エラー (${ghRes.status})` };
+            }
+          } catch (e) {
+            githubInfo = { error: 'GitHub APIへの接続に失敗しました' };
+          }
+        }
+      }
+
+      return json({
+        appVersion: 'v2.5.0',
+        appUpdatedAt: '2026-11-15',
+        runtime: 'Cloudflare Pages + Workers Functions (ES Modules)',
+        frontendStack: 'Bulma CSS v1.0.2 / Font Awesome v6.5.2 / Google Identity Services',
+        d1Status: 'Connected (Binding: env.DB)',
+        sqliteVersion: sqliteVerRes?.ver || '3.x',
+        cfPagesBranch: env.CF_PAGES_BRANCH || 'main',
+        cfPagesCommitSha: env.CF_PAGES_COMMIT_SHA ? env.CF_PAGES_COMMIT_SHA.slice(0, 7) : '',
+        cfPagesUrl: env.CF_PAGES_URL || url.origin,
+        memberPasswordConfigured: Boolean((env.MEMBER_PASSWORD || '').trim()),
+        counts: {
+          announcements: newsCount?.cnt || 0,
+          works: worksCount?.cnt || 0,
+          driveRequests: reqCount?.cnt || 0,
+          trustedIps: ipCount?.cnt || 0,
+        },
+        github: githubInfo,
+      });
     }
 
     return json({ error: 'Not Found' }, 404);

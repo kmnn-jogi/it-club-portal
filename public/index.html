@@ -135,6 +135,20 @@
       }
     }
 
+    /* ダーク/ライト両対応のフィルタ設定パネル（視認性改善） */
+    .filter-settings-box {
+      padding: 1.25rem;
+      border-radius: 8px;
+      border: 1px solid rgba(14, 165, 233, 0.4);
+      background-color: rgba(14, 165, 233, 0.08);
+    }
+    @media (prefers-color-scheme: dark) {
+      .filter-settings-box {
+        background-color: rgba(14, 165, 233, 0.14);
+        border-color: rgba(56, 189, 248, 0.45);
+      }
+    }
+
     /* リッチテキストエディタ（管理画面用） */
     .rich-toolbar {
       display: flex;
@@ -144,7 +158,7 @@
       border: 1px solid rgba(128, 128, 128, 0.3);
       border-bottom: none;
       border-radius: 6px 6px 0 0;
-      background-color: rgba(14, 165, 233, 0.06);
+      background-color: rgba(14, 165, 233, 0.08);
       align-items: center;
     }
     .rich-editor {
@@ -182,7 +196,7 @@
       border: 1px solid rgba(0, 0, 0, 0.2);
     }
 
-    /* 作品一覧ページ遷移カード＆作品カード */
+    /* 各種リンク・遷移カード＆作品カード */
     .portal-link-box {
       border-left: 5px solid var(--aqua-primary);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -190,6 +204,14 @@
     .portal-link-box:hover {
       transform: translateY(-2px);
       box-shadow: var(--card-hover-shadow);
+    }
+    .insta-link-box {
+      border-left: 5px solid #e1306c;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .insta-link-box:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(225, 48, 108, 0.16);
     }
 
     .work-card {
@@ -205,14 +227,27 @@
       box-shadow: var(--card-hover-shadow);
     }
 
+    /* Powered by Gemini フッターバッジ */
+    .gemini-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.4rem 1rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(139, 92, 246, 0.12));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .gemini-sparkle {
+      background: linear-gradient(135deg, #38bdf8, #818cf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
     .hidden {
       display: none !important;
-    }
-    .footer-insta {
-      transition: opacity 0.2s;
-    }
-    .footer-insta:hover {
-      opacity: 0.75;
     }
   </style>
 </head>
@@ -340,7 +375,7 @@
           <hr />
 
           <!-- 部員の作品一覧ページへの誘導カード -->
-          <div class="mb-5">
+          <div class="mb-4">
             <div class="box portal-link-box">
               <div class="columns is-vcentered">
                 <div class="column is-8">
@@ -362,8 +397,8 @@
             </div>
           </div>
 
-          <!-- 部員用 Google Drive アクセス（ボタンはここのみ） -->
-          <div>
+          <!-- 部員用 Google Drive アクセス -->
+          <div class="mb-4">
             <div class="box portal-link-box">
               <div class="columns is-vcentered">
                 <div class="column is-8">
@@ -386,6 +421,29 @@
                       <span>権限を申請</span>
                     </button>
                   </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 公式 Instagram カード（フッターから本体へ移動） -->
+          <div>
+            <div class="box insta-link-box">
+              <div class="columns is-vcentered">
+                <div class="column is-8">
+                  <h3 class="title is-4 mb-2">
+                    <span class="icon mr-2" style="color: #e1306c;"><i class="fa-brands fa-instagram"></i></span>
+                    公式 Instagram
+                  </h3>
+                  <p>
+                    活動の様子やイベント・文化祭の展示情報などを発信している部活公式アカウントです。
+                  </p>
+                </div>
+                <div class="column is-4 has-text-right-tablet">
+                  <a id="card-insta-link" href="https://www.instagram.com/" target="_blank" rel="noopener" class="button is-outlined" style="border-color: #e1306c; color: #e1306c;">
+                    <span class="icon"><i class="fa-brands fa-instagram"></i></span>
+                    <span>Instagramを開く</span>
+                  </a>
                 </div>
               </div>
             </div>
@@ -453,7 +511,7 @@
           <div class="level-left">
             <div>
               <h1 class="title is-2">幹部管理ダッシュボード</h1>
-              <p class="subtitle is-6">お知らせ・ピン留め・作品URL・スプレッドシート範囲・権限申請を一元管理します</p>
+              <p class="subtitle is-6">お知らせ・作品URL・スプレッドシート・認証・システム構成を一元管理します</p>
             </div>
           </div>
           <div class="level-right">
@@ -470,7 +528,7 @@
           </div>
         </div>
 
-        <!-- 管理タブ切り替え -->
+        <!-- 管理タブ切り替え（5タブ構成に分離） -->
         <div class="tabs is-boxed is-medium">
           <ul>
             <li class="is-active" data-tab="tab-news" onclick="switchAdminTab('tab-news')">
@@ -483,12 +541,15 @@
               <a><span class="icon"><i class="fa-brands fa-google-drive"></i></span><span>Drive権限申請</span></a>
             </li>
             <li data-tab="tab-settings" onclick="switchAdminTab('tab-settings')">
-              <a><span class="icon"><i class="fa-solid fa-gear"></i></span><span>URL・日程・認証設定</span></a>
+              <a><span class="icon"><i class="fa-solid fa-link"></i></span><span>URL・日程設定</span></a>
+            </li>
+            <li data-tab="tab-security" onclick="switchAdminTab('tab-security')">
+              <a><span class="icon"><i class="fa-solid fa-shield-halved"></i></span><span>認証・IP・システム情報</span></a>
             </li>
           </ul>
         </div>
 
-        <!-- タブ1: お知らせ管理（リッチテキスト＆ピン留め対応） -->
+        <!-- タブ1: お知らせ管理 -->
         <div id="tab-news" class="admin-tab-pane">
           <div class="box mb-5">
             <h3 class="title is-4">新規お知らせの投稿</h3>
@@ -638,7 +699,7 @@
           </div>
         </div>
 
-        <!-- タブ4: URL・スプレッドシート・認証設定 -->
+        <!-- タブ4: URL・日程設定（認証設定から分離） -->
         <div id="tab-settings" class="admin-tab-pane hidden">
           <div class="box">
             <h3 class="title is-4">各種URL・スプレッドシート連携設定</h3>
@@ -679,9 +740,10 @@
               </div>
             </div>
 
-            <div class="notification is-info is-light mt-3 mb-4">
+            <!-- ダークモードでも視認性が高いフィルタ設定枠 -->
+            <div class="filter-settings-box mt-3 mb-4">
               <h4 class="title is-5 mb-3">
-                <span class="icon mr-1"><i class="fa-solid fa-filter"></i></span>
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-filter"></i></span>
                 日程の特定文言フィルタ設定
               </h4>
               <div class="columns">
@@ -718,55 +780,138 @@
               </div>
             </div>
             <div class="field">
-              <label class="label">公式 Instagram URL（フッターロゴリンク）</label>
+              <label class="label">公式 Instagram URL</label>
               <div class="control">
                 <input id="set-insta-url" class="input" type="url" placeholder="https://www.instagram.com/..." />
               </div>
             </div>
 
-            <hr />
+            <button class="button is-info is-medium mt-3" onclick="saveUrlAndSheetSettings()">
+              <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
+              <span>URL・日程設定を保存する</span>
+            </button>
+          </div>
+        </div>
 
+        <!-- タブ5: 認証・IP管理・システム構成バージョン（独立タブ） -->
+        <div id="tab-security" class="admin-tab-pane hidden">
+          <!-- 1. 記憶済みIPアドレス一覧＆個別消去 -->
+          <div class="box mb-5">
+            <div class="level mb-3">
+              <div class="level-left">
+                <div>
+                  <h3 class="title is-4 mb-1">
+                    <span class="icon has-text-info mr-2"><i class="fa-solid fa-network-wired"></i></span>
+                    記憶済みIPアドレス一覧（自動ログイン許可リスト）
+                  </h3>
+                  <p class="is-size-7 has-text-grey">
+                    部員が「このIPアドレスを記憶する」でログインしたIP一覧です。個別に消去するとそのIPからの次回アクセス時にパスワード再入力が必要になります。
+                  </p>
+                </div>
+              </div>
+              <div class="level-right">
+                <button type="button" class="button is-small is-danger is-outlined" onclick="resetTrustedIps()">
+                  <span class="icon"><i class="fa-solid fa-trash-can"></i></span>
+                  <span>すべて一括消去</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="table-container">
+              <table class="table is-fullwidth is-striped is-hoverable">
+                <thead>
+                  <tr>
+                    <th>IPアドレス</th>
+                    <th>登録日時 (UTC)</th>
+                    <th>状態</th>
+                    <th class="has-text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="trusted-ips-tbody">
+                  <tr>
+                    <td colspan="4" class="has-text-grey">読み込み中...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 2. Google OAuth 認証設定 -->
+          <div class="box mb-5">
+            <h3 class="title is-4 mb-3">
+              <span class="icon has-text-info mr-2"><i class="fa-brands fa-google"></i></span>
+              Google アカウント認証連携設定
+            </h3>
             <div class="field">
               <label class="label">Google クライアントID（Drive申請のGmail自動取得用・任意）</label>
               <div class="control">
                 <input id="set-google-client-id" class="input" type="text" placeholder="例：1234567890-xxxx.apps.googleusercontent.com" />
               </div>
-              <p class="help">Google Cloud Consoleで取得したOAuthクライアントIDを設定すると、申請画面に「Googleアカウントで自動入力」ボタンが表示されます。</p>
+              <p class="help">設定するとDrive権限申請モーダルに「Googleアカウントで自動入力」ボタンが表示されます。</p>
+            </div>
+            <button class="button is-info" onclick="saveSecuritySettings()">
+              <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
+              <span>認証・GitHub設定を保存する</span>
+            </button>
+          </div>
+
+          <!-- 3. システム構成・D1・Pages・GitHubバージョン情報 -->
+          <div class="box">
+            <div class="level mb-3">
+              <div class="level-left">
+                <h3 class="title is-4 mb-0">
+                  <span class="icon has-text-info mr-2"><i class="fa-solid fa-server"></i></span>
+                  システム構成・バージョン・GitHub情報
+                </h3>
+              </div>
+              <div class="level-right">
+                <button class="button is-small is-light" onclick="loadSystemInfo()">
+                  <span class="icon"><i class="fa-solid fa-rotate"></i></span>
+                  <span>最新情報を再取得</span>
+                </button>
+              </div>
             </div>
 
-            <button class="button is-info is-medium mt-3" onclick="saveSettings()">
-              <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
-              <span>設定をすべて保存する</span>
-            </button>
+            <!-- GitHubリポジトリURL設定 -->
+            <div class="field mb-4">
+              <label class="label">GitHub リポジトリ URL（任意・入力すると最新バージョンと更新日時を表示）</label>
+              <div class="field has-addons">
+                <div class="control is-expanded">
+                  <input id="set-github-repo-url" class="input" type="url" placeholder="例：https://github.com/username/it-club-portal" />
+                </div>
+                <div class="control">
+                  <button class="button is-info" onclick="saveSecuritySettings()">保存して取得</button>
+                </div>
+              </div>
+            </div>
 
-            <hr />
-
-            <div class="field">
-              <label class="label">IP自動ログインの管理</label>
-              <p class="help mb-2">現在サーバーに記憶されているIPアドレス数：<strong id="trusted-ip-count">0</strong> 件</p>
-              <button type="button" class="button is-small is-warning is-light" onclick="resetTrustedIps()">
-                <span class="icon"><i class="fa-solid fa-rotate-left"></i></span>
-                <span>記憶済みIPアドレスをすべてリセットする</span>
-              </button>
+            <div class="table-container">
+              <table class="table is-fullwidth is-bordered">
+                <tbody id="system-info-tbody">
+                  <tr>
+                    <td class="has-text-grey">システム情報を読み込み中...</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- フッター（Instagramリンクのみ） -->
+    <!-- ================= フッター（Powered by Gemini 表記） ================= -->
     <footer class="footer py-5">
       <div class="content has-text-centered">
-        <a id="footer-insta-link" href="https://www.instagram.com/" target="_blank" rel="noopener" class="footer-insta is-inline-flex is-align-items-center has-text-current">
-          <span class="icon is-large"><i class="fa-brands fa-instagram fa-2x"></i></span>
-          <span class="is-size-5 has-text-weight-semibold ml-1">Instagram</span>
-        </a>
-        <p class="is-size-7 has-text-grey mt-2">&copy; 情報技術部</p>
+        <div class="gemini-badge mb-2">
+          <span class="icon gemini-sparkle"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+          <span>Powered by Gemini</span>
+        </div>
+        <p class="is-size-7 has-text-grey mt-1">&copy; 情報技術部 部内ポータル</p>
       </div>
     </footer>
   </div>
 
-  <!-- ================= モーダル：Google Drive 権限申請（Gmail自動取得対応） ================= -->
+  <!-- ================= モーダル：Google Drive 権限申請 ================= -->
   <div id="drive-modal" class="modal">
     <div class="modal-background" onclick="closeModal('drive-modal')"></div>
     <div class="modal-card">
@@ -777,8 +922,7 @@
       <section class="modal-card-body">
         <p class="mb-4">部員用Google Driveの閲覧権限を付与します。Googleアカウントのメールアドレスを入力してください。</p>
 
-        <!-- Googleアカウントから自動取得エリア（クライアントID設定時に表示） -->
-        <div id="google-autofill-box" class="notification is-info is-light mb-4 hidden">
+        <div id="google-autofill-box" class="filter-settings-box mb-4 hidden">
           <p class="is-size-7 mb-2 has-text-weight-semibold">Googleアカウントからメールアドレスと名前を自動取得：</p>
           <div id="google-signin-btn-container"></div>
         </div>
@@ -835,7 +979,6 @@
     let adminToken = sessionStorage.getItem('it_club_token') || '';
     let siteToken = localStorage.getItem('it_club_site_token') || sessionStorage.getItem('it_club_site_token') || '';
 
-    // サイト閲覧認証ヘッダー付きfetchヘルパー
     function memberFetch(url, options = {}) {
       const headers = Object.assign({}, options.headers || {});
       if (siteToken) headers['X-Site-Token'] = siteToken;
@@ -848,7 +991,6 @@
       await checkSiteAccess();
     });
 
-    // サイト全体のロック状態をチェック（IP記憶 or ブラウザ保存なら自動入室）
     async function checkSiteAccess() {
       try {
         const res = await memberFetch('/api/site-status');
@@ -867,7 +1009,6 @@
       }
     }
 
-    // サイトロック解除処理
     async function unlockSite() {
       const password = document.getElementById('site-password-input').value;
       const rememberMode = document.querySelector('input[name="remember-mode"]:checked')?.value || 'ip';
@@ -923,7 +1064,6 @@
         .replace(/'/g, '&#039;');
     }
 
-    // リッチテキスト装飾＆自動URLリンク化
     function formatRichContent(rawHtml) {
       if (!rawHtml) return '詳細本文はありません。';
       const template = document.createElement('template');
@@ -1084,7 +1224,7 @@
 
         const s = appData.settings || {};
         document.getElementById('card-drive-link').href = s.drive_url || '#';
-        document.getElementById('footer-insta-link').href = s.instagram_url || 'https://www.instagram.com/';
+        document.getElementById('card-insta-link').href = s.instagram_url || 'https://www.instagram.com/';
         document.getElementById('works-count-badge').textContent = (appData.works || []).length;
 
         renderAnnouncements();
@@ -1126,7 +1266,7 @@
       }
     }
 
-    // お知らせ一覧描画（ピン留めバッジ付き）
+    // お知らせ一覧描画
     function renderAnnouncements() {
       const list = document.getElementById('announcement-list');
       if (!appData.announcements || appData.announcements.length === 0) {
@@ -1242,7 +1382,6 @@
 
     function handleGoogleCredentialResponse(response) {
       try {
-        // Googleから返されたIDトークン(JWT)をデコードしてメールと氏名を取得
         const base64Url = response.credential.split('.')[1];
         const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
         const jsonPayload = decodeURIComponent(
@@ -1331,7 +1470,8 @@
       document.getElementById('admin-view').classList.remove('hidden');
       renderAdminLists();
       loadDriveRequests();
-      loadTrustedIpsCount();
+      loadTrustedIpsList();
+      loadSystemInfo();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1342,6 +1482,10 @@
       document.querySelectorAll('.admin-tab-pane').forEach((pane) => {
         pane.classList.toggle('hidden', pane.id !== tabId);
       });
+      if (tabId === 'tab-security') {
+        loadTrustedIpsList();
+        loadSystemInfo();
+      }
     }
 
     function renderAdminLists() {
@@ -1389,16 +1533,19 @@
         .join('');
 
       const s = appData.settings || {};
+      // タブ4（URL・日程設定）
       document.getElementById('set-sheet-url').value = s.sheet_url || '';
       document.getElementById('set-sheet-page').value = s.sheet_page || '';
       document.getElementById('set-sheet-date-range').value = s.sheet_date_range || 'A2:A100';
       document.getElementById('set-sheet-time-range').value = s.sheet_time_range || 'B2:B100';
       document.getElementById('set-sheet-filter-mode').value = s.sheet_filter_mode || 'exclude';
       document.getElementById('set-sheet-filter-keywords').value = s.sheet_filter_keywords || '';
-
       document.getElementById('set-drive-url').value = s.drive_url || '';
       document.getElementById('set-insta-url').value = s.instagram_url || '';
+
+      // タブ5（認証・IP・システム情報）
       document.getElementById('set-google-client-id').value = s.google_client_id || '';
+      document.getElementById('set-github-repo-url').value = s.github_repo_url || '';
     }
 
     async function createAnnouncement() {
@@ -1503,7 +1650,8 @@
       if (res.ok) loadDriveRequests();
     }
 
-    async function saveSettings() {
+    // タブ4（URL・日程設定）の保存
+    async function saveUrlAndSheetSettings() {
       const payload = {
         sheet_url: document.getElementById('set-sheet-url').value.trim(),
         sheet_page: document.getElementById('set-sheet-page').value.trim(),
@@ -1513,7 +1661,6 @@
         sheet_filter_keywords: document.getElementById('set-sheet-filter-keywords').value.trim(),
         drive_url: document.getElementById('set-drive-url').value.trim(),
         instagram_url: document.getElementById('set-insta-url').value.trim(),
-        google_client_id: document.getElementById('set-google-client-id').value.trim(),
       };
       const res = await memberFetch('/api/admin/settings', {
         method: 'POST',
@@ -1522,23 +1669,163 @@
       });
       if (res.ok) {
         await loadPublicData();
-        alert('URL・日程・認証設定を保存しました！');
+        alert('URLおよび日程設定を保存しました！');
       }
     }
 
-    async function loadTrustedIpsCount() {
+    // タブ5（認証・GitHubURL設定）の保存
+    async function saveSecuritySettings() {
+      const payload = {
+        google_client_id: document.getElementById('set-google-client-id').value.trim(),
+        github_repo_url: document.getElementById('set-github-repo-url').value.trim(),
+      };
+      const res = await memberFetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        await loadPublicData();
+        await loadSystemInfo();
+        alert('認証・システム設定を保存しました！');
+      }
+    }
+
+    // 記憶済みIPアドレス一覧の読み込み＆個別削除
+    async function loadTrustedIpsList() {
       const res = await memberFetch('/api/admin/trusted-ips');
       if (!res.ok) return;
       const data = await res.json();
-      document.getElementById('trusted-ip-count').textContent = (data.ips || []).length;
+      const tbody = document.getElementById('trusted-ips-tbody');
+      const ips = data.ips || [];
+
+      if (ips.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="has-text-grey">現在記憶されているIPアドレスはありません。</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = ips
+        .map(
+          (row) => `
+        <tr>
+          <td><code>${escapeHtml(row.ip)}</code></td>
+          <td>${escapeHtml(row.created_at || '-')}</td>
+          <td>
+            ${
+              row.ip === data.currentIp
+                ? '<span class="tag is-info is-light">現在のあなたのIP</span>'
+                : '<span class="tag is-light">登録済み端末</span>'
+            }
+          </td>
+          <td class="has-text-right">
+            <button class="button is-small is-danger is-light" onclick="deleteSingleIp('${escapeHtml(row.ip)}')">
+              <span class="icon is-small"><i class="fa-solid fa-xmark"></i></span>
+              <span>消去</span>
+            </button>
+          </td>
+        </tr>`
+        )
+        .join('');
+    }
+
+    async function deleteSingleIp(ip) {
+      if (!confirm(`IPアドレス「${ip}」の自動ログイン記憶を消去しますか？`)) return;
+      const res = await memberFetch('/api/admin/trusted-ips/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ip }),
+      });
+      if (res.ok) {
+        await loadTrustedIpsList();
+        await loadSystemInfo();
+      }
     }
 
     async function resetTrustedIps() {
       if (!confirm('記憶済みのIPアドレスをすべて削除しますか？次回アクセス時に全員パスワード再入力が必要になります。')) return;
       const res = await memberFetch('/api/admin/trusted-ips', { method: 'DELETE' });
       if (res.ok) {
-        await loadTrustedIpsCount();
-        alert('記憶済みIPアドレスをリセットしました。');
+        await loadTrustedIpsList();
+        await loadSystemInfo();
+        alert('記憶済みIPアドレスをすべて消去しました。');
+      }
+    }
+
+    // システム構成・D1・Pages・GitHubバージョン情報の取得と描画
+    async function loadSystemInfo() {
+      const tbody = document.getElementById('system-info-tbody');
+      try {
+        const res = await memberFetch('/api/admin/system-info');
+        if (!res.ok) return;
+        const info = await res.json();
+
+        let githubHtml = '<span class="has-text-grey">未設定（上の欄にGitHubリポジトリURLを入力すると表示されます）</span>';
+        if (info.github) {
+          if (info.github.error) {
+            githubHtml = `<span class="has-text-danger">${escapeHtml(info.github.error)}</span>`;
+          } else {
+            const formattedDate = info.github.date
+              ? new Date(info.github.date).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
+              : '-';
+            githubHtml = `
+              <div>
+                <a href="${escapeHtml(info.github.html_url)}" target="_blank" rel="noopener" class="has-text-weight-bold">
+                  ${escapeHtml(info.github.owner)}/${escapeHtml(info.github.repo)}
+                </a>
+                <span class="tag is-info is-light ml-2">Commit: <code>${escapeHtml(info.github.sha)}</code></span>
+              </div>
+              <p class="is-size-7 mt-1">最終更新日時（JST）: <strong>${escapeHtml(formattedDate)}</strong></p>
+              <p class="is-size-7 has-text-grey">コミットメッセージ: ${escapeHtml(info.github.message)}</p>
+            `;
+          }
+        }
+
+        tbody.innerHTML = `
+          <tr>
+            <th style="width: 30%;">ポータルシステム バージョン</th>
+            <td><strong>${escapeHtml(info.appVersion)}</strong>（更新日: ${escapeHtml(info.appUpdatedAt)}）</td>
+          </tr>
+          <tr>
+            <th>Cloudflare Pages 実行環境</th>
+            <td>
+              ${escapeHtml(info.runtime)}<br />
+              <span class="is-size-7 has-text-grey">
+                ブランチ: <code>${escapeHtml(info.cfPagesBranch)}</code>
+                ${info.cfPagesCommitSha ? ` / デプロイSHA: <code>${escapeHtml(info.cfPagesCommitSha)}</code>` : ''}
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <th>Cloudflare D1 データベース</th>
+            <td>
+              <span class="tag is-success is-light mr-2">${escapeHtml(info.d1Status)}</span>
+              SQLite エンジン: <code>v${escapeHtml(info.sqliteVersion)}</code><br />
+              <span class="is-size-7 has-text-grey">
+                レコード数：お知らせ ${info.counts.announcements}件 / 作品 ${info.counts.works}件 / Drive申請 ${info.counts.driveRequests}件 / 記憶IP ${info.counts.trustedIps}件
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <th>フロントエンド構成</th>
+            <td>${escapeHtml(info.frontendStack)}</td>
+          </tr>
+          <tr>
+            <th>サイトパスワード設定状況</th>
+            <td>
+              ${
+                info.memberPasswordConfigured
+                  ? '<span class="tag is-info is-light">MEMBER_PASSWORD 設定済み</span>'
+                  : '<span class="tag is-warning is-light">未設定（ADMIN_PASSWORD と共通で動作中）</span>'
+              }
+            </td>
+          </tr>
+          <tr>
+            <th>GitHub リポジトリ・更新履歴</th>
+            <td>${githubHtml}</td>
+          </tr>
+        `;
+      } catch (e) {
+        tbody.innerHTML = '<tr><td class="has-text-danger">システム情報の取得に失敗しました。</td></tr>';
       }
     }
   </script>
