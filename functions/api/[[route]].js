@@ -19,7 +19,6 @@ function parseA1Range(rangeStr, defaultCol = 0, defaultStart = 1, defaultEnd = 9
   return { col, startRow, endRow };
 }
 
-// ダブルクォーテーション内のカンマを考慮したCSV1行パーサー
 function parseCSVLine(line) {
   const result = [];
   let cur = '';
@@ -44,11 +43,24 @@ function parseCSVLine(line) {
   return result;
 }
 
+// 必要なテーブル・カラムを自動補完（マイグレーション不要化）
+async function ensureSchema(db) {
+  await db.prepare(
+    'CREATE TABLE IF NOT EXISTS trusted_ips (ip TEXT PRIMARY KEY, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)'
+  ).run();
+  try {
+    await db.prepare('ALTER TABLE announcements ADD COLUMN is_pinned INTEGER DEFAULT 0').run();
+  } catch (_) {
+    // 既にカラムが存在する場合は無視
+  }
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
   const path = url.pathname.replace(/^\/api/, '').replace(/\/$/, '') || '/';
   const method = request.method;
+  const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
 
   const json = (data, status = 200) =>
     new Response(JSON.stringify(data), {
@@ -56,34 +68,89 @@ export async function onRequest(context) {
       headers: { 'Content-Type': 'application/json' },
     });
 
-  const isAuthorized = () => {
-    const authHeader = request.headers.get('Authorization') || '';
-    const token = authHeader.replace('Bearer ', '').trim();
-    const adminPass = (env.ADMIN_PASSWORD || '').trim();
+  // 部員用パスワード（未設定なら幹部パスワードで代用）
+  const getMemberPass = () => (env.MEMBER_PASSWORD || env.ADMIN_PASSWORD || '').trim();
+  const getAdminPass = () => (env.ADMIN_PASSWORD || '').trim();
+
+  // 幹部認証チェック
+  const isAdminAuthorized = () => {
+    const token = (request.headers.get('Authorization') || '').replace('Bearer ', '').trim();
+    const adminPass = getAdminPass();
     return adminPass !== '' && token === adminPass;
   };
 
+  // 部員サイト閲覧認証チェック（トークン一致 または 記憶済みIP）
+  const isMemberAuthorized = async () => {
+    if (isAdminAuthorized()) return true;
+    const memberToken = (request.headers.get('X-Site-Token') || '').trim();
+    const memberPass = getMemberPass();
+    if (memberPass !== '' && memberToken === memberPass) return true;
+
+    if (clientIp !== 'unknown') {
+      const row = await env.DB.prepare('SELECT ip FROM trusted_ips WHERE ip = ?').bind(clientIp).first();
+      if (row) return true;
+    }
+    return false;
+  };
+
   try {
+    await ensureSchema(env.DB);
+
+    // 0. サイトロック状態確認（IP自動認証チェック）
+    if (path === '/site-status' && method === 'GET') {
+      const authorized = await isMemberAuthorized();
+      return json({
+        authorized,
+        ip: clientIp,
+        token: authorized ? getMemberPass() : '',
+      });
+    }
+
+    // 0-2. サイト全体ロック解除ログイン（IP記憶選択対応）
+    if (path === '/site-login' && method === 'POST') {
+      const { password, rememberMode } = await request.json();
+      const inputPass = (password || '').trim();
+      const memberPass = getMemberPass();
+      const adminPass = getAdminPass();
+
+      if ((memberPass && inputPass === memberPass) || (adminPass && inputPass === adminPass)) {
+        if (rememberMode === 'ip' && clientIp !== 'unknown') {
+          await env.DB.prepare('INSERT OR REPLACE INTO trusted_ips (ip) VALUES (?)').bind(clientIp).run();
+        }
+        return json({
+          success: true,
+          token: memberPass,
+          ipSaved: rememberMode === 'ip',
+        });
+      }
+      return json({ success: false, message: '部員用パスワードが違います' }, 401);
+    }
+
     // 1. 幹部ログイン
     if (path === '/login' && method === 'POST') {
       const { password } = await request.json();
       const inputPass = (password || '').trim();
-      const adminPass = (env.ADMIN_PASSWORD || '').trim();
+      const adminPass = getAdminPass();
 
       if (adminPass !== '' && inputPass === adminPass) {
         return json({ success: true, token: adminPass });
       }
-      return json({ success: false, message: 'パスワードが違います' }, 401);
+      return json({ success: false, message: '幹部パスワードが違います' }, 401);
     }
 
-    // 2. 公開データ一括取得
+    // ================= ここから下はサイト閲覧権限必須 =================
+    if (!(await isMemberAuthorized())) {
+      return json({ error: 'Site Locked' }, 401);
+    }
+
+    // 2. 公開データ一括取得（ピン留め優先ソート）
     if (path === '/public-data' && method === 'GET') {
       const settingsRes = await env.DB.prepare('SELECT key, value FROM settings').all();
       const settings = {};
       settingsRes.results.forEach((row) => (settings[row.key] = row.value));
 
       const newsRes = await env.DB.prepare(
-        'SELECT id, title, subtitle, content, created_at FROM announcements ORDER BY id DESC'
+        'SELECT id, title, subtitle, content, is_pinned, created_at FROM announcements ORDER BY is_pinned DESC, id DESC'
       ).all();
 
       const worksRes = await env.DB.prepare(
@@ -97,7 +164,7 @@ export async function onRequest(context) {
       });
     }
 
-    // 3. Google スプレッドシートからシート（ページ）・範囲指定＆フィルタ適用で予定を取得
+    // 3. Google スプレッドシートから予定を取得
     if (path === '/schedule' && method === 'GET') {
       const settingsRes = await env.DB.prepare('SELECT key, value FROM settings').all();
       const settings = {};
@@ -190,17 +257,18 @@ export async function onRequest(context) {
     }
 
     // ================= ここから下は幹部認証必須 =================
-    if (!isAuthorized()) {
+    if (!isAdminAuthorized()) {
       return json({ error: 'Unauthorized' }, 401);
     }
 
-    // 5. サイト内URL・スプレッドシートページ/範囲・フィルタ設定の更新
+    // 5. サイト内URL・スプレッドシート・GoogleクライアントID設定の更新
     if (path === '/admin/settings' && method === 'POST') {
       const body = await request.json();
       const keys = [
         'drive_url',
         'sheet_url',
         'instagram_url',
+        'google_client_id',
         'sheet_page',
         'sheet_date_range',
         'sheet_time_range',
@@ -217,11 +285,20 @@ export async function onRequest(context) {
       return json({ success: true });
     }
 
-    // 6. お知らせの追加・削除
+    // 6. お知らせの追加・ピン留め切替・削除
     if (path === '/admin/announcements' && method === 'POST') {
-      const { title, subtitle, content } = await request.json();
-      await env.DB.prepare('INSERT INTO announcements (title, subtitle, content) VALUES (?, ?, ?)')
-        .bind(title, subtitle, content)
+      const { title, subtitle, content, is_pinned } = await request.json();
+      await env.DB.prepare('INSERT INTO announcements (title, subtitle, content, is_pinned) VALUES (?, ?, ?, ?)')
+        .bind(title, subtitle, content, is_pinned ? 1 : 0)
+        .run();
+      return json({ success: true });
+    }
+    if (path.startsWith('/admin/announcements/') && path.endsWith('/pin') && method === 'PATCH') {
+      const parts = path.split('/');
+      const id = parts[parts.length - 2];
+      const { is_pinned } = await request.json();
+      await env.DB.prepare('UPDATE announcements SET is_pinned = ? WHERE id = ?')
+        .bind(is_pinned ? 1 : 0, id)
         .run();
       return json({ success: true });
     }
@@ -253,6 +330,16 @@ export async function onRequest(context) {
     if (path.startsWith('/admin/drive-requests/') && method === 'PATCH') {
       const id = path.split('/').pop();
       await env.DB.prepare("UPDATE drive_requests SET status = '付与済み' WHERE id = ?").bind(id).run();
+      return json({ success: true });
+    }
+
+    // 9. 記憶済みIP一覧の取得・リセット（管理用）
+    if (path === '/admin/trusted-ips' && method === 'GET') {
+      const res = await env.DB.prepare('SELECT * FROM trusted_ips ORDER BY created_at DESC').all();
+      return json({ ips: res.results });
+    }
+    if (path === '/admin/trusted-ips' && method === 'DELETE') {
+      await env.DB.prepare('DELETE FROM trusted_ips').run();
       return json({ success: true });
     }
 

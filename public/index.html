@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
   <!-- Font Awesome 6 -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <!-- Google Identity Services（Gmail自動取得用） -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --aqua-primary: #0ea5e9;
@@ -17,6 +19,27 @@
     }
     html {
       scroll-behavior: smooth;
+    }
+
+    /* サイト全体ロック画面 */
+    #site-lock-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%);
+      padding: 1.5rem;
+    }
+    @media (prefers-color-scheme: dark) {
+      #site-lock-screen {
+        background: linear-gradient(135deg, #0369a1 0%, #0f172a 100%);
+      }
+    }
+    .lock-card {
+      max-width: 460px;
+      width: 100%;
+      border-radius: 12px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
     }
 
     /* 爽やかな水色系ヒーローグラデーション */
@@ -41,11 +64,15 @@
       box-shadow: var(--card-hover-shadow);
     }
 
-    /* お知らせアコーディオン（タップで枠が拡大） */
+    /* お知らせアコーディオン＆ピン留め表示 */
     .news-card {
       cursor: pointer;
       transition: all 0.25s ease;
       border-left: 4px solid transparent;
+    }
+    .news-card.is-pinned {
+      border-left: 5px solid #f59e0b;
+      background-color: rgba(245, 158, 11, 0.05);
     }
     .news-card:hover {
       border-left-color: var(--aqua-light);
@@ -190,483 +217,556 @@
   </style>
 </head>
 <body>
-  <!-- ================= ナビゲーションバー（サイト名とログインのみ） ================= -->
-  <nav class="navbar is-spaced has-shadow" role="navigation" aria-label="main navigation">
-    <div class="container">
-      <div class="navbar-brand" style="width: 100%; justify-content: space-between; align-items: center;">
-        <!-- 左上：クリックでホーム（トップ）に戻る -->
-        <a class="navbar-item has-text-weight-bold is-size-4" href="#" onclick="returnToHome(event)">
-          <span class="icon is-medium has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
-          <span>情報技術部</span>
-        </a>
+  <!-- ================= 0. サイト全体パスワードロック画面 ================= -->
+  <div id="site-lock-screen" class="hidden">
+    <div class="box lock-card p-5">
+      <div class="has-text-centered mb-4">
+        <span class="icon is-large has-text-info mb-2">
+          <i class="fa-solid fa-shield-halved fa-2x"></i>
+        </span>
+        <h1 class="title is-4 mb-1">情報技術部 部員ポータル</h1>
+        <p class="is-size-7 has-text-grey">部内専用サイトのためパスワードを入力してください</p>
+      </div>
 
-        <!-- 右上：ダッシュボードログイン / 管理画面ボタン -->
-        <div class="navbar-item">
-          <button id="nav-admin-btn" class="button is-small is-outlined is-info" onclick="openAdminGate()">
-            <span class="icon"><i class="fa-solid fa-lock"></i></span>
-            <span id="nav-admin-label">幹部ログイン</span>
-          </button>
+      <div class="field">
+        <label class="label is-small">部員用パスワード</label>
+        <div class="control has-icons-left">
+          <input
+            id="site-password-input"
+            class="input"
+            type="password"
+            placeholder="パスワードを入力"
+            onkeydown="if(event.key==='Enter') unlockSite()"
+          />
+          <span class="icon is-small is-left"><i class="fa-solid fa-lock"></i></span>
         </div>
       </div>
+
+      <div class="field mt-3">
+        <label class="label is-small">次回以降のログイン方法</label>
+        <div class="control">
+          <label class="radio is-block mb-1 is-size-7">
+            <input type="radio" name="remember-mode" value="ip" checked />
+            <strong>このIPアドレスを記憶する</strong>（同じWi-Fi/回線なら自動入室）
+          </label>
+          <label class="radio is-block mb-1 is-size-7">
+            <input type="radio" name="remember-mode" value="browser" />
+            <strong>このブラウザのみ記憶する</strong>（スマホ・モバイル回線向け）
+          </label>
+          <label class="radio is-block is-size-7">
+            <input type="radio" name="remember-mode" value="none" />
+            記憶しない（毎回パスワードを入力）
+          </label>
+        </div>
+      </div>
+
+      <p id="site-lock-error" class="help is-danger hidden mb-2">パスワードが正しくありません。</p>
+
+      <button class="button is-info is-fullwidth mt-4" onclick="unlockSite()">
+        <span class="icon"><i class="fa-solid fa-right-to-bracket"></i></span>
+        <span>ポータルに入る</span>
+      </button>
     </div>
-  </nav>
-
-  <!-- ================= 1. ホーム（トップページ）ビュー ================= -->
-  <div id="public-view">
-    <!-- 水色系ヒーローセクション（ボタンなし・シンプル表示） -->
-    <section class="hero is-medium hero-aqua">
-      <div class="hero-body">
-        <div class="container has-text-centered">
-          <h1 class="title is-1 has-text-white mb-3">情報技術部</h1>
-          <p class="subtitle is-4 has-text-white mb-0" style="opacity: 0.92;">
-            部員専用ポータル・活動スケジュール・共有ドライブ・作品アーカイブ
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- メインコンテンツ -->
-    <section class="section">
-      <div class="container">
-        <!-- 直近の活動予定 -->
-        <div class="mb-6">
-          <h2 class="title is-3 mb-2">
-            <span class="icon has-text-info mr-2"><i class="fa-regular fa-calendar-check"></i></span>
-            直近の活動予定
-          </h2>
-          <p class="subtitle is-6 has-text-grey mb-4">スプレッドシートと自動連携した最新3回分の活動日程です</p>
-          <div id="schedule-list" class="columns is-multiline">
-            <div class="column is-12">
-              <progress class="progress is-small is-info" max="100">読み込み中...</progress>
-            </div>
-          </div>
-        </div>
-
-        <hr />
-
-        <!-- 部内お知らせ（タップで枠が大きくなって表示） -->
-        <div class="mb-6">
-          <h2 class="title is-3 mb-2">
-            <span class="icon has-text-info mr-2"><i class="fa-solid fa-bullhorn"></i></span>
-            部内お知らせ
-          </h2>
-          <p class="subtitle is-6 has-text-grey mb-4">カードをタップすると詳細が開きます</p>
-          <div id="announcement-list">
-            <p class="has-text-grey">読み込み中...</p>
-          </div>
-        </div>
-
-        <hr />
-
-        <!-- 部員の作品一覧ページへの誘導カード -->
-        <div class="mb-5">
-          <div class="box portal-link-box">
-            <div class="columns is-vcentered">
-              <div class="column is-8">
-                <h3 class="title is-4 mb-2">
-                  <span class="icon has-text-info mr-2"><i class="fa-solid fa-code-branch"></i></span>
-                  部員の作品一覧
-                </h3>
-                <p>
-                  部員が制作したWebアプリ・ゲーム・ツールの一覧ページです。登録作品数：<strong id="works-count-badge">0</strong> 件
-                </p>
-              </div>
-              <div class="column is-4 has-text-right-tablet">
-                <button class="button is-info is-medium" onclick="showWorksView()">
-                  <span class="icon"><i class="fa-solid fa-folder-open"></i></span>
-                  <span>作品一覧ページを開く</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 部員用 Google Drive アクセス（ボタンはここのみ） -->
-        <div>
-          <div class="box portal-link-box">
-            <div class="columns is-vcentered">
-              <div class="column is-8">
-                <h3 class="title is-4 mb-2">
-                  <span class="icon has-text-info mr-2"><i class="fa-brands fa-google-drive"></i></span>
-                  部員用 Google Drive
-                </h3>
-                <p>
-                  活動資料・配布ソフト・サンプルコード・発表スライドは共有ドライブにまとめています。まだフォルダが開けない部員は「権限を申請」から申請してください。
-                </p>
-              </div>
-              <div class="column is-4 has-text-right-tablet">
-                <div class="buttons is-right">
-                  <a id="card-drive-link" href="#" target="_blank" rel="noopener" class="button is-info">
-                    <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-                    <span>ドライブを開く</span>
-                  </a>
-                  <button class="button is-info is-light" onclick="openDriveModal()">
-                    <span class="icon"><i class="fa-solid fa-key"></i></span>
-                    <span>権限を申請</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
   </div>
 
-  <!-- ================= 2. 作品一覧専用ページビュー ================= -->
-  <div id="works-view" class="hidden">
-    <section class="hero is-small hero-aqua">
-      <div class="hero-body">
+  <!-- ================= メインアプリ本体（ロック解除後に表示） ================= -->
+  <div id="main-app-container" class="hidden">
+    <!-- ナビゲーションバー（サイト名とログインのみ） -->
+    <nav class="navbar is-spaced has-shadow" role="navigation" aria-label="main navigation">
+      <div class="container">
+        <div class="navbar-brand" style="width: 100%; justify-content: space-between; align-items: center;">
+          <!-- 左上：クリックでホーム（トップ）に戻る -->
+          <a class="navbar-item has-text-weight-bold is-size-4" href="#" onclick="returnToHome(event)">
+            <span class="icon is-medium has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
+            <span>情報技術部</span>
+          </a>
+
+          <!-- 右上：ダッシュボードログイン / 管理画面ボタン -->
+          <div class="navbar-item">
+            <button id="nav-admin-btn" class="button is-small is-outlined is-info" onclick="openAdminGate()">
+              <span class="icon"><i class="fa-solid fa-lock"></i></span>
+              <span id="nav-admin-label">幹部ログイン</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ================= 1. ホーム（トップページ）ビュー ================= -->
+    <div id="public-view">
+      <!-- 水色系ヒーローセクション -->
+      <section class="hero is-medium hero-aqua">
+        <div class="hero-body">
+          <div class="container has-text-centered">
+            <h1 class="title is-1 has-text-white mb-3">情報技術部</h1>
+            <p class="subtitle is-4 has-text-white mb-0" style="opacity: 0.92;">
+              部員専用ポータル・活動スケジュール・共有ドライブ・作品アーカイブ
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- メインコンテンツ -->
+      <section class="section">
         <div class="container">
-          <div class="level">
-            <div class="level-left">
-              <div>
-                <h1 class="title is-2 has-text-white mb-2">
-                  <span class="icon mr-2"><i class="fa-solid fa-code-branch"></i></span>
-                  部員の作品一覧
-                </h1>
-                <p class="subtitle is-5 has-text-white" style="opacity: 0.9;">
-                  部員が制作したWebアプリ・ゲーム・ツールアーカイブ
-                </p>
-              </div>
-            </div>
-            <div class="level-right">
-              <button class="button is-white has-text-info has-text-weight-bold" onclick="showPublicView()">
-                <span class="icon"><i class="fa-solid fa-arrow-left"></i></span>
-                <span>ホームへ戻る</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="container">
-        <!-- 検索バー -->
-        <div class="field mb-5">
-          <div class="control has-icons-left">
-            <input
-              id="works-search-input"
-              class="input is-medium"
-              type="text"
-              placeholder="作品タイトル・制作者・説明文で検索..."
-              oninput="renderWorks()"
-            />
-            <span class="icon is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
-          </div>
-        </div>
-
-        <!-- 作品カード一覧 -->
-        <div id="works-list" class="columns is-multiline">
-          <div class="column is-12">
-            <p class="has-text-grey">読み込み中...</p>
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- ================= 3. 幹部用管理ダッシュボードビュー ================= -->
-  <div id="admin-view" class="section hidden">
-    <div class="container">
-      <div class="level mb-5">
-        <div class="level-left">
-          <div>
-            <h1 class="title is-2">幹部管理ダッシュボード</h1>
-            <p class="subtitle is-6">お知らせ・作品URL・スプレッドシート範囲・権限申請を一元管理します</p>
-          </div>
-        </div>
-        <div class="level-right">
-          <div class="buttons">
-            <button class="button is-light" onclick="showPublicView()">
-              <span class="icon"><i class="fa-solid fa-house"></i></span>
-              <span>ホームへ戻る</span>
-            </button>
-            <button class="button is-danger is-outlined" onclick="logoutAdmin()">
-              <span class="icon"><i class="fa-solid fa-right-from-bracket"></i></span>
-              <span>ログアウト</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 管理タブ切り替え -->
-      <div class="tabs is-boxed is-medium">
-        <ul>
-          <li class="is-active" data-tab="tab-news" onclick="switchAdminTab('tab-news')">
-            <a><span class="icon"><i class="fa-solid fa-bullhorn"></i></span><span>お知らせ管理</span></a>
-          </li>
-          <li data-tab="tab-works" onclick="switchAdminTab('tab-works')">
-            <a><span class="icon"><i class="fa-solid fa-laptop-code"></i></span><span>作品URL管理</span></a>
-          </li>
-          <li data-tab="tab-drive" onclick="switchAdminTab('tab-drive')">
-            <a><span class="icon"><i class="fa-brands fa-google-drive"></i></span><span>Drive権限申請</span></a>
-          </li>
-          <li data-tab="tab-settings" onclick="switchAdminTab('tab-settings')">
-            <a><span class="icon"><i class="fa-solid fa-gear"></i></span><span>URL・日程フィルタ設定</span></a>
-          </li>
-        </ul>
-      </div>
-
-      <!-- タブ1: お知らせ管理（リッチテキスト対応） -->
-      <div id="tab-news" class="admin-tab-pane">
-        <div class="box mb-5">
-          <h3 class="title is-4">新規お知らせの投稿</h3>
-          <div class="field">
-            <label class="label">タイトル（必須）</label>
-            <div class="control">
-              <input id="news-title" class="input" type="text" placeholder="例：文化祭の展示作品募集について" />
-            </div>
-          </div>
-          <div class="field">
-            <label class="label">サブタイトル（カード一覧に表示される要約）</label>
-            <div class="control">
-              <input id="news-subtitle" class="input" type="text" placeholder="例：提出期限は10月15日（金）までです" />
-            </div>
-          </div>
-          <div class="field">
-            <label class="label">詳細内容（文字装飾・色変更・URLリンク対応）</label>
-            <!-- 装飾ツールバー -->
-            <div class="rich-toolbar">
-              <button type="button" class="button is-small" title="太字" onmousedown="formatText(event, 'bold')">
-                <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
-              </button>
-              <button type="button" class="button is-small" title="斜体" onmousedown="formatText(event, 'italic')">
-                <span class="icon is-small"><i class="fa-solid fa-italic"></i></span>
-              </button>
-              <button type="button" class="button is-small" title="下線" onmousedown="formatText(event, 'underline')">
-                <span class="icon is-small"><i class="fa-solid fa-underline"></i></span>
-              </button>
-              <button type="button" class="button is-small" title="打ち消し線" onmousedown="formatText(event, 'strikeThrough')">
-                <span class="icon is-small"><i class="fa-solid fa-strikethrough"></i></span>
-              </button>
-              <button type="button" class="button is-small" title="箇条書き" onmousedown="formatText(event, 'insertUnorderedList')">
-                <span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span>
-              </button>
-
-              <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 4px;"></span>
-
-              <!-- 文字色プリセット -->
-              <button type="button" class="button is-small" title="赤色（重要）" onmousedown="formatColor(event, '#ef4444')">
-                <span class="color-dot" style="background: #ef4444;"></span>
-              </button>
-              <button type="button" class="button is-small" title="水色（アクセント）" onmousedown="formatColor(event, '#0284c7')">
-                <span class="color-dot" style="background: #0284c7;"></span>
-              </button>
-              <button type="button" class="button is-small" title="緑色" onmousedown="formatColor(event, '#16a34a')">
-                <span class="color-dot" style="background: #16a34a;"></span>
-              </button>
-              <button type="button" class="button is-small" title="オレンジ色" onmousedown="formatColor(event, '#ea580c')">
-                <span class="color-dot" style="background: #ea580c;"></span>
-              </button>
-              <button type="button" class="button is-small" title="書式をリセット" onmousedown="formatText(event, 'removeFormat')">
-                <span class="icon is-small"><i class="fa-solid fa-eraser"></i></span>
-              </button>
-
-              <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 4px;"></span>
-
-              <!-- 選択文字にリンク設定 -->
-              <button type="button" class="button is-small is-info is-light" onmousedown="insertCustomLink(event)">
-                <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
-                <span>リンク挿入</span>
-              </button>
-            </div>
-            <!-- リッチテキスト入力本体 -->
-            <div
-              id="news-content-editor"
-              class="rich-editor"
-              contenteditable="true"
-              data-placeholder="詳しい日時や場所、注意事項を入力してください。https://... のURLはそのまま貼っても自動でクリックできるリンクになります。"
-            ></div>
-            <p class="help">※文字をドラッグして選択した状態で上のボタンを押すと太字や色変更ができます。URLをそのまま貼り付けても自動でクリック可能なリンクになります。</p>
-          </div>
-          <button class="button is-info" onclick="createAnnouncement()">
-            <span class="icon"><i class="fa-solid fa-plus"></i></span>
-            <span>お知らせを公開する</span>
-          </button>
-        </div>
-
-        <h3 class="title is-4">公開中のお知らせ一覧</h3>
-        <div id="admin-news-list"></div>
-      </div>
-
-      <!-- タブ2: 作品URL管理 -->
-      <div id="tab-works" class="admin-tab-pane hidden">
-        <div class="box mb-5">
-          <h3 class="title is-4">部員の作品を追加</h3>
-          <div class="columns">
-            <div class="column is-6">
-              <div class="field">
-                <label class="label">作品タイトル（必須）</label>
-                <div class="control">
-                  <input id="work-title" class="input" type="text" placeholder="例：文化祭シューティングゲーム" />
-                </div>
-              </div>
-            </div>
-            <div class="column is-6">
-              <div class="field">
-                <label class="label">制作者名・学年（必須）</label>
-                <div class="control">
-                  <input id="work-author" class="input" type="text" placeholder="例：2年 情報太郎" />
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="field">
-            <label class="label">作品URL（必須）</label>
-            <div class="control">
-              <input id="work-url" class="input" type="url" placeholder="https://..." />
-            </div>
-          </div>
-          <div class="field">
-            <label class="label">作品の説明（任意）</label>
-            <div class="control">
-              <input id="work-desc" class="input" type="text" placeholder="使用言語や遊び方など" />
-            </div>
-          </div>
-          <button class="button is-info" onclick="createWork()">
-            <span class="icon"><i class="fa-solid fa-plus"></i></span>
-            <span>作品を追加する</span>
-          </button>
-        </div>
-
-        <h3 class="title is-4">登録済みの作品一覧</h3>
-        <div id="admin-works-list"></div>
-      </div>
-
-      <!-- タブ3: Drive権限申請管理 -->
-      <div id="tab-drive" class="admin-tab-pane hidden">
-        <div class="box">
-          <h3 class="title is-4">Google Drive 閲覧権限の申請一覧</h3>
-          <p class="mb-4 has-text-grey">Google Drive側で共有設定を追加したら「付与済みにする」を押してください。</p>
-          <div class="table-container">
-            <table class="table is-fullwidth is-striped is-hoverable">
-              <thead>
-                <tr>
-                  <th>申請日時</th>
-                  <th>メールアドレス</th>
-                  <th>学年・備考</th>
-                  <th>ステータス</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody id="admin-drive-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- タブ4: URL・スプレッドシートページ/範囲＆フィルタ設定 -->
-      <div id="tab-settings" class="admin-tab-pane hidden">
-        <div class="box">
-          <h3 class="title is-4">各種URL・スプレッドシート連携設定</h3>
-
-          <div class="field">
-            <label class="label">活動予定スプレッドシート URL</label>
-            <div class="control">
-              <input id="set-sheet-url" class="input" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." />
-            </div>
-            <p class="help">※スプレッドシートの共有設定を「リンクを知っている全員（閲覧者）」にしてください</p>
-          </div>
-
-          <div class="columns mt-2">
-            <div class="column is-4">
-              <div class="field">
-                <label class="label">対象ページ（番号 または シート名）</label>
-                <div class="control">
-                  <input id="set-sheet-page" class="input" type="text" placeholder="例：2 または 11月予定" />
-                </div>
-                <p class="help">何ページ目か（例: <code>2</code>）または下部のタブ名（例: <code>11月予定</code>）。空欄で1ページ目</p>
-              </div>
-            </div>
-            <div class="column is-4">
-              <div class="field">
-                <label class="label">日程・曜日のセル範囲（A1形式）</label>
-                <div class="control">
-                  <input id="set-sheet-date-range" class="input" type="text" placeholder="例：A2:A100" />
-                </div>
-                <p class="help">日付・曜日が入っている列の範囲（例：A2:A100）</p>
-              </div>
-            </div>
-            <div class="column is-4">
-              <div class="field">
-                <label class="label">活動時間のセル範囲（A1形式）</label>
-                <div class="control">
-                  <input id="set-sheet-time-range" class="input" type="text" placeholder="例：B2:B100" />
-                </div>
-                <p class="help">日程と行数が対応する時間列の範囲（例：B2:B100）</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="notification is-info is-light mt-3 mb-4">
-            <h4 class="title is-5 mb-3">
-              <span class="icon mr-1"><i class="fa-solid fa-filter"></i></span>
-              日程の特定文言フィルタ設定
-            </h4>
-            <div class="columns">
-              <div class="column is-5">
-                <div class="field">
-                  <label class="label">フィルタの動作</label>
-                  <div class="control">
-                    <div class="select is-fullwidth">
-                      <select id="set-sheet-filter-mode">
-                        <option value="exclude">指定した文言を含む行を「除外」する</option>
-                        <option value="include">指定した文言を含む行「だけ表示」する</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="column is-7">
-                <div class="field">
-                  <label class="label">対象キーワード（カンマ区切りで複数指定可）</label>
-                  <div class="control">
-                    <input id="set-sheet-filter-keywords" class="input" type="text" placeholder="例：休み, 中止, テスト期間" />
-                  </div>
-                  <p class="help">空欄の場合はフィルタを行わず上から順に表示します</p>
-                </div>
+          <!-- 直近の活動予定 -->
+          <div class="mb-6">
+            <h2 class="title is-3 mb-2">
+              <span class="icon has-text-info mr-2"><i class="fa-regular fa-calendar-check"></i></span>
+              直近の活動予定
+            </h2>
+            <p class="subtitle is-6 has-text-grey mb-4">スプレッドシートと自動連携した最新3回分の活動日程です</p>
+            <div id="schedule-list" class="columns is-multiline">
+              <div class="column is-12">
+                <progress class="progress is-small is-info" max="100">読み込み中...</progress>
               </div>
             </div>
           </div>
 
           <hr />
 
-          <div class="field">
-            <label class="label">Google Drive 共有フォルダ URL</label>
-            <div class="control">
-              <input id="set-drive-url" class="input" type="url" placeholder="https://drive.google.com/..." />
-            </div>
-          </div>
-          <div class="field">
-            <label class="label">公式 Instagram URL（フッターロゴリンク）</label>
-            <div class="control">
-              <input id="set-insta-url" class="input" type="url" placeholder="https://www.instagram.com/..." />
+          <!-- 部内お知らせ（ピン留め対応・タップで枠拡大） -->
+          <div class="mb-6">
+            <h2 class="title is-3 mb-2">
+              <span class="icon has-text-info mr-2"><i class="fa-solid fa-bullhorn"></i></span>
+              部内お知らせ
+            </h2>
+            <p class="subtitle is-6 has-text-grey mb-4">カードをタップすると詳細が開きます</p>
+            <div id="announcement-list">
+              <p class="has-text-grey">読み込み中...</p>
             </div>
           </div>
 
-          <button class="button is-info is-medium mt-3" onclick="saveSettings()">
-            <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
-            <span>設定をすべて保存する</span>
-          </button>
+          <hr />
+
+          <!-- 部員の作品一覧ページへの誘導カード -->
+          <div class="mb-5">
+            <div class="box portal-link-box">
+              <div class="columns is-vcentered">
+                <div class="column is-8">
+                  <h3 class="title is-4 mb-2">
+                    <span class="icon has-text-info mr-2"><i class="fa-solid fa-code-branch"></i></span>
+                    部員の作品一覧
+                  </h3>
+                  <p>
+                    部員が制作したWebアプリ・ゲーム・ツールの一覧ページです。登録作品数：<strong id="works-count-badge">0</strong> 件
+                  </p>
+                </div>
+                <div class="column is-4 has-text-right-tablet">
+                  <button class="button is-info is-medium" onclick="showWorksView()">
+                    <span class="icon"><i class="fa-solid fa-folder-open"></i></span>
+                    <span>作品一覧ページを開く</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 部員用 Google Drive アクセス（ボタンはここのみ） -->
+          <div>
+            <div class="box portal-link-box">
+              <div class="columns is-vcentered">
+                <div class="column is-8">
+                  <h3 class="title is-4 mb-2">
+                    <span class="icon has-text-info mr-2"><i class="fa-brands fa-google-drive"></i></span>
+                    部員用 Google Drive
+                  </h3>
+                  <p>
+                    活動資料・配布ソフト・サンプルコード・発表スライドは共有ドライブにまとめています。まだフォルダが開けない部員は「権限を申請」から申請してください。
+                  </p>
+                </div>
+                <div class="column is-4 has-text-right-tablet">
+                  <div class="buttons is-right">
+                    <a id="card-drive-link" href="#" target="_blank" rel="noopener" class="button is-info">
+                      <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                      <span>ドライブを開く</span>
+                    </a>
+                    <button class="button is-info is-light" onclick="openDriveModal()">
+                      <span class="icon"><i class="fa-solid fa-key"></i></span>
+                      <span>権限を申請</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= 2. 作品一覧専用ページビュー ================= -->
+    <div id="works-view" class="hidden">
+      <section class="hero is-small hero-aqua">
+        <div class="hero-body">
+          <div class="container">
+            <div class="level">
+              <div class="level-left">
+                <div>
+                  <h1 class="title is-2 has-text-white mb-2">
+                    <span class="icon mr-2"><i class="fa-solid fa-code-branch"></i></span>
+                    部員の作品一覧
+                  </h1>
+                  <p class="subtitle is-5 has-text-white" style="opacity: 0.9;">
+                    部員が制作したWebアプリ・ゲーム・ツールアーカイブ
+                  </p>
+                </div>
+              </div>
+              <div class="level-right">
+                <button class="button is-white has-text-info has-text-weight-bold" onclick="showPublicView()">
+                  <span class="icon"><i class="fa-solid fa-arrow-left"></i></span>
+                  <span>ホームへ戻る</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="field mb-5">
+            <div class="control has-icons-left">
+              <input
+                id="works-search-input"
+                class="input is-medium"
+                type="text"
+                placeholder="作品タイトル・制作者・説明文で検索..."
+                oninput="renderWorks()"
+              />
+              <span class="icon is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
+            </div>
+          </div>
+
+          <div id="works-list" class="columns is-multiline">
+            <div class="column is-12">
+              <p class="has-text-grey">読み込み中...</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= 3. 幹部用管理ダッシュボードビュー ================= -->
+    <div id="admin-view" class="section hidden">
+      <div class="container">
+        <div class="level mb-5">
+          <div class="level-left">
+            <div>
+              <h1 class="title is-2">幹部管理ダッシュボード</h1>
+              <p class="subtitle is-6">お知らせ・ピン留め・作品URL・スプレッドシート範囲・権限申請を一元管理します</p>
+            </div>
+          </div>
+          <div class="level-right">
+            <div class="buttons">
+              <button class="button is-light" onclick="showPublicView()">
+                <span class="icon"><i class="fa-solid fa-house"></i></span>
+                <span>ホームへ戻る</span>
+              </button>
+              <button class="button is-danger is-outlined" onclick="logoutAdmin()">
+                <span class="icon"><i class="fa-solid fa-right-from-bracket"></i></span>
+                <span>ログアウト</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 管理タブ切り替え -->
+        <div class="tabs is-boxed is-medium">
+          <ul>
+            <li class="is-active" data-tab="tab-news" onclick="switchAdminTab('tab-news')">
+              <a><span class="icon"><i class="fa-solid fa-bullhorn"></i></span><span>お知らせ管理</span></a>
+            </li>
+            <li data-tab="tab-works" onclick="switchAdminTab('tab-works')">
+              <a><span class="icon"><i class="fa-solid fa-laptop-code"></i></span><span>作品URL管理</span></a>
+            </li>
+            <li data-tab="tab-drive" onclick="switchAdminTab('tab-drive')">
+              <a><span class="icon"><i class="fa-brands fa-google-drive"></i></span><span>Drive権限申請</span></a>
+            </li>
+            <li data-tab="tab-settings" onclick="switchAdminTab('tab-settings')">
+              <a><span class="icon"><i class="fa-solid fa-gear"></i></span><span>URL・日程・認証設定</span></a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- タブ1: お知らせ管理（リッチテキスト＆ピン留め対応） -->
+        <div id="tab-news" class="admin-tab-pane">
+          <div class="box mb-5">
+            <h3 class="title is-4">新規お知らせの投稿</h3>
+            <div class="field">
+              <label class="label">タイトル（必須）</label>
+              <div class="control">
+                <input id="news-title" class="input" type="text" placeholder="例：文化祭の展示作品募集について" />
+              </div>
+            </div>
+            <div class="field">
+              <label class="label">サブタイトル（カード一覧に表示される要約）</label>
+              <div class="control">
+                <input id="news-subtitle" class="input" type="text" placeholder="例：提出期限は10月15日（金）までです" />
+              </div>
+            </div>
+            <div class="field">
+              <label class="checkbox has-text-weight-semibold">
+                <input id="news-pinned" type="checkbox" />
+                <span class="icon has-text-warning ml-1"><i class="fa-solid fa-thumbtack"></i></span>
+                このお知らせを一番上にピン留めする
+              </label>
+            </div>
+            <div class="field">
+              <label class="label">詳細内容（文字装飾・色変更・URLリンク対応）</label>
+              <div class="rich-toolbar">
+                <button type="button" class="button is-small" title="太字" onmousedown="formatText(event, 'bold')">
+                  <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
+                </button>
+                <button type="button" class="button is-small" title="斜体" onmousedown="formatText(event, 'italic')">
+                  <span class="icon is-small"><i class="fa-solid fa-italic"></i></span>
+                </button>
+                <button type="button" class="button is-small" title="下線" onmousedown="formatText(event, 'underline')">
+                  <span class="icon is-small"><i class="fa-solid fa-underline"></i></span>
+                </button>
+                <button type="button" class="button is-small" title="打ち消し線" onmousedown="formatText(event, 'strikeThrough')">
+                  <span class="icon is-small"><i class="fa-solid fa-strikethrough"></i></span>
+                </button>
+                <button type="button" class="button is-small" title="箇条書き" onmousedown="formatText(event, 'insertUnorderedList')">
+                  <span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span>
+                </button>
+
+                <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 4px;"></span>
+
+                <button type="button" class="button is-small" title="赤色（重要）" onmousedown="formatColor(event, '#ef4444')">
+                  <span class="color-dot" style="background: #ef4444;"></span>
+                </button>
+                <button type="button" class="button is-small" title="水色（アクセント）" onmousedown="formatColor(event, '#0284c7')">
+                  <span class="color-dot" style="background: #0284c7;"></span>
+                </button>
+                <button type="button" class="button is-small" title="緑色" onmousedown="formatColor(event, '#16a34a')">
+                  <span class="color-dot" style="background: #16a34a;"></span>
+                </button>
+                <button type="button" class="button is-small" title="オレンジ色" onmousedown="formatColor(event, '#ea580c')">
+                  <span class="color-dot" style="background: #ea580c;"></span>
+                </button>
+                <button type="button" class="button is-small" title="書式をリセット" onmousedown="formatText(event, 'removeFormat')">
+                  <span class="icon is-small"><i class="fa-solid fa-eraser"></i></span>
+                </button>
+
+                <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 4px;"></span>
+
+                <button type="button" class="button is-small is-info is-light" onmousedown="insertCustomLink(event)">
+                  <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
+                  <span>リンク挿入</span>
+                </button>
+              </div>
+              <div
+                id="news-content-editor"
+                class="rich-editor"
+                contenteditable="true"
+                data-placeholder="詳しい日時や場所、注意事項を入力してください。https://... のURLはそのまま貼っても自動でクリックできるリンクになります。"
+              ></div>
+            </div>
+            <button class="button is-info" onclick="createAnnouncement()">
+              <span class="icon"><i class="fa-solid fa-plus"></i></span>
+              <span>お知らせを公開する</span>
+            </button>
+          </div>
+
+          <h3 class="title is-4">公開中のお知らせ一覧</h3>
+          <div id="admin-news-list"></div>
+        </div>
+
+        <!-- タブ2: 作品URL管理 -->
+        <div id="tab-works" class="admin-tab-pane hidden">
+          <div class="box mb-5">
+            <h3 class="title is-4">部員の作品を追加</h3>
+            <div class="columns">
+              <div class="column is-6">
+                <div class="field">
+                  <label class="label">作品タイトル（必須）</label>
+                  <div class="control">
+                    <input id="work-title" class="input" type="text" placeholder="例：文化祭シューティングゲーム" />
+                  </div>
+                </div>
+              </div>
+              <div class="column is-6">
+                <div class="field">
+                  <label class="label">制作者名・学年（必須）</label>
+                  <div class="control">
+                    <input id="work-author" class="input" type="text" placeholder="例：2年 情報太郎" />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label class="label">作品URL（必須）</label>
+              <div class="control">
+                <input id="work-url" class="input" type="url" placeholder="https://..." />
+              </div>
+            </div>
+            <div class="field">
+              <label class="label">作品の説明（任意）</label>
+              <div class="control">
+                <input id="work-desc" class="input" type="text" placeholder="使用言語や遊び方など" />
+              </div>
+            </div>
+            <button class="button is-info" onclick="createWork()">
+              <span class="icon"><i class="fa-solid fa-plus"></i></span>
+              <span>作品を追加する</span>
+            </button>
+          </div>
+
+          <h3 class="title is-4">登録済みの作品一覧</h3>
+          <div id="admin-works-list"></div>
+        </div>
+
+        <!-- タブ3: Drive権限申請管理 -->
+        <div id="tab-drive" class="admin-tab-pane hidden">
+          <div class="box">
+            <h3 class="title is-4">Google Drive 閲覧権限の申請一覧</h3>
+            <p class="mb-4 has-text-grey">Google Drive側で共有設定を追加したら「付与済みにする」を押してください。</p>
+            <div class="table-container">
+              <table class="table is-fullwidth is-striped is-hoverable">
+                <thead>
+                  <tr>
+                    <th>申請日時</th>
+                    <th>メールアドレス</th>
+                    <th>学年・備考</th>
+                    <th>ステータス</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-drive-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- タブ4: URL・スプレッドシート・認証設定 -->
+        <div id="tab-settings" class="admin-tab-pane hidden">
+          <div class="box">
+            <h3 class="title is-4">各種URL・スプレッドシート連携設定</h3>
+
+            <div class="field">
+              <label class="label">活動予定スプレッドシート URL</label>
+              <div class="control">
+                <input id="set-sheet-url" class="input" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." />
+              </div>
+              <p class="help">※スプレッドシートの共有設定を「リンクを知っている全員（閲覧者）」にしてください</p>
+            </div>
+
+            <div class="columns mt-2">
+              <div class="column is-4">
+                <div class="field">
+                  <label class="label">対象ページ（番号 または シート名）</label>
+                  <div class="control">
+                    <input id="set-sheet-page" class="input" type="text" placeholder="例：2 または 11月予定" />
+                  </div>
+                  <p class="help">何ページ目か（例: <code>2</code>）またはタブ名（例: <code>11月予定</code>）</p>
+                </div>
+              </div>
+              <div class="column is-4">
+                <div class="field">
+                  <label class="label">日程・曜日のセル範囲（A1形式）</label>
+                  <div class="control">
+                    <input id="set-sheet-date-range" class="input" type="text" placeholder="例：A2:A100" />
+                  </div>
+                </div>
+              </div>
+              <div class="column is-4">
+                <div class="field">
+                  <label class="label">活動時間のセル範囲（A1形式）</label>
+                  <div class="control">
+                    <input id="set-sheet-time-range" class="input" type="text" placeholder="例：B2:B100" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="notification is-info is-light mt-3 mb-4">
+              <h4 class="title is-5 mb-3">
+                <span class="icon mr-1"><i class="fa-solid fa-filter"></i></span>
+                日程の特定文言フィルタ設定
+              </h4>
+              <div class="columns">
+                <div class="column is-5">
+                  <div class="field">
+                    <label class="label">フィルタの動作</label>
+                    <div class="control">
+                      <div class="select is-fullwidth">
+                        <select id="set-sheet-filter-mode">
+                          <option value="exclude">指定した文言を含む行を「除外」する</option>
+                          <option value="include">指定した文言を含む行「だけ表示」する</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="column is-7">
+                  <div class="field">
+                    <label class="label">対象キーワード（カンマ区切りで複数指定可）</label>
+                    <div class="control">
+                      <input id="set-sheet-filter-keywords" class="input" type="text" placeholder="例：休み, 中止, テスト期間" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <hr />
+
+            <div class="field">
+              <label class="label">Google Drive 共有フォルダ URL</label>
+              <div class="control">
+                <input id="set-drive-url" class="input" type="url" placeholder="https://drive.google.com/..." />
+              </div>
+            </div>
+            <div class="field">
+              <label class="label">公式 Instagram URL（フッターロゴリンク）</label>
+              <div class="control">
+                <input id="set-insta-url" class="input" type="url" placeholder="https://www.instagram.com/..." />
+              </div>
+            </div>
+
+            <hr />
+
+            <div class="field">
+              <label class="label">Google クライアントID（Drive申請のGmail自動取得用・任意）</label>
+              <div class="control">
+                <input id="set-google-client-id" class="input" type="text" placeholder="例：1234567890-xxxx.apps.googleusercontent.com" />
+              </div>
+              <p class="help">Google Cloud Consoleで取得したOAuthクライアントIDを設定すると、申請画面に「Googleアカウントで自動入力」ボタンが表示されます。</p>
+            </div>
+
+            <button class="button is-info is-medium mt-3" onclick="saveSettings()">
+              <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
+              <span>設定をすべて保存する</span>
+            </button>
+
+            <hr />
+
+            <div class="field">
+              <label class="label">IP自動ログインの管理</label>
+              <p class="help mb-2">現在サーバーに記憶されているIPアドレス数：<strong id="trusted-ip-count">0</strong> 件</p>
+              <button type="button" class="button is-small is-warning is-light" onclick="resetTrustedIps()">
+                <span class="icon"><i class="fa-solid fa-rotate-left"></i></span>
+                <span>記憶済みIPアドレスをすべてリセットする</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
+
+    <!-- フッター（Instagramリンクのみ） -->
+    <footer class="footer py-5">
+      <div class="content has-text-centered">
+        <a id="footer-insta-link" href="https://www.instagram.com/" target="_blank" rel="noopener" class="footer-insta is-inline-flex is-align-items-center has-text-current">
+          <span class="icon is-large"><i class="fa-brands fa-instagram fa-2x"></i></span>
+          <span class="is-size-5 has-text-weight-semibold ml-1">Instagram</span>
+        </a>
+        <p class="is-size-7 has-text-grey mt-2">&copy; 情報技術部</p>
+      </div>
+    </footer>
   </div>
 
-  <!-- ================= フッター（Instagramリンクのみ） ================= -->
-  <footer class="footer py-5">
-    <div class="content has-text-centered">
-      <a id="footer-insta-link" href="https://www.instagram.com/" target="_blank" rel="noopener" class="footer-insta is-inline-flex is-align-items-center has-text-current">
-        <span class="icon is-large"><i class="fa-brands fa-instagram fa-2x"></i></span>
-        <span class="is-size-5 has-text-weight-semibold ml-1">Instagram</span>
-      </a>
-      <p class="is-size-7 has-text-grey mt-2">&copy; 情報技術部</p>
-    </div>
-  </footer>
-
-  <!-- ================= モーダル：Google Drive 権限申請 ================= -->
+  <!-- ================= モーダル：Google Drive 権限申請（Gmail自動取得対応） ================= -->
   <div id="drive-modal" class="modal">
     <div class="modal-background" onclick="closeModal('drive-modal')"></div>
     <div class="modal-card">
@@ -676,6 +776,13 @@
       </header>
       <section class="modal-card-body">
         <p class="mb-4">部員用Google Driveの閲覧権限を付与します。Googleアカウントのメールアドレスを入力してください。</p>
+
+        <!-- Googleアカウントから自動取得エリア（クライアントID設定時に表示） -->
+        <div id="google-autofill-box" class="notification is-info is-light mb-4 hidden">
+          <p class="is-size-7 mb-2 has-text-weight-semibold">Googleアカウントからメールアドレスと名前を自動取得：</p>
+          <div id="google-signin-btn-container"></div>
+        </div>
+
         <div class="field">
           <label class="label">Googleメールアドレス（必須）</label>
           <div class="control has-icons-left">
@@ -726,15 +833,75 @@
   <script>
     let appData = { settings: {}, announcements: [], works: [] };
     let adminToken = sessionStorage.getItem('it_club_token') || '';
+    let siteToken = localStorage.getItem('it_club_site_token') || sessionStorage.getItem('it_club_site_token') || '';
+
+    // サイト閲覧認証ヘッダー付きfetchヘルパー
+    function memberFetch(url, options = {}) {
+      const headers = Object.assign({}, options.headers || {});
+      if (siteToken) headers['X-Site-Token'] = siteToken;
+      if (adminToken) headers['Authorization'] = `Bearer ${adminToken}`;
+      return fetch(url, Object.assign({}, options, { headers }));
+    }
 
     document.addEventListener('DOMContentLoaded', async () => {
       updateAdminButtonState();
+      await checkSiteAccess();
+    });
+
+    // サイト全体のロック状態をチェック（IP記憶 or ブラウザ保存なら自動入室）
+    async function checkSiteAccess() {
+      try {
+        const res = await memberFetch('/api/site-status');
+        const status = await res.json();
+        if (status.authorized) {
+          if (status.token && !siteToken) {
+            siteToken = status.token;
+            sessionStorage.setItem('it_club_site_token', siteToken);
+          }
+          enterMainApp();
+        } else {
+          document.getElementById('site-lock-screen').classList.remove('hidden');
+        }
+      } catch (e) {
+        document.getElementById('site-lock-screen').classList.remove('hidden');
+      }
+    }
+
+    // サイトロック解除処理
+    async function unlockSite() {
+      const password = document.getElementById('site-password-input').value;
+      const rememberMode = document.querySelector('input[name="remember-mode"]:checked')?.value || 'ip';
+
+      const res = await fetch('/api/site-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password, rememberMode }),
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        siteToken = data.token;
+        if (rememberMode === 'browser' || rememberMode === 'ip') {
+          localStorage.setItem('it_club_site_token', siteToken);
+        } else {
+          sessionStorage.setItem('it_club_site_token', siteToken);
+        }
+        document.getElementById('site-lock-error').classList.add('hidden');
+        enterMainApp();
+      } else {
+        document.getElementById('site-lock-error').classList.remove('hidden');
+      }
+    }
+
+    async function enterMainApp() {
+      document.getElementById('site-lock-screen').classList.add('hidden');
+      document.getElementById('main-app-container').classList.remove('hidden');
       await loadPublicData();
       await loadSchedule();
       if (window.location.hash === '#works') {
         showWorksView(false);
       }
-    });
+    }
 
     window.addEventListener('hashchange', () => {
       if (window.location.hash === '#works') {
@@ -756,10 +923,9 @@
         .replace(/'/g, '&#039;');
     }
 
-    // リッチテキスト装飾を安全に保ちつつ、裸のURLを自動でクリック可能なリンクに変換する
+    // リッチテキスト装飾＆自動URLリンク化
     function formatRichContent(rawHtml) {
       if (!rawHtml) return '詳細本文はありません。';
-
       const template = document.createElement('template');
       template.innerHTML = rawHtml;
 
@@ -770,7 +936,6 @@
 
       function sanitizeNode(node) {
         if (node.nodeType === Node.TEXT_NODE) {
-          // テキストノード内の http(s)://... を <a> タグに自動変換
           const text = node.textContent;
           const urlRegex = /(https?:\/\/[^\s<>"'）)」』】]+)/g;
           if (!urlRegex.test(text)) return;
@@ -803,13 +968,11 @@
 
         const tag = node.tagName;
         if (!allowedTags.has(tag)) {
-          // 許可外タグは中身のテキストだけ残す
           const textNode = document.createTextNode(node.textContent);
           node.parentNode.replaceChild(textNode, node);
           return;
         }
 
-        // 属性のサニタイズ（styleの色とhrefのみ許可）
         const color = node.style ? node.style.color : '';
         const fontColorAttr = tag === 'FONT' ? node.getAttribute('color') : '';
         const hrefAttr = tag === 'A' ? node.getAttribute('href') : '';
@@ -829,11 +992,9 @@
           } else {
             node.removeAttribute('href');
           }
-          // <a> タグ内のテキストは二重リンク化しない
           return;
         }
 
-        // 子ノードを再帰的に処理
         Array.from(node.childNodes).forEach(sanitizeNode);
       }
 
@@ -841,7 +1002,6 @@
       return template.innerHTML;
     }
 
-    // リッチテキストエディタのコマンド操作
     function formatText(event, command) {
       event.preventDefault();
       document.getElementById('news-content-editor').focus();
@@ -918,7 +1078,8 @@
     // 公開データ取得＆描画
     async function loadPublicData() {
       try {
-        const res = await fetch('/api/public-data');
+        const res = await memberFetch('/api/public-data');
+        if (res.status === 401) return;
         appData = await res.json();
 
         const s = appData.settings || {};
@@ -937,7 +1098,7 @@
     async function loadSchedule() {
       const container = document.getElementById('schedule-list');
       try {
-        const res = await fetch('/api/schedule');
+        const res = await memberFetch('/api/schedule');
         const data = await res.json();
 
         if (!data.schedules || data.schedules.length === 0) {
@@ -965,7 +1126,7 @@
       }
     }
 
-    // お知らせ一覧描画（リッチテキスト＆自動URLリンク対応）
+    // お知らせ一覧描画（ピン留めバッジ付き）
     function renderAnnouncements() {
       const list = document.getElementById('announcement-list');
       if (!appData.announcements || appData.announcements.length === 0) {
@@ -976,11 +1137,18 @@
       list.innerHTML = appData.announcements
         .map(
           (item) => `
-        <div id="news-card-${item.id}" class="box news-card mb-3" onclick="toggleAnnouncement(event, ${item.id})">
+        <div id="news-card-${item.id}" class="box news-card ${item.is_pinned ? 'is-pinned' : ''} mb-3" onclick="toggleAnnouncement(event, ${item.id})">
           <div class="level is-mobile mb-0">
             <div class="level-left" style="flex-shrink: 1;">
               <div>
-                <p class="is-size-7 has-text-grey mb-1">${escapeHtml(item.created_at)}</p>
+                <p class="is-size-7 has-text-grey mb-1">
+                  ${
+                    item.is_pinned
+                      ? '<span class="tag is-warning is-light mr-2"><i class="fa-solid fa-thumbtack mr-1"></i>ピン留め</span>'
+                      : ''
+                  }
+                  ${escapeHtml(item.created_at)}
+                </p>
                 <p class="title is-5 mb-1">${escapeHtml(item.title)}</p>
                 <p class="subtitle is-6 has-text-grey mb-0">${escapeHtml(item.subtitle || '')}</p>
               </div>
@@ -997,7 +1165,6 @@
         .join('');
     }
 
-    // お知らせの枠を拡大・縮小切り替え（リンククリック時は閉じない）
     function toggleAnnouncement(event, id) {
       if (event && event.target && event.target.closest('a')) return;
       const card = document.getElementById(`news-card-${id}`);
@@ -1005,7 +1172,6 @@
       card.classList.toggle('is-expanded');
     }
 
-    // 作品一覧専用ページの描画
     function renderWorks() {
       const list = document.getElementById('works-list');
       const query = (document.getElementById('works-search-input')?.value || '').trim().toLowerCase();
@@ -1045,16 +1211,64 @@
         .join('');
     }
 
-    // Drive権限申請送信
+    // Drive権限申請モーダル＆Googleアカウント自動取得
     function openDriveModal() {
       openModal('drive-modal');
+      initGoogleAutoFill();
     }
+
+    function initGoogleAutoFill() {
+      const clientId = (appData.settings?.google_client_id || '').trim();
+      const box = document.getElementById('google-autofill-box');
+      const container = document.getElementById('google-signin-btn-container');
+
+      if (!clientId || typeof google === 'undefined' || !google.accounts) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.classList.remove('hidden');
+      container.innerHTML = '';
+      google.accounts.id.initialize({
+        client_id: clientId,
+        callback: handleGoogleCredentialResponse,
+      });
+      google.accounts.id.renderButton(container, {
+        theme: 'outline',
+        size: 'medium',
+        text: 'continue_with',
+      });
+    }
+
+    function handleGoogleCredentialResponse(response) {
+      try {
+        // Googleから返されたIDトークン(JWT)をデコードしてメールと氏名を取得
+        const base64Url = response.credential.split('.')[1];
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(
+          atob(base64)
+            .split('')
+            .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+            .join('')
+        );
+        const profile = JSON.parse(jsonPayload);
+        if (profile.email) {
+          document.getElementById('req-email').value = profile.email;
+        }
+        if (profile.name && !document.getElementById('req-note').value) {
+          document.getElementById('req-note').value = profile.name;
+        }
+      } catch (e) {
+        console.error('Googleプロフィール解析エラー:', e);
+      }
+    }
+
     async function submitDriveRequest() {
       const email = document.getElementById('req-email').value.trim();
       const note = document.getElementById('req-note').value.trim();
       if (!email) return alert('メールアドレスを入力してください');
 
-      const res = await fetch('/api/drive-request', {
+      const res = await memberFetch('/api/drive-request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, note }),
@@ -1117,6 +1331,7 @@
       document.getElementById('admin-view').classList.remove('hidden');
       renderAdminLists();
       loadDriveRequests();
+      loadTrustedIpsCount();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1136,12 +1351,21 @@
         <div class="box level">
           <div class="level-left">
             <div>
-              <p class="has-text-weight-bold">${escapeHtml(a.title)}</p>
+              <p class="has-text-weight-bold">
+                ${a.is_pinned ? '<span class="tag is-warning is-light mr-2">ピン留め中</span>' : ''}
+                ${escapeHtml(a.title)}
+              </p>
               <p class="is-size-7 has-text-grey">${escapeHtml(a.created_at)} / ${escapeHtml(a.subtitle || '')}</p>
             </div>
           </div>
           <div class="level-right">
-            <button class="button is-small is-danger" onclick="deleteItem('announcements', ${a.id})">削除</button>
+            <div class="buttons">
+              <button class="button is-small ${a.is_pinned ? 'is-warning' : 'is-light'}" onclick="togglePinAnnouncement(${a.id}, ${a.is_pinned ? 0 : 1})">
+                <span class="icon"><i class="fa-solid fa-thumbtack"></i></span>
+                <span>${a.is_pinned ? 'ピン解除' : 'ピン留め'}</span>
+              </button>
+              <button class="button is-small is-danger" onclick="deleteItem('announcements', ${a.id})">削除</button>
+            </div>
           </div>
         </div>`
         )
@@ -1174,27 +1398,42 @@
 
       document.getElementById('set-drive-url').value = s.drive_url || '';
       document.getElementById('set-insta-url').value = s.instagram_url || '';
+      document.getElementById('set-google-client-id').value = s.google_client_id || '';
     }
 
     async function createAnnouncement() {
       const title = document.getElementById('news-title').value.trim();
       const subtitle = document.getElementById('news-subtitle').value.trim();
+      const is_pinned = document.getElementById('news-pinned').checked;
       const editor = document.getElementById('news-content-editor');
       const content = editor.innerHTML.trim();
       if (!title) return alert('タイトルを入力してください');
 
-      const res = await fetch('/api/admin/announcements', {
+      const res = await memberFetch('/api/admin/announcements', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
-        body: JSON.stringify({ title, subtitle, content }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, subtitle, content, is_pinned }),
       });
       if (res.ok) {
         document.getElementById('news-title').value = '';
         document.getElementById('news-subtitle').value = '';
+        document.getElementById('news-pinned').checked = false;
         editor.innerHTML = '';
         await loadPublicData();
         renderAdminLists();
         alert('お知らせを公開しました');
+      }
+    }
+
+    async function togglePinAnnouncement(id, nextState) {
+      const res = await memberFetch(`/api/admin/announcements/${id}/pin`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_pinned: nextState }),
+      });
+      if (res.ok) {
+        await loadPublicData();
+        renderAdminLists();
       }
     }
 
@@ -1205,9 +1444,9 @@
       const description = document.getElementById('work-desc').value.trim();
       if (!title || !author || !url) return alert('タイトル・制作者・URLは必須です');
 
-      const res = await fetch('/api/admin/works', {
+      const res = await memberFetch('/api/admin/works', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title, author, url, description }),
       });
       if (res.ok) {
@@ -1223,9 +1462,8 @@
 
     async function deleteItem(type, id) {
       if (!confirm('本当に削除しますか？')) return;
-      const res = await fetch(`/api/admin/${type}/${id}`, {
+      const res = await memberFetch(`/api/admin/${type}/${id}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${adminToken}` },
       });
       if (res.ok) {
         await loadPublicData();
@@ -1234,9 +1472,7 @@
     }
 
     async function loadDriveRequests() {
-      const res = await fetch('/api/admin/drive-requests', {
-        headers: { Authorization: `Bearer ${adminToken}` },
-      });
+      const res = await memberFetch('/api/admin/drive-requests');
       if (!res.ok) return;
       const data = await res.json();
       const tbody = document.getElementById('admin-drive-tbody');
@@ -1261,9 +1497,8 @@
     }
 
     async function approveDrive(id) {
-      const res = await fetch(`/api/admin/drive-requests/${id}`, {
+      const res = await memberFetch(`/api/admin/drive-requests/${id}`, {
         method: 'PATCH',
-        headers: { Authorization: `Bearer ${adminToken}` },
       });
       if (res.ok) loadDriveRequests();
     }
@@ -1278,15 +1513,32 @@
         sheet_filter_keywords: document.getElementById('set-sheet-filter-keywords').value.trim(),
         drive_url: document.getElementById('set-drive-url').value.trim(),
         instagram_url: document.getElementById('set-insta-url').value.trim(),
+        google_client_id: document.getElementById('set-google-client-id').value.trim(),
       };
-      const res = await fetch('/api/admin/settings', {
+      const res = await memberFetch('/api/admin/settings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
       if (res.ok) {
         await loadPublicData();
-        alert('URLおよび日程フィルタ設定を保存しました！');
+        alert('URL・日程・認証設定を保存しました！');
+      }
+    }
+
+    async function loadTrustedIpsCount() {
+      const res = await memberFetch('/api/admin/trusted-ips');
+      if (!res.ok) return;
+      const data = await res.json();
+      document.getElementById('trusted-ip-count').textContent = (data.ips || []).length;
+    }
+
+    async function resetTrustedIps() {
+      if (!confirm('記憶済みのIPアドレスをすべて削除しますか？次回アクセス時に全員パスワード再入力が必要になります。')) return;
+      const res = await memberFetch('/api/admin/trusted-ips', { method: 'DELETE' });
+      if (res.ok) {
+        await loadTrustedIpsCount();
+        alert('記憶済みIPアドレスをリセットしました。');
       }
     }
   </script>
