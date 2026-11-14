@@ -851,17 +851,17 @@
             </div>
             <button class="button is-info" onclick="saveSecuritySettings()">
               <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
-              <span>認証・GitHub設定を保存する</span>
+              <span>認証設定を保存する</span>
             </button>
           </div>
 
-          <!-- 3. システム構成・D1・Pages・GitHubバージョン情報 -->
+          <!-- 3. Cloudflare Pages デプロイバージョン情報 -->
           <div class="box">
             <div class="level mb-3">
               <div class="level-left">
                 <h3 class="title is-4 mb-0">
-                  <span class="icon has-text-info mr-2"><i class="fa-solid fa-server"></i></span>
-                  システム構成・バージョン・GitHub情報
+                  <span class="icon has-text-info mr-2"><i class="fa-solid fa-cloud"></i></span>
+                  Cloudflare Pages デプロイ情報
                 </h3>
               </div>
               <div class="level-right">
@@ -872,24 +872,11 @@
               </div>
             </div>
 
-            <!-- GitHubリポジトリURL設定 -->
-            <div class="field mb-4">
-              <label class="label">GitHub リポジトリ URL（任意・入力すると最新バージョンと更新日時を表示）</label>
-              <div class="field has-addons">
-                <div class="control is-expanded">
-                  <input id="set-github-repo-url" class="input" type="url" placeholder="例：https://github.com/username/it-club-portal" />
-                </div>
-                <div class="control">
-                  <button class="button is-info" onclick="saveSecuritySettings()">保存して取得</button>
-                </div>
-              </div>
-            </div>
-
             <div class="table-container">
               <table class="table is-fullwidth is-bordered">
                 <tbody id="system-info-tbody">
                   <tr>
-                    <td class="has-text-grey">システム情報を読み込み中...</td>
+                    <td class="has-text-grey">デプロイ情報を読み込み中...</td>
                   </tr>
                 </tbody>
               </table>
@@ -1545,7 +1532,6 @@
 
       // タブ5（認証・IP・システム情報）
       document.getElementById('set-google-client-id').value = s.google_client_id || '';
-      document.getElementById('set-github-repo-url').value = s.github_repo_url || '';
     }
 
     async function createAnnouncement() {
@@ -1673,11 +1659,10 @@
       }
     }
 
-    // タブ5（認証・GitHubURL設定）の保存
+    // タブ5（認証設定）の保存
     async function saveSecuritySettings() {
       const payload = {
         google_client_id: document.getElementById('set-google-client-id').value.trim(),
-        github_repo_url: document.getElementById('set-github-repo-url').value.trim(),
       };
       const res = await memberFetch('/api/admin/settings', {
         method: 'POST',
@@ -1686,8 +1671,7 @@
       });
       if (res.ok) {
         await loadPublicData();
-        await loadSystemInfo();
-        alert('認証・システム設定を保存しました！');
+        alert('認証設定を保存しました！');
       }
     }
 
@@ -1751,7 +1735,7 @@
       }
     }
 
-    // システム構成・D1・Pages・GitHubバージョン情報の取得と描画
+    // Cloudflare Pages デプロイバージョン情報の取得と描画
     async function loadSystemInfo() {
       const tbody = document.getElementById('system-info-tbody');
       try {
@@ -1759,73 +1743,25 @@
         if (!res.ok) return;
         const info = await res.json();
 
-        let githubHtml = '<span class="has-text-grey">未設定（上の欄にGitHubリポジトリURLを入力すると表示されます）</span>';
-        if (info.github) {
-          if (info.github.error) {
-            githubHtml = `<span class="has-text-danger">${escapeHtml(info.github.error)}</span>`;
-          } else {
-            const formattedDate = info.github.date
-              ? new Date(info.github.date).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
-              : '-';
-            githubHtml = `
-              <div>
-                <a href="${escapeHtml(info.github.html_url)}" target="_blank" rel="noopener" class="has-text-weight-bold">
-                  ${escapeHtml(info.github.owner)}/${escapeHtml(info.github.repo)}
-                </a>
-                <span class="tag is-info is-light ml-2">Commit: <code>${escapeHtml(info.github.sha)}</code></span>
-              </div>
-              <p class="is-size-7 mt-1">最終更新日時（JST）: <strong>${escapeHtml(formattedDate)}</strong></p>
-              <p class="is-size-7 has-text-grey">コミットメッセージ: ${escapeHtml(info.github.message)}</p>
-            `;
-          }
-        }
-
         tbody.innerHTML = `
           <tr>
-            <th style="width: 30%;">ポータルシステム バージョン</th>
-            <td><strong>${escapeHtml(info.appVersion)}</strong>（更新日: ${escapeHtml(info.appUpdatedAt)}）</td>
-          </tr>
-          <tr>
-            <th>Cloudflare Pages 実行環境</th>
+            <th style="width: 30%;">デプロイバージョン（Commit SHA）</th>
             <td>
-              ${escapeHtml(info.runtime)}<br />
-              <span class="is-size-7 has-text-grey">
-                ブランチ: <code>${escapeHtml(info.cfPagesBranch)}</code>
-                ${info.cfPagesCommitSha ? ` / デプロイSHA: <code>${escapeHtml(info.cfPagesCommitSha)}</code>` : ''}
-              </span>
+              <code>${escapeHtml(info.cfPagesCommitSha)}</code>
+              ${info.cfPagesCommitShaFull ? `<span class="is-size-7 has-text-grey ml-2">(${escapeHtml(info.cfPagesCommitShaFull)})</span>` : ''}
             </td>
           </tr>
           <tr>
-            <th>Cloudflare D1 データベース</th>
-            <td>
-              <span class="tag is-success is-light mr-2">${escapeHtml(info.d1Status)}</span>
-              SQLite エンジン: <code>v${escapeHtml(info.sqliteVersion)}</code><br />
-              <span class="is-size-7 has-text-grey">
-                レコード数：お知らせ ${info.counts.announcements}件 / 作品 ${info.counts.works}件 / Drive申請 ${info.counts.driveRequests}件 / 記憶IP ${info.counts.trustedIps}件
-              </span>
-            </td>
+            <th>デプロイブランチ</th>
+            <td><code>${escapeHtml(info.cfPagesBranch)}</code></td>
           </tr>
           <tr>
-            <th>フロントエンド構成</th>
-            <td>${escapeHtml(info.frontendStack)}</td>
-          </tr>
-          <tr>
-            <th>サイトパスワード設定状況</th>
-            <td>
-              ${
-                info.memberPasswordConfigured
-                  ? '<span class="tag is-info is-light">MEMBER_PASSWORD 設定済み</span>'
-                  : '<span class="tag is-warning is-light">未設定（ADMIN_PASSWORD と共通で動作中）</span>'
-              }
-            </td>
-          </tr>
-          <tr>
-            <th>GitHub リポジトリ・更新履歴</th>
-            <td>${githubHtml}</td>
+            <th>デプロイURL</th>
+            <td><a href="${escapeHtml(info.cfPagesUrl)}" target="_blank" rel="noopener">${escapeHtml(info.cfPagesUrl)}</a></td>
           </tr>
         `;
       } catch (e) {
-        tbody.innerHTML = '<tr><td class="has-text-danger">システム情報の取得に失敗しました。</td></tr>';
+        tbody.innerHTML = '<tr><td class="has-text-danger">デプロイ情報の取得に失敗しました。</td></tr>';
       }
     }
   </script>

@@ -265,7 +265,6 @@ export async function onRequest(context) {
         'sheet_url',
         'instagram_url',
         'google_client_id',
-        'github_repo_url',
         'sheet_page',
         'sheet_date_range',
         'sheet_time_range',
@@ -347,65 +346,13 @@ export async function onRequest(context) {
     }
 
     // 10. システム構成・D1・Pages・GitHubバージョン情報の取得
+    // 10. Cloudflare Pages デプロイバージョン情報の取得
     if (path === '/admin/system-info' && method === 'GET') {
-      const sqliteVerRes = await env.DB.prepare('SELECT sqlite_version() AS ver').first();
-      const newsCount = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM announcements').first();
-      const worksCount = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM works').first();
-      const reqCount = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM drive_requests').first();
-      const ipCount = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM trusted_ips').first();
-
-      const repoRow = await env.DB.prepare("SELECT value FROM settings WHERE key = 'github_repo_url'").first();
-      const repoUrl = (repoRow?.value || '').trim();
-      let githubInfo = null;
-
-      if (repoUrl) {
-        const ghMatch = repoUrl.match(/github\.com\/([^/]+)\/([^/]+?)(?:\.git|\/|$)/);
-        if (ghMatch) {
-          const owner = ghMatch[1];
-          const repo = ghMatch[2];
-          try {
-            const ghRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/commits?per_page=1`, {
-              headers: { 'User-Agent': 'IT-Club-Portal-Cloudflare-Pages' },
-            });
-            if (ghRes.ok) {
-              const commits = await ghRes.json();
-              if (Array.isArray(commits) && commits.length > 0) {
-                githubInfo = {
-                  owner,
-                  repo,
-                  sha: commits[0].sha.slice(0, 7),
-                  message: commits[0].commit?.message || '',
-                  date: commits[0].commit?.committer?.date || '',
-                  html_url: commits[0].html_url || repoUrl,
-                };
-              }
-            } else {
-              githubInfo = { error: `GitHub API取得エラー (${ghRes.status})` };
-            }
-          } catch (e) {
-            githubInfo = { error: 'GitHub APIへの接続に失敗しました' };
-          }
-        }
-      }
-
       return json({
-        appVersion: 'v2.5.0',
-        appUpdatedAt: '2026-11-15',
-        runtime: 'Cloudflare Pages + Workers Functions (ES Modules)',
-        frontendStack: 'Bulma CSS v1.0.2 / Font Awesome v6.5.2 / Google Identity Services',
-        d1Status: 'Connected (Binding: env.DB)',
-        sqliteVersion: sqliteVerRes?.ver || '3.x',
         cfPagesBranch: env.CF_PAGES_BRANCH || 'main',
-        cfPagesCommitSha: env.CF_PAGES_COMMIT_SHA ? env.CF_PAGES_COMMIT_SHA.slice(0, 7) : '',
+        cfPagesCommitSha: env.CF_PAGES_COMMIT_SHA ? env.CF_PAGES_COMMIT_SHA.slice(0, 7) : '未取得',
+        cfPagesCommitShaFull: env.CF_PAGES_COMMIT_SHA || '',
         cfPagesUrl: env.CF_PAGES_URL || url.origin,
-        memberPasswordConfigured: Boolean((env.MEMBER_PASSWORD || '').trim()),
-        counts: {
-          announcements: newsCount?.cnt || 0,
-          works: worksCount?.cnt || 0,
-          driveRequests: reqCount?.cnt || 0,
-          trustedIps: ipCount?.cnt || 0,
-        },
-        github: githubInfo,
       });
     }
 
