@@ -246,12 +246,91 @@
       -webkit-text-fill-color: transparent;
     }
 
+    /* 左下トースト通知コンテナ＆アニメーション */
+    #toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 1.5rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      max-width: 380px;
+      width: calc(100vw - 3rem);
+      pointer-events: none;
+    }
+    .toast-popup {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.9rem 1.15rem;
+      border-radius: 10px;
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+      animation: toastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .toast-popup.is-success {
+      background-color: #16a34a;
+      border-left: 5px solid #86efac;
+    }
+    .toast-popup.is-error {
+      background-color: #dc2626;
+      border-left: 5px solid #fca5a5;
+    }
+    .toast-popup.is-info {
+      background-color: #0284c7;
+      border-left: 5px solid #7dd3fc;
+    }
+    .toast-popup.is-hiding {
+      animation: toastFadeOut 0.28s ease forwards;
+    }
+    .toast-close-btn {
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.85);
+      cursor: pointer;
+      padding: 0.15rem;
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .toast-close-btn:hover {
+      color: #ffffff;
+    }
+    @keyframes toastSlideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-24px) translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0) translateY(0);
+      }
+    }
+    @keyframes toastFadeOut {
+      from {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      to {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+    }
+
     .hidden {
       display: none !important;
     }
   </style>
 </head>
 <body>
+  <!-- 左下トースト通知コンテナ -->
+  <div id="toast-container" aria-live="polite"></div>
+
   <!-- ================= 0. サイト全体パスワードロック画面 ================= -->
   <div id="site-lock-screen" class="hidden">
     <div class="box lock-card p-5">
@@ -426,7 +505,7 @@
             </div>
           </div>
 
-          <!-- 公式 Instagram カード（フッターから本体へ移動） -->
+          <!-- 公式 Instagram カード -->
           <div>
             <div class="box insta-link-box">
               <div class="columns is-vcentered">
@@ -511,7 +590,7 @@
           <div class="level-left">
             <div>
               <h1 class="title is-2">幹部管理ダッシュボード</h1>
-              <p class="subtitle is-6">お知らせ・作品URL・スプレッドシート・認証・システム構成を一元管理します</p>
+              <p class="subtitle is-6">お知らせ・作品URL・スプレッドシート・認証・デプロイ情報を一元管理します</p>
             </div>
           </div>
           <div class="level-right">
@@ -528,7 +607,7 @@
           </div>
         </div>
 
-        <!-- 管理タブ切り替え（5タブ構成に分離） -->
+        <!-- 管理タブ切り替え -->
         <div class="tabs is-boxed is-medium">
           <ul>
             <li class="is-active" data-tab="tab-news" onclick="switchAdminTab('tab-news')">
@@ -699,7 +778,7 @@
           </div>
         </div>
 
-        <!-- タブ4: URL・日程設定（認証設定から分離） -->
+        <!-- タブ4: URL・日程設定 -->
         <div id="tab-settings" class="admin-tab-pane hidden">
           <div class="box">
             <h3 class="title is-4">各種URL・スプレッドシート連携設定</h3>
@@ -740,7 +819,6 @@
               </div>
             </div>
 
-            <!-- ダークモードでも視認性が高いフィルタ設定枠 -->
             <div class="filter-settings-box mt-3 mb-4">
               <h4 class="title is-5 mb-3">
                 <span class="icon has-text-info mr-1"><i class="fa-solid fa-filter"></i></span>
@@ -793,7 +871,7 @@
           </div>
         </div>
 
-        <!-- タブ5: 認証・IP管理・システム構成バージョン（独立タブ） -->
+        <!-- タブ5: 認証・IP管理・Cloudflare Pagesデプロイ情報 -->
         <div id="tab-security" class="admin-tab-pane hidden">
           <!-- 1. 記憶済みIPアドレス一覧＆個別消去 -->
           <div class="box mb-5">
@@ -966,6 +1044,43 @@
     let adminToken = sessionStorage.getItem('it_club_token') || '';
     let siteToken = localStorage.getItem('it_club_site_token') || sessionStorage.getItem('it_club_site_token') || '';
 
+    // 左下カスタムトースト通知（type: 'success' | 'error' | 'info'）
+    function showToast(message, type = 'success', duration = 3500) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      toast.className = `toast-popup is-${type}`;
+
+      const iconClass =
+        type === 'error'
+          ? 'fa-circle-exclamation'
+          : type === 'info'
+          ? 'fa-circle-info'
+          : 'fa-circle-check';
+
+      toast.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <span class="icon is-small"><i class="fa-solid ${iconClass}"></i></span>
+          <span>${escapeHtml(message)}</span>
+        </div>
+        <button type="button" class="toast-close-btn" aria-label="閉じる">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      `;
+
+      const removeToast = () => {
+        if (toast.classList.contains('is-hiding')) return;
+        toast.classList.add('is-hiding');
+        setTimeout(() => toast.remove(), 280);
+      };
+
+      toast.querySelector('.toast-close-btn').addEventListener('click', removeToast);
+      container.appendChild(toast);
+
+      setTimeout(removeToast, duration);
+    }
+
     function memberFetch(url, options = {}) {
       const headers = Object.assign({}, options.headers || {});
       if (siteToken) headers['X-Site-Token'] = siteToken;
@@ -1016,8 +1131,10 @@
         }
         document.getElementById('site-lock-error').classList.add('hidden');
         enterMainApp();
+        showToast('ポータルに入室しました', 'success', 2500);
       } else {
         document.getElementById('site-lock-error').classList.remove('hidden');
+        showToast('部員用パスワードが正しくありません', 'error');
       }
     }
 
@@ -1043,7 +1160,7 @@
 
     function escapeHtml(str) {
       if (!str) return '';
-      return str
+      return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -1152,7 +1269,7 @@
 
       const url = prompt('リンク先のURLを入力してください（https://...）:', 'https://');
       if (!url || !/^https?:\/\//i.test(url.trim())) {
-        if (url !== null) alert('http:// または https:// で始まるURLを入力してください');
+        if (url !== null) showToast('http:// または https:// で始まるURLを入力してください', 'error');
         return;
       }
 
@@ -1384,15 +1501,19 @@
         if (profile.name && !document.getElementById('req-note').value) {
           document.getElementById('req-note').value = profile.name;
         }
+        showToast('Googleアカウントの情報を自動入力しました', 'info');
       } catch (e) {
-        console.error('Googleプロフィール解析エラー:', e);
+        showToast('Googleアカウント情報の取得に失敗しました', 'error');
       }
     }
 
     async function submitDriveRequest() {
       const email = document.getElementById('req-email').value.trim();
       const note = document.getElementById('req-note').value.trim();
-      if (!email) return alert('メールアドレスを入力してください');
+      if (!email) {
+        showToast('メールアドレスを入力してください', 'error');
+        return;
+      }
 
       const res = await memberFetch('/api/drive-request', {
         method: 'POST',
@@ -1401,12 +1522,12 @@
       });
       const data = await res.json();
       if (data.success) {
-        alert('申請を受け付けました！幹部が確認次第、共有権限を付与します。');
+        showToast('申請を受け付けました！確認次第、共有権限を付与します。', 'success', 4500);
         document.getElementById('req-email').value = '';
         document.getElementById('req-note').value = '';
         closeModal('drive-modal');
       } else {
-        alert(data.message || '送信に失敗しました');
+        showToast(data.message || '申請の送信に失敗しました', 'error');
       }
     }
 
@@ -1440,8 +1561,10 @@
         closeModal('login-modal');
         updateAdminButtonState();
         showAdminView();
+        showToast('幹部ダッシュボードにログインしました', 'success');
       } else {
         document.getElementById('login-error').classList.remove('hidden');
+        showToast('幹部パスワードが正しくありません', 'error');
       }
     }
 
@@ -1450,6 +1573,7 @@
       sessionStorage.removeItem('it_club_token');
       updateAdminButtonState();
       showPublicView();
+      showToast('ログアウトしました', 'info');
     }
 
     function showAdminView() {
@@ -1483,7 +1607,7 @@
           <div class="level-left">
             <div>
               <p class="has-text-weight-bold">
-                ${a.is_pinned ? '<span class="tag is-warning is-light mr-2">ピン留め中</span>' : ''}
+                ${a.is_pinned ? '<span class="tag is-warning mr-2">ピン留め中</span>' : ''}
                 ${escapeHtml(a.title)}
               </p>
               <p class="is-size-7 has-text-grey">${escapeHtml(a.created_at)} / ${escapeHtml(a.subtitle || '')}</p>
@@ -1540,7 +1664,10 @@
       const is_pinned = document.getElementById('news-pinned').checked;
       const editor = document.getElementById('news-content-editor');
       const content = editor.innerHTML.trim();
-      if (!title) return alert('タイトルを入力してください');
+      if (!title) {
+        showToast('タイトルを入力してください', 'error');
+        return;
+      }
 
       const res = await memberFetch('/api/admin/announcements', {
         method: 'POST',
@@ -1554,7 +1681,9 @@
         editor.innerHTML = '';
         await loadPublicData();
         renderAdminLists();
-        alert('お知らせを公開しました');
+        showToast('お知らせを公開しました', 'success');
+      } else {
+        showToast('お知らせの公開に失敗しました', 'error');
       }
     }
 
@@ -1567,6 +1696,9 @@
       if (res.ok) {
         await loadPublicData();
         renderAdminLists();
+        showToast(nextState ? 'お知らせをピン留めしました' : 'ピン留めを解除しました', 'success');
+      } else {
+        showToast('ピン留めの切り替えに失敗しました', 'error');
       }
     }
 
@@ -1575,7 +1707,10 @@
       const author = document.getElementById('work-author').value.trim();
       const url = document.getElementById('work-url').value.trim();
       const description = document.getElementById('work-desc').value.trim();
-      if (!title || !author || !url) return alert('タイトル・制作者・URLは必須です');
+      if (!title || !author || !url) {
+        showToast('タイトル・制作者・URLは必須です', 'error');
+        return;
+      }
 
       const res = await memberFetch('/api/admin/works', {
         method: 'POST',
@@ -1589,7 +1724,9 @@
         document.getElementById('work-desc').value = '';
         await loadPublicData();
         renderAdminLists();
-        alert('作品を追加しました');
+        showToast('作品を追加しました', 'success');
+      } else {
+        showToast('作品の追加に失敗しました', 'error');
       }
     }
 
@@ -1601,6 +1738,9 @@
       if (res.ok) {
         await loadPublicData();
         renderAdminLists();
+        showToast('削除しました', 'success');
+      } else {
+        showToast('削除に失敗しました', 'error');
       }
     }
 
@@ -1616,7 +1756,7 @@
           <td>${escapeHtml(r.created_at)}</td>
           <td><strong>${escapeHtml(r.email)}</strong></td>
           <td>${escapeHtml(r.note || '-')}</td>
-          <td><span class="tag ${r.status === '付与済み' ? 'is-info' : 'is-warning'}">${escapeHtml(r.status)}</span></td>
+          <td><span class="tag ${r.status === '付与済み' ? 'is-success' : 'is-warning'}">${escapeHtml(r.status)}</span></td>
           <td>
             ${
               r.status !== '付与済み'
@@ -1633,7 +1773,12 @@
       const res = await memberFetch(`/api/admin/drive-requests/${id}`, {
         method: 'PATCH',
       });
-      if (res.ok) loadDriveRequests();
+      if (res.ok) {
+        loadDriveRequests();
+        showToast('ステータスを「付与済み」に更新しました', 'success');
+      } else {
+        showToast('更新に失敗しました', 'error');
+      }
     }
 
     // タブ4（URL・日程設定）の保存
@@ -1655,7 +1800,9 @@
       });
       if (res.ok) {
         await loadPublicData();
-        alert('URLおよび日程設定を保存しました！');
+        showToast('URLおよび日程設定を保存しました', 'success');
+      } else {
+        showToast('設定の保存に失敗しました', 'error');
       }
     }
 
@@ -1671,11 +1818,13 @@
       });
       if (res.ok) {
         await loadPublicData();
-        alert('認証設定を保存しました！');
+        showToast('認証設定を保存しました', 'success');
+      } else {
+        showToast('認証設定の保存に失敗しました', 'error');
       }
     }
 
-    // 記憶済みIPアドレス一覧の読み込み＆個別削除
+    // 記憶済みIPアドレス一覧の読み込み＆個別削除（ダークモード視認性改善済み）
     async function loadTrustedIpsList() {
       const res = await memberFetch('/api/admin/trusted-ips');
       if (!res.ok) return;
@@ -1697,12 +1846,12 @@
           <td>
             ${
               row.ip === data.currentIp
-                ? '<span class="tag is-info is-light">現在のあなたのIP</span>'
-                : '<span class="tag is-light">登録済み端末</span>'
+                ? '<span class="tag is-info">現在のあなたのIP</span>'
+                : '<span class="tag is-dark">登録済み端末</span>'
             }
           </td>
           <td class="has-text-right">
-            <button class="button is-small is-danger is-light" onclick="deleteSingleIp('${escapeHtml(row.ip)}')">
+            <button class="button is-small is-danger" onclick="deleteSingleIp('${escapeHtml(row.ip)}')">
               <span class="icon is-small"><i class="fa-solid fa-xmark"></i></span>
               <span>消去</span>
             </button>
@@ -1721,7 +1870,9 @@
       });
       if (res.ok) {
         await loadTrustedIpsList();
-        await loadSystemInfo();
+        showToast(`IP「${ip}」の記憶を消去しました`, 'success');
+      } else {
+        showToast('IPの消去に失敗しました', 'error');
       }
     }
 
@@ -1730,8 +1881,9 @@
       const res = await memberFetch('/api/admin/trusted-ips', { method: 'DELETE' });
       if (res.ok) {
         await loadTrustedIpsList();
-        await loadSystemInfo();
-        alert('記憶済みIPアドレスをすべて消去しました。');
+        showToast('記憶済みIPアドレスをすべて消去しました', 'success');
+      } else {
+        showToast('一括消去に失敗しました', 'error');
       }
     }
 
