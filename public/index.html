@@ -42,16 +42,32 @@
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
     }
 
-    /* 爽やかな水色系ヒーローグラデーション */
+    /* ヒーローセクション（標準・カラー選択・写真背景対応） */
     .hero-aqua {
       background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%);
       color: #ffffff;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+      transition: background 0.3s ease;
     }
     @media (prefers-color-scheme: dark) {
-      .hero-aqua {
+      .hero-aqua.is-default-theme {
         background: linear-gradient(135deg, #0369a1 0%, #0c4a6e 100%);
         color: #f0f9ff;
       }
+    }
+    /* 写真背景時の可読性確保用オーバーレイ */
+    .hero-aqua.has-bg-image::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      pointer-events: none;
+    }
+    .hero-aqua .hero-body {
+      position: relative;
+      z-index: 1;
     }
 
     /* 活動予定カード */
@@ -114,6 +130,12 @@
       margin-top: 0.4rem;
       margin-bottom: 0.4rem;
     }
+    .news-detail-body iframe {
+      max-width: 100%;
+      border-radius: 8px;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
     .news-card.is-expanded .news-detail-body {
       display: block;
       animation: fadeInDown 0.22s ease;
@@ -135,7 +157,7 @@
       }
     }
 
-    /* ダーク/ライト両対応のフィルタ設定パネル */
+    /* ダーク/ライト両対応パネル */
     .filter-settings-box {
       padding: 1.25rem;
       border-radius: 8px;
@@ -219,12 +241,38 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      border-top: 3px solid var(--aqua-light);
+      border-top: 4px solid var(--aqua-light);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
     .work-card:hover {
       transform: translateY(-3px);
       box-shadow: var(--card-hover-shadow);
+    }
+
+    /* ヒーロー背景プレビュー枠 */
+    .hero-preview-box {
+      height: 110px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(128, 128, 128, 0.3);
+    }
+    .hero-preview-box.has-img::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+    }
+    .hero-preview-box > * {
+      position: relative;
+      z-index: 1;
     }
 
     /* Built with Gemini フッターバッジ */
@@ -385,17 +433,15 @@
 
   <!-- ================= メインアプリ本体（ロック解除後に表示） ================= -->
   <div id="main-app-container" class="hidden">
-    <!-- ナビゲーションバー（サイト名とログインのみ） -->
+    <!-- ナビゲーションバー -->
     <nav class="navbar is-spaced has-shadow" role="navigation" aria-label="main navigation">
       <div class="container">
         <div class="navbar-brand" style="width: 100%; justify-content: space-between; align-items: center;">
-          <!-- 左上：クリックでホーム（トップ）に戻る -->
           <a class="navbar-item has-text-weight-bold is-size-4" href="#" onclick="returnToHome(event)">
             <span class="icon is-medium has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
             <span>情報技術部</span>
           </a>
 
-          <!-- 右上：ダッシュボードログイン / 管理画面ボタン -->
           <div class="navbar-item">
             <button id="nav-admin-btn" class="button is-small is-outlined is-info" onclick="openAdminGate()">
               <span class="icon"><i class="fa-solid fa-lock"></i></span>
@@ -408,12 +454,12 @@
 
     <!-- ================= 1. ホーム（トップページ）ビュー ================= -->
     <div id="public-view">
-      <!-- 水色系ヒーローセクション -->
-      <section class="hero is-medium hero-aqua">
+      <!-- ヒーローセクション（デザイン設定対応） -->
+      <section id="main-hero-section" class="hero is-medium hero-aqua is-default-theme">
         <div class="hero-body">
           <div class="container has-text-centered">
-            <h1 class="title is-1 has-text-white mb-3">情報技術部</h1>
-            <p class="subtitle is-4 has-text-white mb-0" style="opacity: 0.92;">
+            <h1 class="title is-1 has-text-white mb-3" style="text-shadow: 0 2px 8px rgba(0,0,0,0.25);">情報技術部</h1>
+            <p class="subtitle is-4 has-text-white mb-0" style="opacity: 0.95; text-shadow: 0 1px 6px rgba(0,0,0,0.25);">
               部員専用ポータル・活動スケジュール・共有ドライブ・作品アーカイブ
             </p>
           </div>
@@ -439,7 +485,7 @@
 
           <hr />
 
-          <!-- 部内お知らせ（ピン留め対応・タップで枠拡大） -->
+          <!-- 部内お知らせ -->
           <div class="mb-6">
             <h2 class="title is-3 mb-2">
               <span class="icon has-text-info mr-2"><i class="fa-solid fa-bullhorn"></i></span>
@@ -531,9 +577,9 @@
       </section>
     </div>
 
-    <!-- ================= 2. 作品一覧専用ページビュー ================= -->
+    <!-- ================= 2. 作品一覧専用ページビュー（属性・タグ検索＆並び替え対応） ================= -->
     <div id="works-view" class="hidden">
-      <section class="hero is-small hero-aqua">
+      <section class="hero is-small hero-aqua is-default-theme">
         <div class="hero-body">
           <div class="container">
             <div class="level">
@@ -561,16 +607,58 @@
 
       <section class="section">
         <div class="container">
-          <div class="field mb-5">
-            <div class="control has-icons-left">
-              <input
-                id="works-search-input"
-                class="input is-medium"
-                type="text"
-                placeholder="作品タイトル・制作者・説明文で検索..."
-                oninput="renderWorks()"
-              />
-              <span class="icon is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
+          <!-- 検索・条件絞り込み・並び替えコントロール -->
+          <div class="box mb-5">
+            <div class="columns is-multiline">
+              <div class="column is-4">
+                <label class="label is-small">キーワード・タグ検索</label>
+                <div class="control has-icons-left">
+                  <input
+                    id="works-search-input"
+                    class="input"
+                    type="text"
+                    placeholder="タイトル・制作者・タグ..."
+                    oninput="renderWorks()"
+                  />
+                  <span class="icon is-small is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
+                </div>
+              </div>
+
+              <div class="column is-3">
+                <label class="label is-small">属性で絞り込み</label>
+                <div class="control">
+                  <div class="select is-fullwidth">
+                    <select id="works-filter-attr" onchange="renderWorks()">
+                      <option value="">すべての属性</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="column is-2">
+                <label class="label is-small">タグで絞り込み</label>
+                <div class="control">
+                  <div class="select is-fullwidth">
+                    <select id="works-filter-tag" onchange="renderWorks()">
+                      <option value="">すべてのタグ</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="column is-3">
+                <label class="label is-small">並び替え（属性順・作成日時順）</label>
+                <div class="control">
+                  <div class="select is-fullwidth">
+                    <select id="works-sort-select" onchange="renderWorks()">
+                      <option value="date_desc">作成日時（新しい順・降順）</option>
+                      <option value="date_asc">作成日時（古い順・昇順）</option>
+                      <option value="attr_asc">属性順（昇順 A→Z）</option>
+                      <option value="attr_desc">属性順（降順 Z→A）</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -590,7 +678,7 @@
           <div class="level-left">
             <div>
               <h1 class="title is-2">幹部管理ダッシュボード</h1>
-              <p class="subtitle is-6">お知らせ・作品URL・スプレッドシート・認証・デプロイ情報を一元管理します</p>
+              <p class="subtitle is-6">お知らせ・作品・属性・デザイン・スプレッドシート・認証を一元管理します</p>
             </div>
           </div>
           <div class="level-right">
@@ -614,13 +702,13 @@
               <a><span class="icon"><i class="fa-solid fa-bullhorn"></i></span><span>お知らせ管理</span></a>
             </li>
             <li data-tab="tab-works" onclick="switchAdminTab('tab-works')">
-              <a><span class="icon"><i class="fa-solid fa-laptop-code"></i></span><span>作品URL管理</span></a>
+              <a><span class="icon"><i class="fa-solid fa-laptop-code"></i></span><span>作品・属性管理</span></a>
             </li>
             <li data-tab="tab-drive" onclick="switchAdminTab('tab-drive')">
               <a><span class="icon"><i class="fa-brands fa-google-drive"></i></span><span>Drive権限申請</span></a>
             </li>
             <li data-tab="tab-settings" onclick="switchAdminTab('tab-settings')">
-              <a><span class="icon"><i class="fa-solid fa-link"></i></span><span>URL・日程設定</span></a>
+              <a><span class="icon"><i class="fa-solid fa-palette"></i></span><span>URL・日程・デザイン</span></a>
             </li>
             <li data-tab="tab-security" onclick="switchAdminTab('tab-security')">
               <a><span class="icon"><i class="fa-solid fa-shield-halved"></i></span><span>認証・IP・システム情報</span></a>
@@ -628,10 +716,21 @@
           </ul>
         </div>
 
-        <!-- タブ1: お知らせ管理 -->
+        <!-- タブ1: お知らせ管理（新規作成＆編集＆埋め込みコード対応） -->
         <div id="tab-news" class="admin-tab-pane">
-          <div class="box mb-5">
-            <h3 class="title is-4">新規お知らせの投稿</h3>
+          <div class="box mb-5" id="news-form-box">
+            <div class="level mb-3">
+              <div class="level-left">
+                <h3 class="title is-4 mb-0" id="news-form-heading">新規お知らせの投稿</h3>
+              </div>
+              <div class="level-right">
+                <button id="news-cancel-edit-btn" class="button is-small is-light hidden" onclick="cancelEditAnnouncement()">
+                  編集をキャンセル
+                </button>
+              </div>
+            </div>
+            <input type="hidden" id="news-edit-id" value="" />
+
             <div class="field">
               <label class="label">タイトル（必須）</label>
               <div class="control">
@@ -652,7 +751,7 @@
               </label>
             </div>
             <div class="field">
-              <label class="label">詳細内容（文字装飾・色変更・URLリンク対応）</label>
+              <label class="label">詳細内容（文字装飾・色変更・リンク・埋め込みコード対応）</label>
               <div class="rich-toolbar">
                 <button type="button" class="button is-small" title="太字" onmousedown="formatText(event, 'bold')">
                   <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
@@ -694,17 +793,22 @@
                   <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
                   <span>リンク挿入</span>
                 </button>
+
+                <button type="button" class="button is-small is-link is-light" onmousedown="openEmbedCodeModal(event)">
+                  <span class="icon is-small"><i class="fa-solid fa-code"></i></span>
+                  <span>埋め込みコード</span>
+                </button>
               </div>
               <div
                 id="news-content-editor"
                 class="rich-editor"
                 contenteditable="true"
-                data-placeholder="詳しい日時や場所、注意事項を入力してください。https://... のURLはそのまま貼っても自動でクリックできるリンクになります。"
+                data-placeholder="詳しい日時や場所、注意事項を入力してください。GoogleフォームやYouTube等のiframe埋め込みコードも「埋め込みコード」ボタンから挿入できます。"
               ></div>
             </div>
-            <button class="button is-info" onclick="createAnnouncement()">
+            <button id="news-submit-btn" class="button is-info" onclick="saveAnnouncement()">
               <span class="icon"><i class="fa-solid fa-plus"></i></span>
-              <span>お知らせを公開する</span>
+              <span id="news-submit-label">お知らせを公開する</span>
             </button>
           </div>
 
@@ -712,10 +816,60 @@
           <div id="admin-news-list"></div>
         </div>
 
-        <!-- タブ2: 作品URL管理 -->
+        <!-- タブ2: 作品・属性管理 -->
         <div id="tab-works" class="admin-tab-pane hidden">
+          <!-- 属性の追加・管理エリア -->
           <div class="box mb-5">
-            <h3 class="title is-4">部員の作品を追加</h3>
+            <h3 class="title is-4 mb-2">
+              <span class="icon has-text-info mr-1"><i class="fa-solid fa-swatchbook"></i></span>
+              属性（ジャンル・カテゴリ）の追加と管理
+            </h3>
+            <p class="is-size-7 has-text-grey mb-3">作品に設定できる属性名（例：ゲーム、Webアプリ、ツール）とバッジカラーを登録できます。</p>
+            <div class="columns is-vcentered">
+              <div class="column is-6">
+                <div class="field">
+                  <label class="label is-small">属性名</label>
+                  <div class="control">
+                    <input id="attr-name-input" class="input" type="text" placeholder="例：ゲーム / Webアプリ / AIツール" />
+                  </div>
+                </div>
+              </div>
+              <div class="column is-3">
+                <div class="field">
+                  <label class="label is-small">属性カラー</label>
+                  <div class="control">
+                    <input id="attr-color-input" class="input" type="color" value="#0ea5e9" style="height: 40px; padding: 4px;" />
+                  </div>
+                </div>
+              </div>
+              <div class="column is-3">
+                <div class="field">
+                  <label class="label is-small">&nbsp;</label>
+                  <button class="button is-info is-fullwidth" onclick="createAttribute()">
+                    <span class="icon"><i class="fa-solid fa-plus"></i></span>
+                    <span>属性を追加</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="admin-attributes-list" class="tags mt-2"></div>
+          </div>
+
+          <!-- 作品の追加・編集フォーム -->
+          <div class="box mb-5" id="work-form-box">
+            <div class="level mb-3">
+              <div class="level-left">
+                <h3 class="title is-4 mb-0" id="work-form-heading">部員の作品を追加</h3>
+              </div>
+              <div class="level-right">
+                <button id="work-cancel-edit-btn" class="button is-small is-light hidden" onclick="cancelEditWork()">
+                  編集をキャンセル
+                </button>
+              </div>
+            </div>
+            <input type="hidden" id="work-edit-id" value="" />
+
             <div class="columns">
               <div class="column is-6">
                 <div class="field">
@@ -734,6 +888,30 @@
                 </div>
               </div>
             </div>
+
+            <div class="columns">
+              <div class="column is-6">
+                <div class="field">
+                  <label class="label">属性選択（任意）</label>
+                  <div class="control">
+                    <div class="select is-fullwidth">
+                      <select id="work-attribute-select">
+                        <option value="">（属性なし）</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="column is-6">
+                <div class="field">
+                  <label class="label">タグ（カンマ区切りで複数入力可）</label>
+                  <div class="control">
+                    <input id="work-tags" class="input" type="text" placeholder="例：Python, Unity, 文化祭2026" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="field">
               <label class="label">作品URL（必須）</label>
               <div class="control">
@@ -746,9 +924,9 @@
                 <input id="work-desc" class="input" type="text" placeholder="使用言語や遊び方など" />
               </div>
             </div>
-            <button class="button is-info" onclick="createWork()">
+            <button id="work-submit-btn" class="button is-info" onclick="saveWork()">
               <span class="icon"><i class="fa-solid fa-plus"></i></span>
-              <span>作品を追加する</span>
+              <span id="work-submit-label">作品を追加する</span>
             </button>
           </div>
 
@@ -756,11 +934,11 @@
           <div id="admin-works-list"></div>
         </div>
 
-        <!-- タブ3: Drive権限申請管理 -->
+        <!-- タブ3: Drive権限申請管理（リストから削除対応） -->
         <div id="tab-drive" class="admin-tab-pane hidden">
           <div class="box">
             <h3 class="title is-4">Google Drive 閲覧権限の申請一覧</h3>
-            <p class="mb-4 has-text-grey">Google Drive側で共有設定を追加したら「付与済みにする」を押してください。</p>
+            <p class="mb-4 has-text-grey">Google Drive側で共有設定を追加したら「付与済みにする」を押してください。不要になった履歴は「削除」でリストから消せます。</p>
             <div class="table-container">
               <table class="table is-fullwidth is-striped is-hoverable">
                 <thead>
@@ -769,7 +947,7 @@
                     <th>メールアドレス</th>
                     <th>学年・備考</th>
                     <th>ステータス</th>
-                    <th>操作</th>
+                    <th class="has-text-right">操作</th>
                   </tr>
                 </thead>
                 <tbody id="admin-drive-tbody"></tbody>
@@ -778,8 +956,73 @@
           </div>
         </div>
 
-        <!-- タブ4: URL・日程設定 -->
+        <!-- タブ4: URL・日程・サイトデザイン設定 -->
         <div id="tab-settings" class="admin-tab-pane hidden">
+          <!-- サイトデザイン設定（トップバナー背景） -->
+          <div class="box mb-5">
+            <h3 class="title is-4 mb-2">
+              <span class="icon has-text-info mr-1"><i class="fa-solid fa-palette"></i></span>
+              サイトのデザイン設定（トップ見出し背景）
+            </h3>
+            <p class="is-size-7 has-text-grey mb-4">トップページ上部の「情報技術部 / 部員専用ポータル…」部分の背景を変更できます。</p>
+
+            <div class="columns">
+              <div class="column is-6">
+                <div class="field">
+                  <label class="label">背景スタイル選択</label>
+                  <div class="control">
+                    <div class="select is-fullwidth">
+                      <select id="set-hero-bg-mode" onchange="updateHeroDesignInputs()">
+                        <option value="default">標準（水色グラデーション）</option>
+                        <option value="color">カラー選択（好きな単色背景）</option>
+                        <option value="image">写真化（画像URL または 写真ファイル選択）</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- カラー選択時の入力欄 -->
+                <div id="hero-color-picker-field" class="field hidden">
+                  <label class="label">背景カラーを選択</label>
+                  <div class="field has-addons">
+                    <div class="control">
+                      <input id="set-hero-bg-color" class="input" type="color" value="#0ea5e9" oninput="updateHeroPreview()" style="width: 70px; height: 40px; padding: 4px;" />
+                    </div>
+                    <div class="control is-expanded">
+                      <input id="set-hero-bg-color-text" class="input" type="text" value="#0ea5e9" oninput="syncHeroColorFromText(this.value)" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 写真化時の入力欄 -->
+                <div id="hero-image-picker-field" class="field hidden">
+                  <label class="label">背景写真の指定（URL入力 または 画像ファイルアップロード）</label>
+                  <div class="control mb-2">
+                    <input id="set-hero-bg-image" class="input" type="text" placeholder="https://example.com/photo.jpg" oninput="updateHeroPreview()" />
+                  </div>
+                  <div class="file is-small is-info">
+                    <label class="file-label">
+                      <input class="file-input" type="file" accept="image/*" onchange="handleHeroImageFileUpload(event)" />
+                      <span class="file-cta">
+                        <span class="file-icon"><i class="fa-solid fa-upload"></i></span>
+                        <span class="file-label">パソコン・スマホから写真を選ぶ（自動圧縮）</span>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="column is-6">
+                <label class="label">リアルタイムプレビュー</label>
+                <div id="hero-design-preview" class="hero-preview-box">
+                  <p class="has-text-weight-bold is-size-5 mb-1">情報技術部</p>
+                  <p class="is-size-7">部員専用ポータル・活動スケジュール・共有ドライブ・作品アーカイブ</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 各種URL・スプレッドシート連携設定 -->
           <div class="box">
             <h3 class="title is-4">各種URL・スプレッドシート連携設定</h3>
 
@@ -866,7 +1109,7 @@
 
             <button class="button is-info is-medium mt-3" onclick="saveUrlAndSheetSettings()">
               <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
-              <span>URL・日程設定を保存する</span>
+              <span>URL・日程・デザイン設定を保存する</span>
             </button>
           </div>
         </div>
@@ -933,7 +1176,7 @@
             </button>
           </div>
 
-          <!-- 3. Cloudflare Pages デプロイバージョン情報 -->
+          <!-- 3. Cloudflare Pages デプロイバージョン情報（Commit入り） -->
           <div class="box">
             <div class="level mb-3">
               <div class="level-left">
@@ -1038,7 +1281,7 @@
     </div>
   </div>
 
-  <!-- ================= モーダル：カスタム確認ダイアログ（confirm()代替） ================= -->
+  <!-- ================= モーダル：カスタム確認ダイアログ ================= -->
   <div id="confirm-modal" class="modal">
     <div class="modal-background" onclick="resolveConfirmModal(false)"></div>
     <div class="modal-card" style="max-width: 440px;">
@@ -1056,7 +1299,7 @@
     </div>
   </div>
 
-  <!-- ================= モーダル：カスタムリンク挿入ダイアログ（prompt()代替） ================= -->
+  <!-- ================= モーダル：カスタムリンク挿入ダイアログ ================= -->
   <div id="link-modal" class="modal">
     <div class="modal-background" onclick="closeModal('link-modal')"></div>
     <div class="modal-card" style="max-width: 460px;">
@@ -1086,9 +1329,39 @@
     </div>
   </div>
 
+  <!-- ================= モーダル：HTML埋め込みコード挿入ダイアログ ================= -->
+  <div id="embed-modal" class="modal">
+    <div class="modal-background" onclick="closeModal('embed-modal')"></div>
+    <div class="modal-card" style="max-width: 540px;">
+      <header class="modal-card-head">
+        <p class="modal-card-title">埋め込みコード（iframe / HTML）の挿入</p>
+        <button class="delete" aria-label="close" onclick="closeModal('embed-modal')"></button>
+      </header>
+      <section class="modal-card-body">
+        <p class="is-size-7 has-text-grey mb-3">
+          Googleフォーム・YouTube・Googleカレンダー・Scratchなどの埋め込み用 <code>&lt;iframe ...&gt;</code> コードを貼り付けてください。
+        </p>
+        <div class="field">
+          <div class="control">
+            <textarea
+              id="embed-code-textarea"
+              class="textarea is-family-monospace is-size-7"
+              rows="5"
+              placeholder='<iframe src="https://docs.google.com/forms/..." width="100%" height="500" frameborder="0"></iframe>'
+            ></textarea>
+          </div>
+        </div>
+      </section>
+      <footer class="modal-card-foot is-justify-content-flex-end">
+        <button class="button" onclick="closeModal('embed-modal')">キャンセル</button>
+        <button class="button is-info" onclick="confirmInsertEmbedCode()">本文に挿入する</button>
+      </footer>
+    </div>
+  </div>
+
   <!-- ================= フロントエンド制御スクリプト ================= -->
   <script>
-    let appData = { settings: {}, announcements: [], works: [] };
+    let appData = { settings: {}, announcements: [], attributes: [], works: [] };
     let adminToken = sessionStorage.getItem('it_club_token') || '';
     let siteToken = localStorage.getItem('it_club_site_token') || sessionStorage.getItem('it_club_site_token') || '';
     let confirmModalResolver = null;
@@ -1238,6 +1511,7 @@
         .replace(/'/g, '&#039;');
     }
 
+    // リッチテキスト装飾＆埋め込みコード(iframe等)サニタイズ＆自動URLリンク化
     function formatRichContent(rawHtml) {
       if (!rawHtml) return '詳細本文はありません。';
       const template = document.createElement('template');
@@ -1245,7 +1519,7 @@
 
       const allowedTags = new Set([
         'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE',
-        'BR', 'P', 'DIV', 'SPAN', 'FONT', 'UL', 'OL', 'LI', 'A'
+        'BR', 'P', 'DIV', 'SPAN', 'FONT', 'UL', 'OL', 'LI', 'A', 'IFRAME', 'BLOCKQUOTE', 'CODE', 'PRE'
       ]);
 
       function sanitizeNode(node) {
@@ -1284,6 +1558,26 @@
         if (!allowedTags.has(tag)) {
           const textNode = document.createTextNode(node.textContent);
           node.parentNode.replaceChild(textNode, node);
+          return;
+        }
+
+        if (tag === 'IFRAME') {
+          const src = (node.getAttribute('src') || '').trim();
+          const width = node.getAttribute('width') || '100%';
+          const height = node.getAttribute('height') || '420';
+          while (node.attributes.length > 0) {
+            node.removeAttribute(node.attributes[0].name);
+          }
+          if (/^https:\/\//i.test(src)) {
+            node.setAttribute('src', src);
+            node.setAttribute('width', width);
+            node.setAttribute('height', height);
+            node.setAttribute('frameborder', '0');
+            node.setAttribute('allowfullscreen', 'true');
+            node.setAttribute('loading', 'lazy');
+          } else {
+            node.remove();
+          }
           return;
         }
 
@@ -1330,9 +1624,7 @@
       document.execCommand('foreColor', false, hexColor);
     }
 
-    // カスタムリンク挿入モーダル（ブラウザ標準promptの代替）
-    function openInsertLinkModal(event) {
-      event.preventDefault();
+    function saveEditorSelection() {
       const editor = document.getElementById('news-content-editor');
       editor.focus();
       const selection = window.getSelection();
@@ -1341,7 +1633,22 @@
       } else {
         savedEditorRange = null;
       }
+      return selection;
+    }
 
+    function restoreEditorSelection() {
+      const editor = document.getElementById('news-content-editor');
+      editor.focus();
+      if (savedEditorRange) {
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(savedEditorRange);
+      }
+    }
+
+    function openInsertLinkModal(event) {
+      event.preventDefault();
+      const selection = saveEditorSelection();
       const selectedText = selection ? selection.toString().trim() : '';
       document.getElementById('link-modal-url').value = 'https://';
       document.getElementById('link-modal-label').value = selectedText;
@@ -1360,14 +1667,7 @@
       }
 
       closeModal('link-modal');
-      const editor = document.getElementById('news-content-editor');
-      editor.focus();
-
-      if (savedEditorRange) {
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(savedEditorRange);
-      }
+      restoreEditorSelection();
 
       const currentSelection = window.getSelection();
       const selectedText = currentSelection ? currentSelection.toString().trim() : '';
@@ -1380,6 +1680,33 @@
         document.execCommand('insertHTML', false, aHtml);
       }
       savedEditorRange = null;
+    }
+
+    // 埋め込みコード挿入モーダル
+    function openEmbedCodeModal(event) {
+      event.preventDefault();
+      saveEditorSelection();
+      document.getElementById('embed-code-textarea').value = '';
+      openModal('embed-modal');
+      setTimeout(() => document.getElementById('embed-code-textarea').focus(), 50);
+    }
+
+    function confirmInsertEmbedCode() {
+      const rawCode = document.getElementById('embed-code-textarea').value.trim();
+      if (!rawCode) {
+        showToast('埋め込みコードを入力してください', 'error');
+        return;
+      }
+      if (!/<iframe/i.test(rawCode)) {
+        showToast('現在は <iframe ...> 形式の埋め込みコードに対応しています', 'error');
+        return;
+      }
+
+      closeModal('embed-modal');
+      restoreEditorSelection();
+      document.execCommand('insertHTML', false, `<div class="my-2">${rawCode}</div><p><br></p>`);
+      savedEditorRange = null;
+      showToast('埋め込みコードを本文に挿入しました', 'info');
     }
 
     function openModal(id) {
@@ -1404,6 +1731,7 @@
       hideAllViews();
       document.getElementById('works-view').classList.remove('hidden');
       if (updateHash) history.pushState(null, '', '#works');
+      populateWorksFilterOptions();
       renderWorks();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1419,6 +1747,29 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    // トップヒーローのデザイン適用
+    function applyHeroDesign(settings) {
+      const hero = document.getElementById('main-hero-section');
+      if (!hero) return;
+
+      const mode = settings.hero_bg_mode || 'default';
+      const color = settings.hero_bg_color || '#0ea5e9';
+      const image = settings.hero_bg_image || '';
+
+      hero.classList.remove('is-default-theme', 'has-bg-image');
+      hero.style.background = '';
+      hero.style.backgroundImage = '';
+
+      if (mode === 'color') {
+        hero.style.background = color;
+      } else if (mode === 'image' && image) {
+        hero.classList.add('has-bg-image');
+        hero.style.backgroundImage = `url("${image.replace(/"/g, '%22')}")`;
+      } else {
+        hero.classList.add('is-default-theme');
+      }
+    }
+
     // 公開データ取得＆描画
     async function loadPublicData() {
       try {
@@ -1431,7 +1782,9 @@
         document.getElementById('card-insta-link').href = s.instagram_url || 'https://www.instagram.com/';
         document.getElementById('works-count-badge').textContent = (appData.works || []).length;
 
+        applyHeroDesign(s);
         renderAnnouncements();
+        populateWorksFilterOptions();
         renderWorks();
       } catch (e) {
         console.error('データ取得エラー:', e);
@@ -1470,7 +1823,7 @@
       }
     }
 
-    // お知らせ一覧描画
+    // お知らせ一覧描画（編集日表示対応）
     function renderAnnouncements() {
       const list = document.getElementById('announcement-list');
       if (!appData.announcements || appData.announcements.length === 0) {
@@ -1488,11 +1841,16 @@
                 <p class="is-size-7 has-text-grey mb-1">
                   ${
                     item.is_pinned
-                      ? '<span class="tag is-warning is-light mr-2"><i class="fa-solid fa-thumbtack mr-1"></i>ピン留め</span>'
+                      ? '<span class="tag is-warning mr-2"><i class="fa-solid fa-thumbtack mr-1"></i>ピン留め</span>'
                       : ''
                   }
-                  ${escapeHtml(item.created_at)}
+                  <span>${escapeHtml(item.created_at)}</span>
                 </p>
+                ${
+                  item.updated_at
+                    ? `<p class="is-size-7 has-text-grey mb-1">（編集日: ${escapeHtml(item.updated_at)}）</p>`
+                    : ''
+                }
                 <p class="title is-5 mb-1">${escapeHtml(item.title)}</p>
                 <p class="subtitle is-6 has-text-grey mb-0">${escapeHtml(item.subtitle || '')}</p>
               </div>
@@ -1510,48 +1868,140 @@
     }
 
     function toggleAnnouncement(event, id) {
-      if (event && event.target && event.target.closest('a')) return;
+      if (event && event.target && event.target.closest('a, iframe')) return;
       const card = document.getElementById(`news-card-${id}`);
       if (!card) return;
       card.classList.toggle('is-expanded');
     }
 
+    // 作品一覧ページの属性・タグ絞り込み選択肢を更新
+    function populateWorksFilterOptions() {
+      const attrSelect = document.getElementById('works-filter-attr');
+      const tagSelect = document.getElementById('works-filter-tag');
+      if (!attrSelect || !tagSelect) return;
+
+      const prevAttr = attrSelect.value;
+      const prevTag = tagSelect.value;
+
+      const attrs = appData.attributes || [];
+      attrSelect.innerHTML =
+        '<option value="">すべての属性</option>' +
+        attrs.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
+      attrSelect.value = prevAttr;
+
+      const tagSet = new Set();
+      (appData.works || []).forEach((w) => {
+        (w.tags || '')
+          .split(/[,、]/)
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .forEach((t) => tagSet.add(t));
+      });
+      tagSelect.innerHTML =
+        '<option value="">すべてのタグ</option>' +
+        Array.from(tagSet)
+          .sort()
+          .map((t) => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`)
+          .join('');
+      tagSelect.value = prevTag;
+    }
+
+    // 作品一覧の検索・属性/タグ絞り込み・並び替え描画
     function renderWorks() {
       const list = document.getElementById('works-list');
+      if (!list) return;
+
       const query = (document.getElementById('works-search-input')?.value || '').trim().toLowerCase();
-      const filtered = (appData.works || []).filter((w) => {
+      const filterAttrId = document.getElementById('works-filter-attr')?.value || '';
+      const filterTag = document.getElementById('works-filter-tag')?.value || '';
+      const sortMode = document.getElementById('works-sort-select')?.value || 'date_desc';
+
+      let filtered = (appData.works || []).filter((w) => {
+        const wTags = (w.tags || '')
+          .split(/[,、]/)
+          .map((t) => t.trim())
+          .filter(Boolean);
+
+        if (filterAttrId && String(w.attribute_id || '') !== filterAttrId) return false;
+        if (filterTag && !wTags.includes(filterTag)) return false;
+
         if (!query) return true;
         return (
           (w.title || '').toLowerCase().includes(query) ||
           (w.author || '').toLowerCase().includes(query) ||
-          (w.description || '').toLowerCase().includes(query)
+          (w.description || '').toLowerCase().includes(query) ||
+          (w.attribute_name || '').toLowerCase().includes(query) ||
+          wTags.some((t) => t.toLowerCase().includes(query))
         );
       });
 
+      // 並び替え（属性順・作成日時順の昇順/降順）
+      filtered.sort((a, b) => {
+        if (sortMode === 'date_asc') {
+          return (a.id || 0) - (b.id || 0);
+        }
+        if (sortMode === 'attr_asc') {
+          const attrA = a.attribute_name || 'んんん';
+          const attrB = b.attribute_name || 'んんん';
+          const cmp = attrA.localeCompare(attrB, 'ja');
+          return cmp !== 0 ? cmp : (b.id || 0) - (a.id || 0);
+        }
+        if (sortMode === 'attr_desc') {
+          const attrA = a.attribute_name || '';
+          const attrB = b.attribute_name || '';
+          const cmp = attrB.localeCompare(attrA, 'ja');
+          return cmp !== 0 ? cmp : (b.id || 0) - (a.id || 0);
+        }
+        // デフォルト: date_desc（新しい順）
+        return (b.id || 0) - (a.id || 0);
+      });
+
       if (filtered.length === 0) {
-        list.innerHTML = '<div class="column is-12"><div class="notification is-info is-light">該当する作品が見つかりませんでした。</div></div>';
+        list.innerHTML =
+          '<div class="column is-12"><div class="notification is-info is-light">条件に一致する作品が見つかりませんでした。</div></div>';
         return;
       }
 
       list.innerHTML = filtered
-        .map(
-          (w) => `
-        <div class="column is-4">
-          <div class="box work-card">
-            <div>
-              <span class="tag is-info is-light mb-2">制作: ${escapeHtml(w.author)}</span>
-              <h4 class="title is-5 mb-2">${escapeHtml(w.title)}</h4>
-              <p class="is-size-6 mb-4">${escapeHtml(w.description || '部員制作の作品です')}</p>
+        .map((w) => {
+          const wTags = (w.tags || '')
+            .split(/[,、]/)
+            .map((t) => t.trim())
+            .filter(Boolean);
+          const borderColor = w.attribute_color || '#38bdf8';
+          return `
+          <div class="column is-4">
+            <div class="box work-card" style="border-top-color: ${escapeHtml(borderColor)};">
+              <div>
+                <div class="tags mb-2">
+                  ${
+                    w.attribute_name
+                      ? `<span class="tag has-text-white has-text-weight-bold" style="background-color: ${escapeHtml(
+                          w.attribute_color || '#0ea5e9'
+                        )};">${escapeHtml(w.attribute_name)}</span>`
+                      : ''
+                  }
+                  <span class="tag is-dark">制作: ${escapeHtml(w.author)}</span>
+                </div>
+                <h4 class="title is-5 mb-2">${escapeHtml(w.title)}</h4>
+                <p class="is-size-6 mb-3">${escapeHtml(w.description || '部員制作の作品です')}</p>
+                ${
+                  wTags.length > 0
+                    ? `<div class="tags mb-3">${wTags
+                        .map((t) => `<span class="tag is-small is-info is-light">#${escapeHtml(t)}</span>`)
+                        .join('')}</div>`
+                    : ''
+                }
+              </div>
+              <div>
+                <a href="${escapeHtml(w.url)}" target="_blank" rel="noopener" class="button is-info is-outlined is-fullwidth">
+                  <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                  <span>作品を開く</span>
+                </a>
+              </div>
             </div>
-            <div>
-              <a href="${escapeHtml(w.url)}" target="_blank" rel="noopener" class="button is-info is-outlined is-fullwidth">
-                <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-                <span>作品を開く</span>
-              </a>
-            </div>
-          </div>
-        </div>`
-        )
+          </div>`;
+        })
         .join('');
     }
 
@@ -1700,6 +2150,7 @@
     }
 
     function renderAdminLists() {
+      // お知らせ一覧（編集ボタン付き）
       document.getElementById('admin-news-list').innerHTML = appData.announcements
         .map(
           (a) => `
@@ -1710,11 +2161,19 @@
                 ${a.is_pinned ? '<span class="tag is-warning mr-2">ピン留め中</span>' : ''}
                 ${escapeHtml(a.title)}
               </p>
-              <p class="is-size-7 has-text-grey">${escapeHtml(a.created_at)} / ${escapeHtml(a.subtitle || '')}</p>
+              <p class="is-size-7 has-text-grey">
+                ${escapeHtml(a.created_at)}
+                ${a.updated_at ? `（編集日: ${escapeHtml(a.updated_at)}）` : ''}
+                / ${escapeHtml(a.subtitle || '')}
+              </p>
             </div>
           </div>
           <div class="level-right">
             <div class="buttons">
+              <button class="button is-small is-info is-light" onclick="startEditAnnouncement(${a.id})">
+                <span class="icon"><i class="fa-solid fa-pen"></i></span>
+                <span>編集</span>
+              </button>
               <button class="button is-small ${a.is_pinned ? 'is-warning' : 'is-light'}" onclick="togglePinAnnouncement(${a.id}, ${a.is_pinned ? 0 : 1})">
                 <span class="icon"><i class="fa-solid fa-thumbtack"></i></span>
                 <span>${a.is_pinned ? 'ピン解除' : 'ピン留め'}</span>
@@ -1726,25 +2185,66 @@
         )
         .join('');
 
+      // 属性一覧＆セレクトボックス更新
+      const attrs = appData.attributes || [];
+      document.getElementById('admin-attributes-list').innerHTML =
+        attrs.length === 0
+          ? '<span class="is-size-7 has-text-grey">登録済みの属性はまだありません。</span>'
+          : attrs
+              .map(
+                (attr) => `
+              <span class="tag is-medium has-text-white" style="background-color: ${escapeHtml(attr.color)};">
+                ${escapeHtml(attr.name)}
+                <button class="delete is-small ml-2" onclick="deleteAttribute(${attr.id})"></button>
+              </span>`
+              )
+              .join('');
+
+      const workAttrSelect = document.getElementById('work-attribute-select');
+      const currentAttrVal = workAttrSelect.value;
+      workAttrSelect.innerHTML =
+        '<option value="">（属性なし）</option>' +
+        attrs.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
+      workAttrSelect.value = currentAttrVal;
+
+      // 作品一覧（編集ボタン付き）
       document.getElementById('admin-works-list').innerHTML = appData.works
         .map(
           (w) => `
         <div class="box level">
           <div class="level-left">
             <div>
-              <p class="has-text-weight-bold">${escapeHtml(w.title)}（${escapeHtml(w.author)}）</p>
-              <p class="is-size-7">${escapeHtml(w.url)}</p>
+              <p class="has-text-weight-bold">
+                ${
+                  w.attribute_name
+                    ? `<span class="tag has-text-white mr-2" style="background-color: ${escapeHtml(
+                        w.attribute_color || '#0ea5e9'
+                      )};">${escapeHtml(w.attribute_name)}</span>`
+                    : ''
+                }
+                ${escapeHtml(w.title)}（${escapeHtml(w.author)}）
+              </p>
+              <p class="is-size-7 has-text-grey">
+                ${escapeHtml(w.url)}
+                ${w.tags ? ` / タグ: ${escapeHtml(w.tags)}` : ''}
+              </p>
             </div>
           </div>
           <div class="level-right">
-            <button class="button is-small is-danger" onclick="deleteItem('works', ${w.id})">削除</button>
+            <div class="buttons">
+              <button class="button is-small is-info is-light" onclick="startEditWork(${w.id})">
+                <span class="icon"><i class="fa-solid fa-pen"></i></span>
+                <span>編集</span>
+              </button>
+              <button class="button is-small is-danger" onclick="deleteItem('works', ${w.id})">削除</button>
+            </div>
           </div>
         </div>`
         )
         .join('');
 
+      // 設定フォームへの反映
       const s = appData.settings || {};
-      // タブ4（URL・日程設定）
       document.getElementById('set-sheet-url').value = s.sheet_url || '';
       document.getElementById('set-sheet-page').value = s.sheet_page || '';
       document.getElementById('set-sheet-date-range').value = s.sheet_date_range || 'A2:A100';
@@ -1754,36 +2254,76 @@
       document.getElementById('set-drive-url').value = s.drive_url || '';
       document.getElementById('set-insta-url').value = s.instagram_url || '';
 
-      // タブ5（認証・IP・システム情報）
+      // デザイン設定フォーム
+      document.getElementById('set-hero-bg-mode').value = s.hero_bg_mode || 'default';
+      document.getElementById('set-hero-bg-color').value = s.hero_bg_color || '#0ea5e9';
+      document.getElementById('set-hero-bg-color-text').value = s.hero_bg_color || '#0ea5e9';
+      document.getElementById('set-hero-bg-image').value = s.hero_bg_image || '';
+      updateHeroDesignInputs();
+
+      // 認証設定フォーム
       document.getElementById('set-google-client-id').value = s.google_client_id || '';
     }
 
-    async function createAnnouncement() {
+    // ================= お知らせの新規作成＆編集 =================
+    function startEditAnnouncement(id) {
+      const target = appData.announcements.find((a) => a.id === id);
+      if (!target) return;
+
+      document.getElementById('news-edit-id').value = target.id;
+      document.getElementById('news-title').value = target.title || '';
+      document.getElementById('news-subtitle').value = target.subtitle || '';
+      document.getElementById('news-pinned').checked = Boolean(target.is_pinned);
+      document.getElementById('news-content-editor').innerHTML = target.content || '';
+
+      document.getElementById('news-form-heading').textContent = 'お知らせを編集中';
+      document.getElementById('news-submit-label').textContent = '変更を保存する';
+      document.getElementById('news-cancel-edit-btn').classList.remove('hidden');
+
+      document.getElementById('news-form-box').scrollIntoView({ behavior: 'smooth' });
+      showToast('編集モードに切り替えました', 'info', 2500);
+    }
+
+    function cancelEditAnnouncement() {
+      document.getElementById('news-edit-id').value = '';
+      document.getElementById('news-title').value = '';
+      document.getElementById('news-subtitle').value = '';
+      document.getElementById('news-pinned').checked = false;
+      document.getElementById('news-content-editor').innerHTML = '';
+
+      document.getElementById('news-form-heading').textContent = '新規お知らせの投稿';
+      document.getElementById('news-submit-label').textContent = 'お知らせを公開する';
+      document.getElementById('news-cancel-edit-btn').classList.add('hidden');
+    }
+
+    async function saveAnnouncement() {
+      const editId = document.getElementById('news-edit-id').value.trim();
       const title = document.getElementById('news-title').value.trim();
       const subtitle = document.getElementById('news-subtitle').value.trim();
       const is_pinned = document.getElementById('news-pinned').checked;
       const editor = document.getElementById('news-content-editor');
       const content = editor.innerHTML.trim();
+
       if (!title) {
         showToast('タイトルを入力してください', 'error');
         return;
       }
 
-      const res = await memberFetch('/api/admin/announcements', {
-        method: 'POST',
+      const endpoint = editId ? `/api/admin/announcements/${editId}` : '/api/admin/announcements';
+      const method = editId ? 'PUT' : 'POST';
+
+      const res = await memberFetch(endpoint, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title, subtitle, content, is_pinned }),
       });
       if (res.ok) {
-        document.getElementById('news-title').value = '';
-        document.getElementById('news-subtitle').value = '';
-        document.getElementById('news-pinned').checked = false;
-        editor.innerHTML = '';
+        cancelEditAnnouncement();
         await loadPublicData();
         renderAdminLists();
-        showToast('お知らせを公開しました', 'success');
+        showToast(editId ? 'お知らせを更新しました' : 'お知らせを公開しました', 'success');
       } else {
-        showToast('お知らせの公開に失敗しました', 'error');
+        showToast('保存に失敗しました', 'error');
       }
     }
 
@@ -1802,31 +2342,110 @@
       }
     }
 
-    async function createWork() {
+    // ================= 属性の追加・削除 =================
+    async function createAttribute() {
+      const name = document.getElementById('attr-name-input').value.trim();
+      const color = document.getElementById('attr-color-input').value;
+      if (!name) {
+        showToast('属性名を入力してください', 'error');
+        return;
+      }
+
+      const res = await memberFetch('/api/admin/attributes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, color }),
+      });
+      if (res.ok) {
+        document.getElementById('attr-name-input').value = '';
+        await loadPublicData();
+        renderAdminLists();
+        showToast(`属性「${name}」を追加しました`, 'success');
+      } else {
+        showToast('属性の追加に失敗しました', 'error');
+      }
+    }
+
+    async function deleteAttribute(id) {
+      const confirmed = await showConfirmModal('この属性を削除しますか？（設定済みの作品は「属性なし」になります）');
+      if (!confirmed) return;
+
+      const res = await memberFetch(`/api/admin/attributes/${id}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        await loadPublicData();
+        renderAdminLists();
+        showToast('属性を削除しました', 'success');
+      } else {
+        showToast('属性の削除に失敗しました', 'error');
+      }
+    }
+
+    // ================= 作品の新規追加＆編集 =================
+    function startEditWork(id) {
+      const target = appData.works.find((w) => w.id === id);
+      if (!target) return;
+
+      document.getElementById('work-edit-id').value = target.id;
+      document.getElementById('work-title').value = target.title || '';
+      document.getElementById('work-author').value = target.author || '';
+      document.getElementById('work-attribute-select').value = target.attribute_id ? String(target.attribute_id) : '';
+      document.getElementById('work-tags').value = target.tags || '';
+      document.getElementById('work-url').value = target.url || '';
+      document.getElementById('work-desc').value = target.description || '';
+
+      document.getElementById('work-form-heading').textContent = '作品を編集中';
+      document.getElementById('work-submit-label').textContent = '変更を保存する';
+      document.getElementById('work-cancel-edit-btn').classList.remove('hidden');
+
+      document.getElementById('work-form-box').scrollIntoView({ behavior: 'smooth' });
+      showToast('作品の編集モードに切り替えました', 'info', 2500);
+    }
+
+    function cancelEditWork() {
+      document.getElementById('work-edit-id').value = '';
+      document.getElementById('work-title').value = '';
+      document.getElementById('work-author').value = '';
+      document.getElementById('work-attribute-select').value = '';
+      document.getElementById('work-tags').value = '';
+      document.getElementById('work-url').value = '';
+      document.getElementById('work-desc').value = '';
+
+      document.getElementById('work-form-heading').textContent = '部員の作品を追加';
+      document.getElementById('work-submit-label').textContent = '作品を追加する';
+      document.getElementById('work-cancel-edit-btn').classList.add('hidden');
+    }
+
+    async function saveWork() {
+      const editId = document.getElementById('work-edit-id').value.trim();
       const title = document.getElementById('work-title').value.trim();
       const author = document.getElementById('work-author').value.trim();
+      const attribute_id = document.getElementById('work-attribute-select').value;
+      const tags = document.getElementById('work-tags').value.trim();
       const url = document.getElementById('work-url').value.trim();
       const description = document.getElementById('work-desc').value.trim();
+
       if (!title || !author || !url) {
         showToast('タイトル・制作者・URLは必須です', 'error');
         return;
       }
 
-      const res = await memberFetch('/api/admin/works', {
-        method: 'POST',
+      const endpoint = editId ? `/api/admin/works/${editId}` : '/api/admin/works';
+      const method = editId ? 'PUT' : 'POST';
+
+      const res = await memberFetch(endpoint, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, author, url, description }),
+        body: JSON.stringify({ title, author, attribute_id, tags, url, description }),
       });
       if (res.ok) {
-        document.getElementById('work-title').value = '';
-        document.getElementById('work-author').value = '';
-        document.getElementById('work-url').value = '';
-        document.getElementById('work-desc').value = '';
+        cancelEditWork();
         await loadPublicData();
         renderAdminLists();
-        showToast('作品を追加しました', 'success');
+        showToast(editId ? '作品を更新しました' : '作品を追加しました', 'success');
       } else {
-        showToast('作品の追加に失敗しました', 'error');
+        showToast('作品の保存に失敗しました', 'error');
       }
     }
 
@@ -1847,12 +2466,20 @@
       }
     }
 
+    // ================= Drive申請一覧・付与済み・削除 =================
     async function loadDriveRequests() {
       const res = await memberFetch('/api/admin/drive-requests');
       if (!res.ok) return;
       const data = await res.json();
       const tbody = document.getElementById('admin-drive-tbody');
-      tbody.innerHTML = (data.requests || [])
+      const list = data.requests || [];
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="has-text-grey">現在申請はありません。</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list
         .map(
           (r) => `
         <tr>
@@ -1860,12 +2487,18 @@
           <td><strong>${escapeHtml(r.email)}</strong></td>
           <td>${escapeHtml(r.note || '-')}</td>
           <td><span class="tag ${r.status === '付与済み' ? 'is-success' : 'is-warning'}">${escapeHtml(r.status)}</span></td>
-          <td>
-            ${
-              r.status !== '付与済み'
-                ? `<button class="button is-small is-info" onclick="approveDrive(${r.id})">付与済みにする</button>`
-                : '完了'
-            }
+          <td class="has-text-right">
+            <div class="buttons is-right">
+              ${
+                r.status !== '付与済み'
+                  ? `<button class="button is-small is-info" onclick="approveDrive(${r.id})">付与済みにする</button>`
+                  : ''
+              }
+              <button class="button is-small is-danger is-light" onclick="deleteDriveRequest(${r.id})">
+                <span class="icon is-small"><i class="fa-solid fa-trash"></i></span>
+                <span>削除</span>
+              </button>
+            </div>
           </td>
         </tr>`
         )
@@ -1884,7 +2517,90 @@
       }
     }
 
-    // タブ4（URL・日程設定）の保存
+    async function deleteDriveRequest(id) {
+      const confirmed = await showConfirmModal('このDrive申請履歴をリストから削除しますか？');
+      if (!confirmed) return;
+
+      const res = await memberFetch(`/api/admin/drive-requests/${id}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        loadDriveRequests();
+        showToast('申請リストから削除しました', 'success');
+      } else {
+        showToast('削除に失敗しました', 'error');
+      }
+    }
+
+    // ================= サイトデザイン設定プレビュー＆ファイル圧縮 =================
+    function updateHeroDesignInputs() {
+      const mode = document.getElementById('set-hero-bg-mode').value;
+      document.getElementById('hero-color-picker-field').classList.toggle('hidden', mode !== 'color');
+      document.getElementById('hero-image-picker-field').classList.toggle('hidden', mode !== 'image');
+      updateHeroPreview();
+    }
+
+    function syncHeroColorFromText(val) {
+      if (/^#[0-9A-Fa-f]{6}$/.test(val.trim())) {
+        document.getElementById('set-hero-bg-color').value = val.trim();
+        updateHeroPreview();
+      }
+    }
+
+    function updateHeroPreview() {
+      const preview = document.getElementById('hero-design-preview');
+      const mode = document.getElementById('set-hero-bg-mode').value;
+      const color = document.getElementById('set-hero-bg-color').value;
+      const image = document.getElementById('set-hero-bg-image').value.trim();
+
+      document.getElementById('set-hero-bg-color-text').value = color;
+      preview.classList.remove('has-img');
+      preview.style.background = '';
+      preview.style.backgroundImage = '';
+
+      if (mode === 'color') {
+        preview.style.background = color;
+      } else if (mode === 'image' && image) {
+        preview.classList.add('has-img');
+        preview.style.backgroundImage = `url("${image.replace(/"/g, '%22')}")`;
+      } else {
+        preview.style.background = 'linear-gradient(135deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%)';
+      }
+    }
+
+    // 写真ファイルをCanvasでリサイズ圧縮してDataURL化
+    function handleHeroImageFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxWidth = 1400;
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          document.getElementById('set-hero-bg-image').value = compressedDataUrl;
+          updateHeroPreview();
+          showToast('写真を読み込みました（「保存する」で反映されます）', 'info');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // タブ4（URL・日程・デザイン設定）の保存
     async function saveUrlAndSheetSettings() {
       const payload = {
         sheet_url: document.getElementById('set-sheet-url').value.trim(),
@@ -1895,6 +2611,9 @@
         sheet_filter_keywords: document.getElementById('set-sheet-filter-keywords').value.trim(),
         drive_url: document.getElementById('set-drive-url').value.trim(),
         instagram_url: document.getElementById('set-insta-url').value.trim(),
+        hero_bg_mode: document.getElementById('set-hero-bg-mode').value,
+        hero_bg_color: document.getElementById('set-hero-bg-color').value,
+        hero_bg_image: document.getElementById('set-hero-bg-image').value.trim(),
       };
       const res = await memberFetch('/api/admin/settings', {
         method: 'POST',
@@ -1903,7 +2622,7 @@
       });
       if (res.ok) {
         await loadPublicData();
-        showToast('URLおよび日程設定を保存しました', 'success');
+        showToast('URL・日程・デザイン設定を保存しました', 'success');
       } else {
         showToast('設定の保存に失敗しました', 'error');
       }
@@ -2002,7 +2721,7 @@
       }
     }
 
-    // Cloudflare Pages デプロイバージョン情報の取得と描画
+    // Cloudflare Pages デプロイバージョン情報の取得と描画（Commitメッセージ入り）
     async function loadSystemInfo() {
       const tbody = document.getElementById('system-info-tbody');
       try {
@@ -2016,6 +2735,16 @@
             <td>
               <code>${escapeHtml(info.cfPagesCommitSha)}</code>
               ${info.cfPagesCommitShaFull ? `<span class="is-size-7 has-text-grey ml-2">(${escapeHtml(info.cfPagesCommitShaFull)})</span>` : ''}
+            </td>
+          </tr>
+          <tr>
+            <th>Commit メッセージ</th>
+            <td>
+              ${
+                info.cfPagesCommitMessage
+                  ? `<strong>${escapeHtml(info.cfPagesCommitMessage)}</strong>`
+                  : '<span class="has-text-grey">（環境変数未提供のためSHAのみ表示）</span>'
+              }
             </td>
           </tr>
           <tr>

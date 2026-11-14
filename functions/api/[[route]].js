@@ -43,14 +43,28 @@ function parseCSVLine(line) {
   return result;
 }
 
+// 必要なテーブル・カラムを自動補完
 async function ensureSchema(db) {
   await db.prepare(
     'CREATE TABLE IF NOT EXISTS trusted_ips (ip TEXT PRIMARY KEY, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)'
   ).run();
-  try {
-    await db.prepare('ALTER TABLE announcements ADD COLUMN is_pinned INTEGER DEFAULT 0').run();
-  } catch (_) {
-    // 既に存在する場合は無視
+
+  await db.prepare(
+    'CREATE TABLE IF NOT EXISTS work_attributes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, color TEXT DEFAULT "#0ea5e9")'
+  ).run();
+
+  const alterQueries = [
+    'ALTER TABLE announcements ADD COLUMN is_pinned INTEGER DEFAULT 0',
+    'ALTER TABLE announcements ADD COLUMN updated_at TEXT',
+    'ALTER TABLE works ADD COLUMN attribute_id INTEGER',
+    'ALTER TABLE works ADD COLUMN tags TEXT DEFAULT ""',
+  ];
+  for (const q of alterQueries) {
+    try {
+      await db.prepare(q).run();
+    } catch (_) {
+      // 既にカラムが存在する場合は無視
+    }
   }
 }
 
@@ -139,23 +153,32 @@ export async function onRequest(context) {
       return json({ error: 'Site Locked' }, 401);
     }
 
-    // 2. 公開データ一括取得
+    // 2. 公開データ一括取得（属性一覧・お知らせ編集日・作品タグ/属性含む）
     if (path === '/public-data' && method === 'GET') {
       const settingsRes = await env.DB.prepare('SELECT key, value FROM settings').all();
       const settings = {};
       settingsRes.results.forEach((row) => (settings[row.key] = row.value));
 
       const newsRes = await env.DB.prepare(
-        'SELECT id, title, subtitle, content, is_pinned, created_at FROM announcements ORDER BY is_pinned DESC, id DESC'
+        'SELECT id, title, subtitle, content, is_pinned, created_at, updated_at FROM announcements ORDER BY is_pinned DESC, id DESC'
+      ).all();
+
+      const attrsRes = await env.DB.prepare(
+        'SELECT id, name, color FROM work_attributes ORDER BY id ASC'
       ).all();
 
       const worksRes = await env.DB.prepare(
-        'SELECT id, title, author, description, url, created_at FROM works ORDER BY id DESC'
+        `SELECT w.id, w.title, w.author, w.description, w.url, w.attribute_id, w.tags, w.created_at,
+                a.name AS attribute_name, a.color AS attribute_color
+         FROM works w
+         LEFT JOIN work_attributes a ON w.attribute_id = a.id
+         ORDER BY w.id DESC`
       ).all();
 
       return json({
         settings,
         announcements: newsRes.results,
+        attributes: attrsRes.results,
         works: worksRes.results,
       });
     }
@@ -257,7 +280,7 @@ export async function onRequest(context) {
       return json({ error: 'Unauthorized' }, 401);
     }
 
-    // 5. サイト設定の更新（URL・日程設定・認証設定・GitHub URLすべて対応）
+    // 5. サイト設定の更新（URL・日程・認証・デザイン設定すべて対応）
     if (path === '/admin/settings' && method === 'POST') {
       const body = await request.json();
       const keys = [
@@ -270,6 +293,9 @@ export async function onRequest(context) {
         'sheet_time_range',
         'sheet_filter_mode',
         'sheet_filter_keywords',
+        'hero_bg_mode',
+        'hero_bg_color',
+        'hero_bg_image',
       ];
       for (const k of keys) {
         if (body[k] !== undefined) {
@@ -281,7 +307,7 @@ export async function onRequest(context) {
       return json({ success: true });
     }
 
-    // 6. お知らせの追加・ピン留め切替・削除
+    // 6. お知らせの追加・編集・ピン留め切替・削除
     if (path === '/admin/announcements' && method === 'POST') {
       const { title, subtitle, content, is_pinned } = await request.json();
       await env.DB.prepare('INSERT INTO announcements (title, subtitle, content, is_pinned) VALUES (?, ?, ?, ?)')
@@ -298,17 +324,66 @@ export async function onRequest(context) {
         .run();
       return json({ success: true });
     }
+    if (path.startsWith('/admin/announcements/') && method === 'PUT') {
+      const id = path.split('/').pop();
+      const { title, subtitle, content, is_pinned } = await request.json();
+      // 日本時間で編集日時を記録
+      const nowJst = new Date().toLocaleString('ja-JP', {
+        timeZone: 'Asia/Tokyo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      await env.DB.prepare(
+        'UPDATE announcements SET title = ?, subtitle = ?, content = ?, is_pinned = ?, updated_at = ? WHERE id = ?'
+      )
+        .bind(title, subtitle, content, is_pinned ? 1 : 0, nowJst, id)
+        .run();
+      return json({ success: true });
+    }
     if (path.startsWith('/admin/announcements/') && method === 'DELETE') {
       const id = path.split('/').pop();
       await env.DB.prepare('DELETE FROM announcements WHERE id = ?').bind(id).run();
       return json({ success: true });
     }
 
-    // 7. 作品URLの追加・削除
+    // 7. 作品属性（カテゴリ・カラー）の追加・削除
+    if (path === '/admin/attributes' && method === 'POST') {
+      const { name, color } = await request.json();
+      if (!name || !name.trim()) return json({ success: false, message: '属性名を入力してください' }, 400);
+      await env.DB.prepare('INSERT INTO work_attributes (name, color) VALUES (?, ?)')
+        .bind(name.trim(), color || '#0ea5e9')
+        .run();
+      return json({ success: true });
+    }
+    if (path.startsWith('/admin/attributes/') && method === 'DELETE') {
+      const id = path.split('/').pop();
+      await env.DB.prepare('UPDATE works SET attribute_id = NULL WHERE attribute_id = ?').bind(id).run();
+      await env.DB.prepare('DELETE FROM work_attributes WHERE id = ?').bind(id).run();
+      return json({ success: true });
+    }
+
+    // 8. 作品URLの追加・編集・削除
     if (path === '/admin/works' && method === 'POST') {
-      const { title, author, description, url: workUrl } = await request.json();
-      await env.DB.prepare('INSERT INTO works (title, author, description, url) VALUES (?, ?, ?, ?)')
-        .bind(title, author, description || '', workUrl)
+      const { title, author, description, url: workUrl, attribute_id, tags } = await request.json();
+      const attrVal = attribute_id ? parseInt(attribute_id, 10) : null;
+      await env.DB.prepare(
+        'INSERT INTO works (title, author, description, url, attribute_id, tags) VALUES (?, ?, ?, ?, ?, ?)'
+      )
+        .bind(title, author, description || '', workUrl, attrVal, tags || '')
+        .run();
+      return json({ success: true });
+    }
+    if (path.startsWith('/admin/works/') && method === 'PUT') {
+      const id = path.split('/').pop();
+      const { title, author, description, url: workUrl, attribute_id, tags } = await request.json();
+      const attrVal = attribute_id ? parseInt(attribute_id, 10) : null;
+      await env.DB.prepare(
+        'UPDATE works SET title = ?, author = ?, description = ?, url = ?, attribute_id = ?, tags = ? WHERE id = ?'
+      )
+        .bind(title, author, description || '', workUrl, attrVal, tags || '', id)
         .run();
       return json({ success: true });
     }
@@ -318,7 +393,7 @@ export async function onRequest(context) {
       return json({ success: true });
     }
 
-    // 8. Drive権限申請一覧の取得・ステータス更新
+    // 9. Drive権限申請一覧の取得・ステータス更新・削除
     if (path === '/admin/drive-requests' && method === 'GET') {
       const res = await env.DB.prepare('SELECT * FROM drive_requests ORDER BY id DESC').all();
       return json({ requests: res.results });
@@ -328,8 +403,13 @@ export async function onRequest(context) {
       await env.DB.prepare("UPDATE drive_requests SET status = '付与済み' WHERE id = ?").bind(id).run();
       return json({ success: true });
     }
+    if (path.startsWith('/admin/drive-requests/') && method === 'DELETE') {
+      const id = path.split('/').pop();
+      await env.DB.prepare('DELETE FROM drive_requests WHERE id = ?').bind(id).run();
+      return json({ success: true });
+    }
 
-    // 9. 記憶済みIP一覧の取得・個別削除・一括リセット
+    // 10. 記憶済みIP一覧の取得・個別削除・一括リセット
     if (path === '/admin/trusted-ips' && method === 'GET') {
       const res = await env.DB.prepare('SELECT ip, created_at FROM trusted_ips ORDER BY created_at DESC').all();
       return json({ ips: res.results, currentIp: clientIp });
@@ -345,14 +425,43 @@ export async function onRequest(context) {
       return json({ success: true });
     }
 
-    // 10. システム構成・D1・Pages・GitHubバージョン情報の取得
-    // 10. Cloudflare Pages デプロイバージョン情報の取得
+    // 11. Cloudflare Pages デプロイバージョン情報（Commitメッセージ・ブランチ・SHA）
     if (path === '/admin/system-info' && method === 'GET') {
+      const fullSha = env.CF_PAGES_COMMIT_SHA || '';
+      const shortSha = fullSha ? fullSha.slice(0, 7) : '未取得';
+      const branch = env.CF_PAGES_BRANCH || 'main';
+      const pagesUrl = env.CF_PAGES_URL || url.origin;
+
+      // 環境変数 CF_PAGES_COMMIT_MESSAGE があれば優先し、なければ GitHub Public API から最新コミット情報を補完取得
+      let commitMessage = env.CF_PAGES_COMMIT_MESSAGE || '';
+      let commitDate = '';
+
+      if (fullSha && !commitMessage) {
+        try {
+          // Cloudflare PagesのデフォルトURLや既知リポジトリからコミット情報を試みる
+          const repoHint = env.GITHUB_REPO || '';
+          if (repoHint) {
+            const ghRes = await fetch(`https://api.github.com/repos/${repoHint}/commits/${fullSha}`, {
+              headers: { 'User-Agent': 'IT-Club-Portal' },
+            });
+            if (ghRes.ok) {
+              const ghData = await ghRes.json();
+              commitMessage = ghData.commit?.message || '';
+              commitDate = ghData.commit?.committer?.date || '';
+            }
+          }
+        } catch (_) {
+          // 取得不可時は無視
+        }
+      }
+
       return json({
-        cfPagesBranch: env.CF_PAGES_BRANCH || 'main',
-        cfPagesCommitSha: env.CF_PAGES_COMMIT_SHA ? env.CF_PAGES_COMMIT_SHA.slice(0, 7) : '未取得',
-        cfPagesCommitShaFull: env.CF_PAGES_COMMIT_SHA || '',
-        cfPagesUrl: env.CF_PAGES_URL || url.origin,
+        cfPagesBranch: branch,
+        cfPagesCommitSha: shortSha,
+        cfPagesCommitShaFull: fullSha,
+        cfPagesCommitMessage: commitMessage,
+        cfPagesCommitDate: commitDate,
+        cfPagesUrl: pagesUrl,
       });
     }
 
