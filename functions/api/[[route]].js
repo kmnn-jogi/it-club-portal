@@ -67,6 +67,15 @@ async function ensureSchema(db) {
     )`
   ).run();
 
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS sns_links (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      url TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`
+  ).run();
+
   const alterQueries = [
     'ALTER TABLE announcements ADD COLUMN is_pinned INTEGER DEFAULT 0',
     'ALTER TABLE announcements ADD COLUMN updated_at TEXT',
@@ -189,11 +198,16 @@ export async function onRequest(context) {
          ORDER BY w.id DESC`
       ).all();
 
+      const snsRes = await env.DB.prepare(
+        'SELECT id, name, url, created_at FROM sns_links ORDER BY id ASC'
+      ).all();
+
       return json({
         settings,
         announcements: newsRes.results,
         attributes: attrsRes.results,
         works: worksRes.results,
+        snsLinks: snsRes.results,
       });
     }
 
@@ -315,7 +329,6 @@ export async function onRequest(context) {
       const keys = [
         'drive_url',
         'sheet_url',
-        'instagram_url',
         'google_client_id',
         'sheet_page',
         'sheet_date_range',
@@ -467,6 +480,34 @@ export async function onRequest(context) {
     if (path.startsWith('/admin/drive-requests/') && method === 'DELETE') {
       const id = path.split('/').pop();
       await env.DB.prepare('DELETE FROM drive_requests WHERE id = ?').bind(id).run();
+      return json({ success: true });
+    }
+
+    // 9-2. SNSリンクの追加・編集・削除
+    if (path === '/admin/sns-links' && method === 'POST') {
+      const { name, url: snsUrl } = await request.json();
+      if (!name || !name.trim() || !snsUrl || !snsUrl.trim()) {
+        return json({ success: false, message: 'サイト名とURLは必須です' }, 400);
+      }
+      await env.DB.prepare('INSERT INTO sns_links (name, url) VALUES (?, ?)')
+        .bind(name.trim(), snsUrl.trim())
+        .run();
+      return json({ success: true });
+    }
+    if (path.startsWith('/admin/sns-links/') && method === 'PUT') {
+      const id = path.split('/').pop();
+      const { name, url: snsUrl } = await request.json();
+      if (!name || !name.trim() || !snsUrl || !snsUrl.trim()) {
+        return json({ success: false, message: 'サイト名とURLは必須です' }, 400);
+      }
+      await env.DB.prepare('UPDATE sns_links SET name = ?, url = ? WHERE id = ?')
+        .bind(name.trim(), snsUrl.trim(), id)
+        .run();
+      return json({ success: true });
+    }
+    if (path.startsWith('/admin/sns-links/') && method === 'DELETE') {
+      const id = path.split('/').pop();
+      await env.DB.prepare('DELETE FROM sns_links WHERE id = ?').bind(id).run();
       return json({ success: true });
     }
 

@@ -301,13 +301,18 @@
       transform: translateY(-2px);
       box-shadow: var(--card-hover-shadow);
     }
-    .insta-link-box {
-      border-left: 5px solid #e1306c;
+    .sns-link-box {
+      border-left: 5px solid var(--aqua-primary);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .insta-link-box:hover {
+    .sns-link-box:hover {
       transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(225, 48, 108, 0.16);
+      box-shadow: var(--card-hover-shadow);
+    }
+    @media (prefers-color-scheme: dark) {
+      .sns-brand-dark {
+        color: #f8fafc !important;
+      }
     }
 
     .work-card {
@@ -482,7 +487,7 @@
         <label class="label is-small">次回以降のログイン方法</label>
         <div class="control">
           <label class="radio is-block mb-1 is-size-7">
-            <input type="radio" name="remember-mode" value="browser" />
+            <input type="radio" name="remember-mode" value="browser" checked />
             <strong>このブラウザを記憶する</strong>
           </label>
           <label class="radio is-block is-size-7">
@@ -621,28 +626,8 @@
             </div>
           </div>
 
-          <!-- 公式 Instagram カード -->
-          <div>
-            <div class="box insta-link-box">
-              <div class="columns is-vcentered">
-                <div class="column is-8">
-                  <h3 class="title is-4 mb-2">
-                    <span class="icon mr-2" style="color: #e1306c;"><i class="fa-brands fa-instagram"></i></span>
-                    公式 Instagram
-                  </h3>
-                  <p>
-                    活動の様子やイベント・文化祭の展示情報などを発信している部活公式アカウントです。
-                  </p>
-                </div>
-                <div class="column is-4 has-text-right-tablet">
-                  <a id="card-insta-link" href="https://www.instagram.com/" target="_blank" rel="noopener" class="button is-outlined" style="border-color: #e1306c; color: #e1306c;">
-                    <span class="icon"><i class="fa-brands fa-instagram"></i></span>
-                    <span>Instagramを開く</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
+          <!-- 登録済み SNS・外部リンク一覧（管理画面から追加・編集・削除） -->
+          <div id="sns-links-section"></div>
         </div>
       </section>
     </div>
@@ -733,7 +718,7 @@
           <div class="level-left">
             <div>
               <h1 class="title is-2">幹部管理ダッシュボード</h1>
-              <p class="subtitle is-6">お知らせ・作品・申請承認・属性・デザイン・認証を一元管理します</p>
+              <p class="subtitle is-6">お知らせ・作品・SNSリンク・申請承認・デザイン・認証を一元管理します</p>
             </div>
           </div>
           <div class="level-right">
@@ -768,6 +753,9 @@
             </li>
             <li data-tab="tab-drive" onclick="switchAdminTab('tab-drive')">
               <a><span class="icon"><i class="fa-brands fa-google-drive"></i></span><span>Drive権限申請</span></a>
+            </li>
+            <li data-tab="tab-sns" onclick="switchAdminTab('tab-sns')">
+              <a><span class="icon"><i class="fa-solid fa-share-nodes"></i></span><span>SNSリンク管理</span></a>
             </li>
             <li data-tab="tab-settings" onclick="switchAdminTab('tab-settings')">
               <a><span class="icon"><i class="fa-solid fa-palette"></i></span><span>URL・日程・デザイン</span></a>
@@ -990,7 +978,7 @@
           <div id="admin-works-list"></div>
         </div>
 
-        <!-- タブ2-2: 作品登録申請の管理（新規追加） -->
+        <!-- タブ2-2: 作品登録申請の管理 -->
         <div id="tab-work-requests" class="admin-tab-pane hidden">
           <div class="box">
             <h3 class="title is-4 mb-2">
@@ -1026,6 +1014,70 @@
               </table>
             </div>
           </div>
+        </div>
+
+        <!-- タブ3-2: SNSリンク管理（新規追加） -->
+        <div id="tab-sns" class="admin-tab-pane hidden">
+          <div class="box mb-5" id="sns-form-box">
+            <div class="level mb-3">
+              <div class="level-left">
+                <h3 class="title is-4 mb-0" id="sns-form-heading">新規SNSリンクの追加</h3>
+              </div>
+              <div class="level-right">
+                <button id="sns-cancel-edit-btn" class="button is-small is-light hidden" onclick="cancelEditSnsLink()">
+                  編集をキャンセル
+                </button>
+              </div>
+            </div>
+            <input type="hidden" id="sns-edit-id" value="" />
+
+            <div class="columns">
+              <div class="column is-5">
+                <div class="field">
+                  <label class="label">サイト名（必須）</label>
+                  <div class="control">
+                    <input
+                      id="sns-name"
+                      class="input"
+                      type="text"
+                      placeholder="例：公式 X / YouTube / GitHub"
+                      oninput="updateSnsIconPreview()"
+                    />
+                  </div>
+                </div>
+              </div>
+              <div class="column is-7">
+                <div class="field">
+                  <label class="label">URL（必須）</label>
+                  <div class="control">
+                    <input
+                      id="sns-url"
+                      class="input"
+                      type="url"
+                      placeholder="https://..."
+                      oninput="updateSnsIconPreview()"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <p class="is-size-7 has-text-grey mb-1">自動判定アイコンプレビュー（該当なしの場合はURLマークになります）：</p>
+              <div id="sns-icon-preview" class="tag is-medium is-light">
+                <span class="icon mr-1 has-text-info"><i class="fa-solid fa-link"></i></span>
+                <span>URLマーク（標準）</span>
+              </div>
+            </div>
+
+            <button id="sns-submit-btn" class="button is-info" onclick="saveSnsLink()">
+              <span class="icon"><i class="fa-solid fa-plus"></i></span>
+              <span id="sns-submit-label">SNSリンクを追加する</span>
+            </button>
+          </div>
+
+          <h3 class="title is-4">登録済みのSNSリンク一覧</h3>
+          <div id="admin-sns-list"></div>
         </div>
 
         <!-- タブ4: URL・日程・サイトデザイン設定 -->
@@ -1153,12 +1205,6 @@
               <label class="label">Google Drive 共有フォルダ URL</label>
               <div class="control">
                 <input id="set-drive-url" class="input" type="url" placeholder="https://drive.google.com/..." />
-              </div>
-            </div>
-            <div class="field">
-              <label class="label">公式 Instagram URL</label>
-              <div class="control">
-                <input id="set-insta-url" class="input" type="url" placeholder="https://www.instagram.com/..." />
               </div>
             </div>
 
@@ -1487,7 +1533,7 @@
   <!-- ================= フロントエンド制御スクリプト ================= -->
   <script>
     // -------------------------------------------------------------
-    // 【URL補完ヘルパー関数追加】 (http/httpsがない場合補完する)
+    // 【URL補完ヘルパー関数】 (http/httpsがない場合補完する)
     // -------------------------------------------------------------
     function ensureAbsoluteUrl(url) {
       if (!url) return '#';
@@ -1496,7 +1542,67 @@
       return 'https://' + trimmed;
     }
 
-    let appData = { settings: {}, announcements: [], attributes: [], works: [] };
+    // -------------------------------------------------------------
+    // 【SNSアイコン自動判定ヘルパー関数】
+    // サイト名またはURLからアイコンクラスを判定。見つからなければURLマークを返す
+    // -------------------------------------------------------------
+    function detectSnsIcon(name, url) {
+      const target = `${name || ''} ${url || ''}`.toLowerCase();
+
+      if (target.includes('x.com') || target.includes('twitter.com') || /\b(x|twitter)\b/.test(target) || target.includes('ツイッター')) {
+        return { icon: 'fa-brands fa-x-twitter', color: '#0f172a', darkClass: 'sns-brand-dark', label: 'X (Twitter)' };
+      }
+      if (target.includes('instagram.com') || target.includes('instagr.am') || target.includes('instagram') || target.includes('インスタ')) {
+        return { icon: 'fa-brands fa-instagram', color: '#e1306c', darkClass: '', label: 'Instagram' };
+      }
+      if (target.includes('youtube.com') || target.includes('youtu.be') || target.includes('youtube') || target.includes('ユーチューブ')) {
+        return { icon: 'fa-brands fa-youtube', color: '#ff0000', darkClass: '', label: 'YouTube' };
+      }
+      if (target.includes('github.com') || target.includes('github.io') || target.includes('github')) {
+        return { icon: 'fa-brands fa-github', color: '#24292f', darkClass: 'sns-brand-dark', label: 'GitHub' };
+      }
+      if (target.includes('discord.gg') || target.includes('discord.com') || target.includes('discordapp.com') || target.includes('discord') || target.includes('ディスコード')) {
+        return { icon: 'fa-brands fa-discord', color: '#5865f2', darkClass: '', label: 'Discord' };
+      }
+      if (target.includes('tiktok.com') || target.includes('tiktok') || target.includes('ティックトック')) {
+        return { icon: 'fa-brands fa-tiktok', color: '#0f172a', darkClass: 'sns-brand-dark', label: 'TikTok' };
+      }
+      if (target.includes('line.me') || target.includes('lin.ee') || /\bline\b/.test(target) || target.includes('ライン')) {
+        return { icon: 'fa-brands fa-line', color: '#06c755', darkClass: '', label: 'LINE' };
+      }
+      if (target.includes('facebook.com') || target.includes('fb.com') || target.includes('facebook') || target.includes('フェイスブック')) {
+        return { icon: 'fa-brands fa-facebook', color: '#1877f2', darkClass: '', label: 'Facebook' };
+      }
+      if (target.includes('twitch.tv') || target.includes('twitch') || target.includes('ツイッチ')) {
+        return { icon: 'fa-brands fa-twitch', color: '#9146ff', darkClass: '', label: 'Twitch' };
+      }
+      if (target.includes('bsky.app') || target.includes('bsky.social') || target.includes('bluesky') || target.includes('ブルースカイ')) {
+        return { icon: 'fa-brands fa-bluesky', color: '#0285ff', darkClass: '', label: 'Bluesky' };
+      }
+      if (target.includes('threads.net') || target.includes('threads') || target.includes('スレッズ')) {
+        return { icon: 'fa-brands fa-threads', color: '#0f172a', darkClass: 'sns-brand-dark', label: 'Threads' };
+      }
+      if (target.includes('mastodon.') || target.includes('mastodon') || target.includes('マストドン')) {
+        return { icon: 'fa-brands fa-mastodon', color: '#6364ff', darkClass: '', label: 'Mastodon' };
+      }
+      if (target.includes('reddit.com') || target.includes('reddit')) {
+        return { icon: 'fa-brands fa-reddit', color: '#ff4500', darkClass: '', label: 'Reddit' };
+      }
+      if (target.includes('zenn.dev') || /\bzenn\b/.test(target)) {
+        return { icon: 'fa-solid fa-book-open', color: '#3ea8ff', darkClass: '', label: 'Zenn' };
+      }
+      if (target.includes('qiita.com') || /\bqiita\b/.test(target)) {
+        return { icon: 'fa-solid fa-code', color: '#55c500', darkClass: '', label: 'Qiita' };
+      }
+      if (target.includes('note.com') || /\bnote\b/.test(target)) {
+        return { icon: 'fa-solid fa-note-sticky', color: '#41c9b4', darkClass: '', label: 'note' };
+      }
+
+      // 該当するサイトアイコンが見つからない場合はURLマーク
+      return { icon: 'fa-solid fa-link', color: '#0ea5e9', darkClass: '', label: 'URLマーク（標準）' };
+    }
+
+    let appData = { settings: {}, announcements: [], attributes: [], works: [], snsLinks: [] };
     let adminToken = sessionStorage.getItem('it_club_token') || '';
     let siteToken = localStorage.getItem('it_club_site_token') || sessionStorage.getItem('it_club_site_token') || '';
     let confirmModalResolver = null;
@@ -1715,7 +1821,7 @@
 
     async function unlockSite() {
       const password = document.getElementById('site-password-input').value;
-      const rememberMode = document.querySelector('input[name="remember-mode"]:checked')?.value || 'ip';
+      const rememberMode = document.querySelector('input[name="remember-mode"]:checked')?.value || 'browser';
 
       const res = await fetch('/api/site-login', {
         method: 'POST',
@@ -2035,16 +2141,60 @@
 
         const s = appData.settings || {};
         document.getElementById('card-drive-link').href = s.drive_url || '#';
-        document.getElementById('card-insta-link').href = s.instagram_url || 'https://www.instagram.com/';
         document.getElementById('works-count-badge').textContent = (appData.works || []).length;
 
         applyHeroDesign(s);
         renderAnnouncements();
+        renderSnsLinks();
         populateWorksFilterOptions();
         renderWorks();
       } catch (e) {
         console.error('データ取得エラー:', e);
       }
+    }
+
+    // ホーム画面の登録済みSNSリンク描画
+    function renderSnsLinks() {
+      const container = document.getElementById('sns-links-section');
+      if (!container) return;
+
+      const links = appData.snsLinks || [];
+      if (links.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = links
+        .map((item) => {
+          const meta = detectSnsIcon(item.name, item.url);
+          const safeUrl = ensureAbsoluteUrl(item.url);
+          return `
+            <div class="box sns-link-box mb-3" style="border-left-color: ${escapeHtml(meta.color)};">
+              <div class="columns is-vcentered is-mobile">
+                <div class="column">
+                  <div style="display: flex; align-items: center; gap: 0.85rem;">
+                    <span class="icon is-large ${meta.darkClass}" style="color: ${escapeHtml(meta.color)}; flex-shrink: 0;">
+                      <i class="${escapeHtml(meta.icon)} fa-2x"></i>
+                    </span>
+                    <div style="min-width: 0;">
+                      <h3 class="title is-4 mb-1">${escapeHtml(item.name)}</h3>
+                      <p class="is-size-7 has-text-grey" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                        ${escapeHtml(item.url)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div class="column is-narrow has-text-right">
+                  <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="button is-info is-outlined">
+                    <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    <span>リンクを開く</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
     }
 
     // 活動予定取得＆描画
@@ -2210,7 +2360,6 @@
         return;
       }
 
-      // --- URLにensureAbsoluteUrlを適用、およびonclickで伝播防止 ---
       list.innerHTML = filtered
         .map((w) => {
           const wTags = (w.tags || '')
@@ -2277,10 +2426,9 @@
       const attribute_id = getCustomDropdownValue('dd-req-work-attr');
       const tags = document.getElementById('req-work-tags').value.trim();
       
-      // 保存時にも確実に http:// を補完
       let url = document.getElementById('req-work-url').value.trim();
       if (url && !/^https?:\/\//i.test(url)) {
-          url = 'https://' + url;
+        url = 'https://' + url;
       }
       
       const description = document.getElementById('req-work-desc').value.trim();
@@ -2508,7 +2656,7 @@
       );
       renderCustomDropdown('dd-admin-work-attr', adminAttrOptions, prevAdminAttr, null);
 
-      // 作品一覧（管理画面内でもURL表示）
+      // 作品一覧
       document.getElementById('admin-works-list').innerHTML = appData.works
         .map(
           (w) => `
@@ -2544,6 +2692,42 @@
         )
         .join('');
 
+      // SNSリンク一覧
+      const snsList = appData.snsLinks || [];
+      document.getElementById('admin-sns-list').innerHTML =
+        snsList.length === 0
+          ? '<p class="has-text-grey">登録済みのSNSリンクはまだありません。</p>'
+          : snsList
+              .map((sns) => {
+                const meta = detectSnsIcon(sns.name, sns.url);
+                return `
+              <div class="box level">
+                <div class="level-left">
+                  <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <span class="icon is-medium ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
+                      <i class="${escapeHtml(meta.icon)} fa-lg"></i>
+                    </span>
+                    <div>
+                      <p class="has-text-weight-bold">${escapeHtml(sns.name)}</p>
+                      <p class="is-size-7 has-text-grey">
+                        <a href="${escapeHtml(ensureAbsoluteUrl(sns.url))}" target="_blank" rel="noopener">${escapeHtml(sns.url)}</a>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div class="level-right">
+                  <div class="buttons">
+                    <button class="button is-small is-info is-light" onclick="startEditSnsLink(${sns.id})">
+                      <span class="icon"><i class="fa-solid fa-pen"></i></span>
+                      <span>編集</span>
+                    </button>
+                    <button class="button is-small is-danger" onclick="deleteSnsLink(${sns.id})">削除</button>
+                  </div>
+                </div>
+              </div>`;
+              })
+              .join('');
+
       // 設定フォームへの反映
       const s = appData.settings || {};
       document.getElementById('set-sheet-url').value = s.sheet_url || '';
@@ -2553,7 +2737,6 @@
       setCustomDropdownValue('dd-sheet-filter-mode', s.sheet_filter_mode || 'exclude');
       document.getElementById('set-sheet-filter-keywords').value = s.sheet_filter_keywords || '';
       document.getElementById('set-drive-url').value = s.drive_url || '';
-      document.getElementById('set-insta-url').value = s.instagram_url || '';
 
       // デザイン設定フォーム
       setCustomDropdownValue('dd-hero-bg-mode', s.hero_bg_mode || 'default');
@@ -2564,6 +2747,99 @@
 
       // 認証設定フォーム
       document.getElementById('set-google-client-id').value = s.google_client_id || '';
+    }
+
+    // ================= SNSリンクの追加・編集・削除 =================
+    function updateSnsIconPreview() {
+      const name = document.getElementById('sns-name')?.value || '';
+      const url = document.getElementById('sns-url')?.value || '';
+      const preview = document.getElementById('sns-icon-preview');
+      if (!preview) return;
+
+      const meta = detectSnsIcon(name, url);
+      preview.innerHTML = `
+        <span class="icon mr-1 ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
+          <i class="${escapeHtml(meta.icon)}"></i>
+        </span>
+        <span>${escapeHtml(meta.label)}</span>
+      `;
+    }
+
+    function startEditSnsLink(id) {
+      const target = (appData.snsLinks || []).find((s) => s.id === id);
+      if (!target) return;
+
+      document.getElementById('sns-edit-id').value = target.id;
+      document.getElementById('sns-name').value = target.name || '';
+      document.getElementById('sns-url').value = target.url || '';
+      updateSnsIconPreview();
+
+      document.getElementById('sns-form-heading').textContent = 'SNSリンクを編集中';
+      document.getElementById('sns-submit-label').textContent = '変更を保存する';
+      document.getElementById('sns-cancel-edit-btn').classList.remove('hidden');
+
+      document.getElementById('sns-form-box').scrollIntoView({ behavior: 'smooth' });
+      showToast('SNSリンクの編集モードに切り替えました', 'info', 2500);
+    }
+
+    function cancelEditSnsLink() {
+      document.getElementById('sns-edit-id').value = '';
+      document.getElementById('sns-name').value = '';
+      document.getElementById('sns-url').value = '';
+      updateSnsIconPreview();
+
+      document.getElementById('sns-form-heading').textContent = '新規SNSリンクの追加';
+      document.getElementById('sns-submit-label').textContent = 'SNSリンクを追加する';
+      document.getElementById('sns-cancel-edit-btn').classList.add('hidden');
+    }
+
+    async function saveSnsLink() {
+      const editId = document.getElementById('sns-edit-id').value.trim();
+      const name = document.getElementById('sns-name').value.trim();
+      let url = document.getElementById('sns-url').value.trim();
+
+      if (!name || !url) {
+        showToast('サイト名とURLを入力してください', 'error');
+        return;
+      }
+
+      if (!/^https?:\/\//i.test(url)) {
+        url = 'https://' + url;
+      }
+
+      const endpoint = editId ? `/api/admin/sns-links/${editId}` : '/api/admin/sns-links';
+      const method = editId ? 'PUT' : 'POST';
+
+      const res = await memberFetch(endpoint, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, url }),
+      });
+
+      if (res.ok) {
+        cancelEditSnsLink();
+        await loadPublicData();
+        renderAdminLists();
+        showToast(editId ? 'SNSリンクを更新しました' : 'SNSリンクを追加しました', 'success');
+      } else {
+        showToast('SNSリンクの保存に失敗しました', 'error');
+      }
+    }
+
+    async function deleteSnsLink(id) {
+      const confirmed = await showConfirmModal('本当にこのSNSリンクを削除しますか？この操作は取り消せません。');
+      if (!confirmed) return;
+
+      const res = await memberFetch(`/api/admin/sns-links/${id}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        await loadPublicData();
+        renderAdminLists();
+        showToast('SNSリンクを削除しました', 'success');
+      } else {
+        showToast('削除に失敗しました', 'error');
+      }
     }
 
     // ================= お知らせの新規作成＆編集 =================
@@ -2735,10 +3011,9 @@
       const attribute_id = getCustomDropdownValue('dd-admin-work-attr');
       const tags = document.getElementById('work-tags').value.trim();
       
-      // 管理画面からの保存時にも確実に http:// を補完
       let url = document.getElementById('work-url').value.trim();
       if (url && !/^https?:\/\//i.test(url)) {
-          url = 'https://' + url;
+        url = 'https://' + url;
       }
       
       const description = document.getElementById('work-desc').value.trim();
@@ -3022,7 +3297,6 @@
         sheet_filter_mode: getCustomDropdownValue('dd-sheet-filter-mode') || 'exclude',
         sheet_filter_keywords: document.getElementById('set-sheet-filter-keywords').value.trim(),
         drive_url: document.getElementById('set-drive-url').value.trim(),
-        instagram_url: document.getElementById('set-insta-url').value.trim(),
         hero_bg_mode: getCustomDropdownValue('dd-hero-bg-mode') || 'default',
         hero_bg_color: document.getElementById('set-hero-bg-color').value,
         hero_bg_image: document.getElementById('set-hero-bg-image').value.trim(),
