@@ -424,21 +424,18 @@ export async function onRequest(context) {
       await env.DB.prepare('DELETE FROM trusted_ips').run();
       return json({ success: true });
     }
-
-    // 11. Cloudflare Pages デプロイバージョン情報（Commitメッセージ・ブランチ・SHA）
+    // 11. Cloudflare Pages デプロイバージョン情報（Commitメッセージ・デプロイ日時・ブランチ・SHA）
     if (path === '/admin/system-info' && method === 'GET') {
       const fullSha = env.CF_PAGES_COMMIT_SHA || '';
       const shortSha = fullSha ? fullSha.slice(0, 7) : '未取得';
       const branch = env.CF_PAGES_BRANCH || 'main';
       const pagesUrl = env.CF_PAGES_URL || url.origin;
 
-      // 環境変数 CF_PAGES_COMMIT_MESSAGE があれば優先し、なければ GitHub Public API から最新コミット情報を補完取得
       let commitMessage = env.CF_PAGES_COMMIT_MESSAGE || '';
-      let commitDate = '';
+      let deployedAtRaw = env.CF_PAGES_DEPLOYED_AT || env.DEPLOYED_AT || '';
 
-      if (fullSha && !commitMessage) {
+      if (fullSha && (!commitMessage || !deployedAtRaw)) {
         try {
-          // Cloudflare PagesのデフォルトURLや既知リポジトリからコミット情報を試みる
           const repoHint = env.GITHUB_REPO || '';
           if (repoHint) {
             const ghRes = await fetch(`https://api.github.com/repos/${repoHint}/commits/${fullSha}`, {
@@ -446,12 +443,31 @@ export async function onRequest(context) {
             });
             if (ghRes.ok) {
               const ghData = await ghRes.json();
-              commitMessage = ghData.commit?.message || '';
-              commitDate = ghData.commit?.committer?.date || '';
+              if (!commitMessage) commitMessage = ghData.commit?.message || '';
+              if (!deployedAtRaw) deployedAtRaw = ghData.commit?.committer?.date || '';
             }
           }
         } catch (_) {
           // 取得不可時は無視
+        }
+      }
+
+      // 日本時間（JST）に整形
+      let deployedAtJst = '';
+      if (deployedAtRaw) {
+        const parsedDate = new Date(deployedAtRaw);
+        if (!Number.isNaN(parsedDate.getTime())) {
+          deployedAtJst = parsedDate.toLocaleString('ja-JP', {
+            timeZone: 'Asia/Tokyo',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          });
+        } else {
+          deployedAtJst = deployedAtRaw;
         }
       }
 
@@ -460,10 +476,12 @@ export async function onRequest(context) {
         cfPagesCommitSha: shortSha,
         cfPagesCommitShaFull: fullSha,
         cfPagesCommitMessage: commitMessage,
-        cfPagesCommitDate: commitDate,
+        cfPagesDeployedAt: deployedAtJst,
         cfPagesUrl: pagesUrl,
       });
     }
+
+    
 
     return json({ error: 'Not Found' }, 404);
   } catch (err) {

@@ -845,7 +845,7 @@
               <div class="column is-3">
                 <div class="field">
                   <label class="label is-small">&nbsp;</label>
-                  <button class="button is-info is-fullwidth" onclick="createAttribute()">
+                  <button type="button" class="button is-info is-fullwidth" onclick="addWorkAttribute()">
                     <span class="icon"><i class="fa-solid fa-plus"></i></span>
                     <span>属性を追加</span>
                   </button>
@@ -2343,7 +2343,7 @@
     }
 
     // ================= 属性の追加・削除 =================
-    async function createAttribute() {
+    async function addWorkAttribute() {
       const nameInput = document.getElementById('attr-name-input');
       const colorInput = document.getElementById('attr-color-input');
       const name = nameInput ? nameInput.value.trim() : '';
@@ -2373,22 +2373,6 @@
         }
       } catch (err) {
         showToast(`通信エラーが発生しました: ${err.message}`, 'error', 5000);
-      }
-    }
-
-    async function deleteAttribute(id) {
-      const confirmed = await showConfirmModal('この属性を削除しますか？（設定済みの作品は「属性なし」になります）');
-      if (!confirmed) return;
-
-      const res = await memberFetch(`/api/admin/attributes/${id}`, {
-        method: 'DELETE',
-      });
-      if (res.ok) {
-        await loadPublicData();
-        renderAdminLists();
-        showToast('属性を削除しました', 'success');
-      } else {
-        showToast('属性の削除に失敗しました', 'error');
       }
     }
 
@@ -2732,6 +2716,7 @@
     }
 
     // Cloudflare Pages デプロイバージョン情報の取得と描画（Commitメッセージ入り）
+    // Cloudflare Pages デプロイバージョン情報の取得と描画（Commit・デプロイ日時入り）
     async function loadSystemInfo() {
       const tbody = document.getElementById('system-info-tbody');
       try {
@@ -2753,7 +2738,17 @@
               ${
                 info.cfPagesCommitMessage
                   ? `<strong>${escapeHtml(info.cfPagesCommitMessage)}</strong>`
-                  : '<span class="has-text-grey">（環境変数未提供のためSHAのみ表示）</span>'
+                  : '<span class="has-text-grey">（環境変数未設定のためSHAのみ表示）</span>'
+              }
+            </td>
+          </tr>
+          <tr>
+            <th>デプロイ日時（JST）</th>
+            <td>
+              ${
+                info.cfPagesDeployedAt
+                  ? `<strong>${escapeHtml(info.cfPagesDeployedAt)}</strong>`
+                  : '<span class="has-text-grey">（日時情報なし）</span>'
               }
             </td>
           </tr>
