@@ -57,7 +57,6 @@
         color: #f0f9ff;
       }
     }
-    /* 写真背景時の可読性確保用オーバーレイ */
     .hero-aqua.has-bg-image::before {
       content: "";
       position: absolute;
@@ -68,6 +67,81 @@
     .hero-aqua .hero-body {
       position: relative;
       z-index: 1;
+    }
+
+    /* カスタムドロップダウンUI（標準select代替） */
+    .custom-dropdown {
+      position: relative;
+      width: 100%;
+    }
+    .custom-dropdown-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.5rem 0.85rem;
+      min-height: 2.5rem;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      background-color: var(--bulma-scheme-main, #ffffff);
+      color: inherit;
+      font-size: 0.95rem;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .custom-dropdown-trigger:hover {
+      border-color: var(--aqua-primary);
+    }
+    .custom-dropdown.is-open .custom-dropdown-trigger {
+      border-color: var(--aqua-primary);
+      box-shadow: 0 0 0 0.15em rgba(14, 165, 233, 0.25);
+    }
+    .custom-dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 5px);
+      left: 0;
+      right: 0;
+      z-index: 60;
+      max-height: 260px;
+      overflow-y: auto;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background-color: var(--bulma-scheme-main, #ffffff);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+      padding: 0.35rem;
+      animation: fadeInDown 0.15s ease;
+    }
+    .custom-dropdown.is-open .custom-dropdown-menu {
+      display: block;
+    }
+    .custom-dropdown-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.5rem 0.7rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      transition: background-color 0.12s ease;
+    }
+    .custom-dropdown-item:hover {
+      background-color: rgba(14, 165, 233, 0.12);
+    }
+    .custom-dropdown-item.is-selected {
+      background-color: rgba(14, 165, 233, 0.18);
+      font-weight: 600;
+    }
+    .attr-color-pill {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.4);
     }
 
     /* 活動予定カード */
@@ -454,7 +528,7 @@
 
     <!-- ================= 1. ホーム（トップページ）ビュー ================= -->
     <div id="public-view">
-      <!-- ヒーローセクション（デザイン設定対応） -->
+      <!-- ヒーローセクション -->
       <section id="main-hero-section" class="hero is-medium hero-aqua is-default-theme">
         <div class="hero-body">
           <div class="container has-text-centered">
@@ -577,7 +651,7 @@
       </section>
     </div>
 
-    <!-- ================= 2. 作品一覧専用ページビュー（属性・タグ検索＆並び替え対応） ================= -->
+    <!-- ================= 2. 作品一覧専用ページビュー ================= -->
     <div id="works-view" class="hidden">
       <section class="hero is-small hero-aqua is-default-theme">
         <div class="hero-body">
@@ -595,10 +669,16 @@
                 </div>
               </div>
               <div class="level-right">
-                <button class="button is-white has-text-info has-text-weight-bold" onclick="showPublicView()">
-                  <span class="icon"><i class="fa-solid fa-arrow-left"></i></span>
-                  <span>ホームへ戻る</span>
-                </button>
+                <div class="buttons">
+                  <button class="button is-warning has-text-weight-bold" onclick="openWorkRequestModal()">
+                    <span class="icon"><i class="fa-solid fa-paper-plane"></i></span>
+                    <span>作品を登録申請する</span>
+                  </button>
+                  <button class="button is-white has-text-info has-text-weight-bold" onclick="showPublicView()">
+                    <span class="icon"><i class="fa-solid fa-arrow-left"></i></span>
+                    <span>ホームへ戻る</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -607,7 +687,7 @@
 
       <section class="section">
         <div class="container">
-          <!-- 検索・条件絞り込み・並び替えコントロール -->
+          <!-- 検索・条件絞り込み・並び替えコントロール（カスタムドロップダウン使用） -->
           <div class="box mb-5">
             <div class="columns is-multiline">
               <div class="column is-4">
@@ -626,38 +706,17 @@
 
               <div class="column is-3">
                 <label class="label is-small">属性で絞り込み</label>
-                <div class="control">
-                  <div class="select is-fullwidth">
-                    <select id="works-filter-attr" onchange="renderWorks()">
-                      <option value="">すべての属性</option>
-                    </select>
-                  </div>
-                </div>
+                <div id="dd-works-filter-attr" class="custom-dropdown"></div>
               </div>
 
               <div class="column is-2">
                 <label class="label is-small">タグで絞り込み</label>
-                <div class="control">
-                  <div class="select is-fullwidth">
-                    <select id="works-filter-tag" onchange="renderWorks()">
-                      <option value="">すべてのタグ</option>
-                    </select>
-                  </div>
-                </div>
+                <div id="dd-works-filter-tag" class="custom-dropdown"></div>
               </div>
 
               <div class="column is-3">
                 <label class="label is-small">並び替え（属性順・作成日時順）</label>
-                <div class="control">
-                  <div class="select is-fullwidth">
-                    <select id="works-sort-select" onchange="renderWorks()">
-                      <option value="date_desc">作成日時（新しい順・降順）</option>
-                      <option value="date_asc">作成日時（古い順・昇順）</option>
-                      <option value="attr_asc">属性順（昇順 A→Z）</option>
-                      <option value="attr_desc">属性順（降順 Z→A）</option>
-                    </select>
-                  </div>
-                </div>
+                <div id="dd-works-sort" class="custom-dropdown"></div>
               </div>
             </div>
           </div>
@@ -678,7 +737,7 @@
           <div class="level-left">
             <div>
               <h1 class="title is-2">幹部管理ダッシュボード</h1>
-              <p class="subtitle is-6">お知らせ・作品・属性・デザイン・スプレッドシート・認証を一元管理します</p>
+              <p class="subtitle is-6">お知らせ・作品・申請承認・属性・デザイン・認証を一元管理します</p>
             </div>
           </div>
           <div class="level-right">
@@ -704,6 +763,13 @@
             <li data-tab="tab-works" onclick="switchAdminTab('tab-works')">
               <a><span class="icon"><i class="fa-solid fa-laptop-code"></i></span><span>作品・属性管理</span></a>
             </li>
+            <li data-tab="tab-work-requests" onclick="switchAdminTab('tab-work-requests')">
+              <a>
+                <span class="icon"><i class="fa-solid fa-inbox"></i></span>
+                <span>作品登録申請</span>
+                <span id="pending-work-req-badge" class="tag is-warning is-rounded ml-2 hidden">0</span>
+              </a>
+            </li>
             <li data-tab="tab-drive" onclick="switchAdminTab('tab-drive')">
               <a><span class="icon"><i class="fa-brands fa-google-drive"></i></span><span>Drive権限申請</span></a>
             </li>
@@ -716,7 +782,7 @@
           </ul>
         </div>
 
-        <!-- タブ1: お知らせ管理（新規作成＆編集＆埋め込みコード対応） -->
+        <!-- タブ1: お知らせ管理 -->
         <div id="tab-news" class="admin-tab-pane">
           <div class="box mb-5" id="news-form-box">
             <div class="level mb-3">
@@ -893,13 +959,7 @@
               <div class="column is-6">
                 <div class="field">
                   <label class="label">属性選択（任意）</label>
-                  <div class="control">
-                    <div class="select is-fullwidth">
-                      <select id="work-attribute-select">
-                        <option value="">（属性なし）</option>
-                      </select>
-                    </div>
-                  </div>
+                  <div id="dd-admin-work-attr" class="custom-dropdown"></div>
                 </div>
               </div>
               <div class="column is-6">
@@ -934,7 +994,23 @@
           <div id="admin-works-list"></div>
         </div>
 
-        <!-- タブ3: Drive権限申請管理（リストから削除対応） -->
+        <!-- タブ2-2: 作品登録申請の管理（新規追加） -->
+        <div id="tab-work-requests" class="admin-tab-pane hidden">
+          <div class="box">
+            <h3 class="title is-4 mb-2">
+              <span class="icon has-text-info mr-1"><i class="fa-solid fa-inbox"></i></span>
+              部員からの作品登録申請一覧
+            </h3>
+            <p class="mb-4 has-text-grey">
+              部員が作品一覧ページから申請した内容を確認し、「承認して作品一覧に追加」を押すと公開ページへ登録されます。不要な申請は「削除」でリストから消去できます。
+            </p>
+            <div id="admin-work-requests-list">
+              <p class="has-text-grey">読み込み中...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- タブ3: Drive権限申請管理 -->
         <div id="tab-drive" class="admin-tab-pane hidden">
           <div class="box">
             <h3 class="title is-4">Google Drive 閲覧権限の申請一覧</h3>
@@ -958,7 +1034,7 @@
 
         <!-- タブ4: URL・日程・サイトデザイン設定 -->
         <div id="tab-settings" class="admin-tab-pane hidden">
-          <!-- サイトデザイン設定（トップバナー背景） -->
+          <!-- サイトデザイン設定 -->
           <div class="box mb-5">
             <h3 class="title is-4 mb-2">
               <span class="icon has-text-info mr-1"><i class="fa-solid fa-palette"></i></span>
@@ -970,18 +1046,9 @@
               <div class="column is-6">
                 <div class="field">
                   <label class="label">背景スタイル選択</label>
-                  <div class="control">
-                    <div class="select is-fullwidth">
-                      <select id="set-hero-bg-mode" onchange="updateHeroDesignInputs()">
-                        <option value="default">標準（水色グラデーション）</option>
-                        <option value="color">カラー選択（好きな単色背景）</option>
-                        <option value="image">写真化（画像URL または 写真ファイル選択）</option>
-                      </select>
-                    </div>
-                  </div>
+                  <div id="dd-hero-bg-mode" class="custom-dropdown"></div>
                 </div>
 
-                <!-- カラー選択時の入力欄 -->
                 <div id="hero-color-picker-field" class="field hidden">
                   <label class="label">背景カラーを選択</label>
                   <div class="field has-addons">
@@ -994,7 +1061,6 @@
                   </div>
                 </div>
 
-                <!-- 写真化時の入力欄 -->
                 <div id="hero-image-picker-field" class="field hidden">
                   <label class="label">背景写真の指定（URL入力 または 画像ファイルアップロード）</label>
                   <div class="control mb-2">
@@ -1071,14 +1137,7 @@
                 <div class="column is-5">
                   <div class="field">
                     <label class="label">フィルタの動作</label>
-                    <div class="control">
-                      <div class="select is-fullwidth">
-                        <select id="set-sheet-filter-mode">
-                          <option value="exclude">指定した文言を含む行を「除外」する</option>
-                          <option value="include">指定した文言を含む行「だけ表示」する</option>
-                        </select>
-                      </div>
-                    </div>
+                    <div id="dd-sheet-filter-mode" class="custom-dropdown"></div>
                   </div>
                 </div>
                 <div class="column is-7">
@@ -1116,7 +1175,6 @@
 
         <!-- タブ5: 認証・IP管理・Cloudflare Pagesデプロイ情報 -->
         <div id="tab-security" class="admin-tab-pane hidden">
-          <!-- 1. 記憶済みIPアドレス一覧＆個別消去 -->
           <div class="box mb-5">
             <div class="level mb-3">
               <div class="level-left">
@@ -1157,7 +1215,6 @@
             </div>
           </div>
 
-          <!-- 2. Google OAuth 認証設定 -->
           <div class="box mb-5">
             <h3 class="title is-4 mb-3">
               <span class="icon has-text-info mr-2"><i class="fa-brands fa-google"></i></span>
@@ -1176,7 +1233,6 @@
             </button>
           </div>
 
-          <!-- 3. Cloudflare Pages デプロイバージョン情報（Commit入り） -->
           <div class="box">
             <div class="level mb-3">
               <div class="level-left">
@@ -1217,6 +1273,79 @@
         <p class="is-size-7 has-text-grey mt-1">&copy; 情報技術部 部内ポータル</p>
       </div>
     </footer>
+  </div>
+
+  <!-- ================= モーダル：部員からの作品登録申請（属性新規追加なし） ================= -->
+  <div id="work-request-modal" class="modal">
+    <div class="modal-background" onclick="closeModal('work-request-modal')"></div>
+    <div class="modal-card" style="max-width: 580px;">
+      <header class="modal-card-head">
+        <p class="modal-card-title">部員の作品 登録申請</p>
+        <button class="delete" aria-label="close" onclick="closeModal('work-request-modal')"></button>
+      </header>
+      <section class="modal-card-body">
+        <p class="is-size-7 has-text-grey mb-4">
+          制作した作品を作品一覧に掲載するための申請フォームです。幹部が内容を確認後、一覧に公開されます。
+        </p>
+
+        <div class="columns">
+          <div class="column is-6">
+            <div class="field">
+              <label class="label">作品タイトル（必須）</label>
+              <div class="control">
+                <input id="req-work-title" class="input" type="text" placeholder="例：文化祭シューティングゲーム" />
+              </div>
+            </div>
+          </div>
+          <div class="column is-6">
+            <div class="field">
+              <label class="label">制作者名・学年（必須）</label>
+              <div class="control">
+                <input id="req-work-author" class="input" type="text" placeholder="例：2年 情報太郎" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="columns">
+          <div class="column is-6">
+            <div class="field">
+              <label class="label">属性選択（任意）</label>
+              <div id="dd-req-work-attr" class="custom-dropdown"></div>
+            </div>
+          </div>
+          <div class="column is-6">
+            <div class="field">
+              <label class="label">タグ（カンマ区切りで複数入力可）</label>
+              <div class="control">
+                <input id="req-work-tags" class="input" type="text" placeholder="例：Python, Unity, 文化祭2026" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label">作品URL（必須）</label>
+          <div class="control">
+            <input id="req-work-url" class="input" type="url" placeholder="https://..." />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label">作品の説明（任意）</label>
+          <div class="control">
+            <input id="req-work-desc" class="input" type="text" placeholder="使用言語や遊び方など" />
+          </div>
+        </div>
+      </section>
+      <footer class="modal-card-foot is-justify-content-flex-end">
+        <button class="button" onclick="closeModal('work-request-modal')">キャンセル</button>
+        <button class="button is-info" onclick="submitWorkRequest()">
+          <span class="icon"><i class="fa-solid fa-paper-plane"></i></span>
+          <span>登録を申請する</span>
+        </button>
+      </footer>
+    </div>
   </div>
 
   <!-- ================= モーダル：Google Drive 権限申請 ================= -->
@@ -1367,7 +1496,95 @@
     let confirmModalResolver = null;
     let savedEditorRange = null;
 
-    // カスタム確認モーダル（ブラウザ標準confirmの代替）
+    // カスタムドロップダウンの状態管理レジストリ
+    const dropdownState = {};
+
+    function renderCustomDropdown(containerId, options, selectedValue, onChangeCallback) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      dropdownState[containerId] = {
+        options,
+        value: selectedValue !== undefined && selectedValue !== null ? String(selectedValue) : '',
+        onChange: onChangeCallback,
+      };
+
+      const currentOpt =
+        options.find((o) => String(o.value) === dropdownState[containerId].value) ||
+        options[0] || { value: '', label: '選択してください' };
+
+      const renderLeadingVisual = (opt) => {
+        if (opt.color) {
+          return `<span class="attr-color-pill" style="background-color: ${escapeHtml(opt.color)};"></span>`;
+        }
+        if (opt.icon) {
+          return `<span class="icon is-small has-text-info"><i class="${escapeHtml(opt.icon)}"></i></span>`;
+        }
+        return '';
+      };
+
+      container.innerHTML = `
+        <button type="button" class="custom-dropdown-trigger" onclick="toggleCustomDropdown(event, '${containerId}')">
+          <span style="display: flex; align-items: center; gap: 0.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+            ${renderLeadingVisual(currentOpt)}
+            <span>${escapeHtml(currentOpt.label)}</span>
+          </span>
+          <span class="icon is-small has-text-grey"><i class="fa-solid fa-chevron-down"></i></span>
+        </button>
+        <div class="custom-dropdown-menu">
+          ${options
+            .map((opt) => {
+              const isSelected = String(opt.value) === dropdownState[containerId].value;
+              return `
+              <div class="custom-dropdown-item ${isSelected ? 'is-selected' : ''}" onclick="selectCustomDropdownItem(event, '${containerId}', '${escapeHtml(String(opt.value))}')">
+                <span style="display: flex; align-items: center; gap: 0.5rem;">
+                  ${renderLeadingVisual(opt)}
+                  <span>${escapeHtml(opt.label)}</span>
+                </span>
+                ${isSelected ? '<span class="icon is-small has-text-info"><i class="fa-solid fa-check"></i></span>' : ''}
+              </div>`;
+            })
+            .join('')}
+        </div>
+      `;
+    }
+
+    function getCustomDropdownValue(containerId) {
+      return dropdownState[containerId] ? dropdownState[containerId].value : '';
+    }
+
+    function setCustomDropdownValue(containerId, newValue) {
+      const st = dropdownState[containerId];
+      if (!st) return;
+      renderCustomDropdown(containerId, st.options, newValue, st.onChange);
+    }
+
+    function toggleCustomDropdown(event, containerId) {
+      event.stopPropagation();
+      const target = document.getElementById(containerId);
+      const wasOpen = target.classList.contains('is-open');
+      document.querySelectorAll('.custom-dropdown.is-open').forEach((el) => el.classList.remove('is-open'));
+      if (!wasOpen) {
+        target.classList.add('is-open');
+      }
+    }
+
+    function selectCustomDropdownItem(event, containerId, value) {
+      event.stopPropagation();
+      const st = dropdownState[containerId];
+      if (!st) return;
+      document.getElementById(containerId)?.classList.remove('is-open');
+      renderCustomDropdown(containerId, st.options, value, st.onChange);
+      if (typeof st.onChange === 'function') {
+        st.onChange(value);
+      }
+    }
+
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.custom-dropdown.is-open').forEach((el) => el.classList.remove('is-open'));
+    });
+
+    // カスタム確認モーダル
     function showConfirmModal(message, title = '削除の確認', okLabel = '削除する') {
       return new Promise((resolve) => {
         confirmModalResolver = resolve;
@@ -1387,7 +1604,7 @@
       }
     }
 
-    // 左下カスタムトースト通知（type: 'success' | 'error' | 'info'）
+    // 左下カスタムトースト通知
     function showToast(message, type = 'success', duration = 3500) {
       const container = document.getElementById('toast-container');
       if (!container) return;
@@ -1433,8 +1650,44 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
       updateAdminButtonState();
+      initStaticCustomDropdowns();
       await checkSiteAccess();
     });
+
+    function initStaticCustomDropdowns() {
+      renderCustomDropdown(
+        'dd-works-sort',
+        [
+          { value: 'date_desc', label: '作成日時（新しい順・降順）', icon: 'fa-solid fa-arrow-down-wide-short' },
+          { value: 'date_asc', label: '作成日時（古い順・昇順）', icon: 'fa-solid fa-arrow-up-short-wide' },
+          { value: 'attr_asc', label: '属性順（昇順 A→Z）', icon: 'fa-solid fa-tags' },
+          { value: 'attr_desc', label: '属性順（降順 Z→A）', icon: 'fa-solid fa-tags' },
+        ],
+        'date_desc',
+        () => renderWorks()
+      );
+
+      renderCustomDropdown(
+        'dd-hero-bg-mode',
+        [
+          { value: 'default', label: '標準（水色グラデーション）', icon: 'fa-solid fa-water' },
+          { value: 'color', label: 'カラー選択（好きな単色背景）', icon: 'fa-solid fa-fill-drip' },
+          { value: 'image', label: '写真化（画像URL または 写真アップロード）', icon: 'fa-solid fa-image' },
+        ],
+        'default',
+        () => updateHeroDesignInputs()
+      );
+
+      renderCustomDropdown(
+        'dd-sheet-filter-mode',
+        [
+          { value: 'exclude', label: '指定した文言を含む行を「除外」する', icon: 'fa-solid fa-ban' },
+          { value: 'include', label: '指定した文言を含む行「だけ表示」する', icon: 'fa-solid fa-filter' },
+        ],
+        'exclude',
+        null
+      );
+    }
 
     async function checkSiteAccess() {
       try {
@@ -1511,7 +1764,6 @@
         .replace(/'/g, '&#039;');
     }
 
-    // リッチテキスト装飾＆埋め込みコード(iframe等)サニタイズ＆自動URLリンク化
     function formatRichContent(rawHtml) {
       if (!rawHtml) return '詳細本文はありません。';
       const template = document.createElement('template');
@@ -1682,7 +1934,6 @@
       savedEditorRange = null;
     }
 
-    // 埋め込みコード挿入モーダル
     function openEmbedCodeModal(event) {
       event.preventDefault();
       saveEditorSelection();
@@ -1747,7 +1998,6 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // トップヒーローのデザイン適用
     function applyHeroDesign(settings) {
       const hero = document.getElementById('main-hero-section');
       if (!hero) return;
@@ -1823,7 +2073,7 @@
       }
     }
 
-    // お知らせ一覧描画（編集日表示対応）
+    // お知らせ一覧描画
     function renderAnnouncements() {
       const list = document.getElementById('announcement-list');
       if (!appData.announcements || appData.announcements.length === 0) {
@@ -1874,20 +2124,14 @@
       card.classList.toggle('is-expanded');
     }
 
-    // 作品一覧ページの属性・タグ絞り込み選択肢を更新
+    // 作品一覧ページのカスタムドロップダウン選択肢を更新
     function populateWorksFilterOptions() {
-      const attrSelect = document.getElementById('works-filter-attr');
-      const tagSelect = document.getElementById('works-filter-tag');
-      if (!attrSelect || !tagSelect) return;
-
-      const prevAttr = attrSelect.value;
-      const prevTag = tagSelect.value;
-
       const attrs = appData.attributes || [];
-      attrSelect.innerHTML =
-        '<option value="">すべての属性</option>' +
-        attrs.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
-      attrSelect.value = prevAttr;
+      const prevAttr = getCustomDropdownValue('dd-works-filter-attr');
+      const attrOptions = [{ value: '', label: 'すべての属性', icon: 'fa-solid fa-layer-group' }].concat(
+        attrs.map((a) => ({ value: String(a.id), label: a.name, color: a.color }))
+      );
+      renderCustomDropdown('dd-works-filter-attr', attrOptions, prevAttr, () => renderWorks());
 
       const tagSet = new Set();
       (appData.works || []).forEach((w) => {
@@ -1897,24 +2141,24 @@
           .filter(Boolean)
           .forEach((t) => tagSet.add(t));
       });
-      tagSelect.innerHTML =
-        '<option value="">すべてのタグ</option>' +
+      const prevTag = getCustomDropdownValue('dd-works-filter-tag');
+      const tagOptions = [{ value: '', label: 'すべてのタグ', icon: 'fa-solid fa-hashtag' }].concat(
         Array.from(tagSet)
           .sort()
-          .map((t) => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`)
-          .join('');
-      tagSelect.value = prevTag;
+          .map((t) => ({ value: t, label: `#${t}`, icon: 'fa-solid fa-tag' }))
+      );
+      renderCustomDropdown('dd-works-filter-tag', tagOptions, prevTag, () => renderWorks());
     }
 
-    // 作品一覧の検索・属性/タグ絞り込み・並び替え描画
+    // 作品一覧描画
     function renderWorks() {
       const list = document.getElementById('works-list');
       if (!list) return;
 
       const query = (document.getElementById('works-search-input')?.value || '').trim().toLowerCase();
-      const filterAttrId = document.getElementById('works-filter-attr')?.value || '';
-      const filterTag = document.getElementById('works-filter-tag')?.value || '';
-      const sortMode = document.getElementById('works-sort-select')?.value || 'date_desc';
+      const filterAttrId = getCustomDropdownValue('dd-works-filter-attr');
+      const filterTag = getCustomDropdownValue('dd-works-filter-tag');
+      const sortMode = getCustomDropdownValue('dd-works-sort') || 'date_desc';
 
       let filtered = (appData.works || []).filter((w) => {
         const wTags = (w.tags || '')
@@ -1935,7 +2179,6 @@
         );
       });
 
-      // 並び替え（属性順・作成日時順の昇順/降順）
       filtered.sort((a, b) => {
         if (sortMode === 'date_asc') {
           return (a.id || 0) - (b.id || 0);
@@ -1952,7 +2195,6 @@
           const cmp = attrB.localeCompare(attrA, 'ja');
           return cmp !== 0 ? cmp : (b.id || 0) - (a.id || 0);
         }
-        // デフォルト: date_desc（新しい順）
         return (b.id || 0) - (a.id || 0);
       });
 
@@ -2003,6 +2245,50 @@
           </div>`;
         })
         .join('');
+    }
+
+    // ================= 部員からの作品登録申請モーダル =================
+    function openWorkRequestModal() {
+      document.getElementById('req-work-title').value = '';
+      document.getElementById('req-work-author').value = '';
+      document.getElementById('req-work-tags').value = '';
+      document.getElementById('req-work-url').value = '';
+      document.getElementById('req-work-desc').value = '';
+
+      const attrs = appData.attributes || [];
+      const attrOptions = [{ value: '', label: '（属性なし）', icon: 'fa-regular fa-circle' }].concat(
+        attrs.map((a) => ({ value: String(a.id), label: a.name, color: a.color }))
+      );
+      renderCustomDropdown('dd-req-work-attr', attrOptions, '', null);
+
+      openModal('work-request-modal');
+    }
+
+    async function submitWorkRequest() {
+      const title = document.getElementById('req-work-title').value.trim();
+      const author = document.getElementById('req-work-author').value.trim();
+      const attribute_id = getCustomDropdownValue('dd-req-work-attr');
+      const tags = document.getElementById('req-work-tags').value.trim();
+      const url = document.getElementById('req-work-url').value.trim();
+      const description = document.getElementById('req-work-desc').value.trim();
+
+      if (!title || !author || !url) {
+        showToast('作品タイトル・制作者・URLは必須です', 'error');
+        return;
+      }
+
+      const res = await memberFetch('/api/work-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, author, attribute_id, tags, url, description }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        closeModal('work-request-modal');
+        showToast('作品の登録申請を送信しました！幹部の承認後に一覧へ公開されます。', 'success', 4500);
+      } else {
+        showToast(data.message || '申請の送信に失敗しました', 'error');
+      }
     }
 
     // Drive権限申請モーダル＆Googleアカウント自動取得
@@ -2130,6 +2416,7 @@
       hideAllViews();
       document.getElementById('admin-view').classList.remove('hidden');
       renderAdminLists();
+      loadWorkRequests();
       loadDriveRequests();
       loadTrustedIpsList();
       loadSystemInfo();
@@ -2143,14 +2430,16 @@
       document.querySelectorAll('.admin-tab-pane').forEach((pane) => {
         pane.classList.toggle('hidden', pane.id !== tabId);
       });
-      if (tabId === 'tab-security') {
+      if (tabId === 'tab-work-requests') {
+        loadWorkRequests();
+      } else if (tabId === 'tab-security') {
         loadTrustedIpsList();
         loadSystemInfo();
       }
     }
 
     function renderAdminLists() {
-      // お知らせ一覧（編集ボタン付き）
+      // お知らせ一覧
       document.getElementById('admin-news-list').innerHTML = appData.announcements
         .map(
           (a) => `
@@ -2185,7 +2474,7 @@
         )
         .join('');
 
-      // 属性一覧＆セレクトボックス更新
+      // 属性一覧＆カスタムドロップダウン更新
       const attrs = appData.attributes || [];
       document.getElementById('admin-attributes-list').innerHTML =
         attrs.length === 0
@@ -2200,14 +2489,13 @@
               )
               .join('');
 
-      const workAttrSelect = document.getElementById('work-attribute-select');
-      const currentAttrVal = workAttrSelect.value;
-      workAttrSelect.innerHTML =
-        '<option value="">（属性なし）</option>' +
-        attrs.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
-      workAttrSelect.value = currentAttrVal;
+      const prevAdminAttr = getCustomDropdownValue('dd-admin-work-attr');
+      const adminAttrOptions = [{ value: '', label: '（属性なし）', icon: 'fa-regular fa-circle' }].concat(
+        attrs.map((a) => ({ value: String(a.id), label: a.name, color: a.color }))
+      );
+      renderCustomDropdown('dd-admin-work-attr', adminAttrOptions, prevAdminAttr, null);
 
-      // 作品一覧（編集ボタン付き）
+      // 作品一覧
       document.getElementById('admin-works-list').innerHTML = appData.works
         .map(
           (w) => `
@@ -2249,13 +2537,13 @@
       document.getElementById('set-sheet-page').value = s.sheet_page || '';
       document.getElementById('set-sheet-date-range').value = s.sheet_date_range || 'A2:A100';
       document.getElementById('set-sheet-time-range').value = s.sheet_time_range || 'B2:B100';
-      document.getElementById('set-sheet-filter-mode').value = s.sheet_filter_mode || 'exclude';
+      setCustomDropdownValue('dd-sheet-filter-mode', s.sheet_filter_mode || 'exclude');
       document.getElementById('set-sheet-filter-keywords').value = s.sheet_filter_keywords || '';
       document.getElementById('set-drive-url').value = s.drive_url || '';
       document.getElementById('set-insta-url').value = s.instagram_url || '';
 
       // デザイン設定フォーム
-      document.getElementById('set-hero-bg-mode').value = s.hero_bg_mode || 'default';
+      setCustomDropdownValue('dd-hero-bg-mode', s.hero_bg_mode || 'default');
       document.getElementById('set-hero-bg-color').value = s.hero_bg_color || '#0ea5e9';
       document.getElementById('set-hero-bg-color-text').value = s.hero_bg_color || '#0ea5e9';
       document.getElementById('set-hero-bg-image').value = s.hero_bg_image || '';
@@ -2376,6 +2664,22 @@
       }
     }
 
+    async function deleteAttribute(id) {
+      const confirmed = await showConfirmModal('この属性を削除しますか？（設定済みの作品は「属性なし」になります）');
+      if (!confirmed) return;
+
+      const res = await memberFetch(`/api/admin/attributes/${id}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        await loadPublicData();
+        renderAdminLists();
+        showToast('属性を削除しました', 'success');
+      } else {
+        showToast('属性の削除に失敗しました', 'error');
+      }
+    }
+
     // ================= 作品の新規追加＆編集 =================
     function startEditWork(id) {
       const target = appData.works.find((w) => w.id === id);
@@ -2384,7 +2688,7 @@
       document.getElementById('work-edit-id').value = target.id;
       document.getElementById('work-title').value = target.title || '';
       document.getElementById('work-author').value = target.author || '';
-      document.getElementById('work-attribute-select').value = target.attribute_id ? String(target.attribute_id) : '';
+      setCustomDropdownValue('dd-admin-work-attr', target.attribute_id ? String(target.attribute_id) : '');
       document.getElementById('work-tags').value = target.tags || '';
       document.getElementById('work-url').value = target.url || '';
       document.getElementById('work-desc').value = target.description || '';
@@ -2401,7 +2705,7 @@
       document.getElementById('work-edit-id').value = '';
       document.getElementById('work-title').value = '';
       document.getElementById('work-author').value = '';
-      document.getElementById('work-attribute-select').value = '';
+      setCustomDropdownValue('dd-admin-work-attr', '');
       document.getElementById('work-tags').value = '';
       document.getElementById('work-url').value = '';
       document.getElementById('work-desc').value = '';
@@ -2415,7 +2719,7 @@
       const editId = document.getElementById('work-edit-id').value.trim();
       const title = document.getElementById('work-title').value.trim();
       const author = document.getElementById('work-author').value.trim();
-      const attribute_id = document.getElementById('work-attribute-select').value;
+      const attribute_id = getCustomDropdownValue('dd-admin-work-attr');
       const tags = document.getElementById('work-tags').value.trim();
       const url = document.getElementById('work-url').value.trim();
       const description = document.getElementById('work-desc').value.trim();
@@ -2455,6 +2759,102 @@
         await loadPublicData();
         renderAdminLists();
         showToast('削除しました', 'success');
+      } else {
+        showToast('削除に失敗しました', 'error');
+      }
+    }
+
+    // ================= 作品登録申請の管理（確認・承認追加・リスト削除） =================
+    async function loadWorkRequests() {
+      const res = await memberFetch('/api/admin/work-requests');
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = data.requests || [];
+      const container = document.getElementById('admin-work-requests-list');
+      const badge = document.getElementById('pending-work-req-badge');
+
+      const pendingCount = list.filter((r) => r.status !== '追加済み').length;
+      if (badge) {
+        badge.textContent = pendingCount;
+        badge.classList.toggle('hidden', pendingCount === 0);
+      }
+
+      if (list.length === 0) {
+        container.innerHTML = '<p class="has-text-grey">現在、部員からの作品登録申請はありません。</p>';
+        return;
+      }
+
+      container.innerHTML = list
+        .map(
+          (r) => `
+        <div class="box mb-3">
+          <div class="columns is-vcentered">
+            <div class="column is-8">
+              <div class="tags mb-2">
+                <span class="tag ${r.status === '追加済み' ? 'is-success' : 'is-warning'}">${escapeHtml(r.status)}</span>
+                ${
+                  r.attribute_name
+                    ? `<span class="tag has-text-white" style="background-color: ${escapeHtml(
+                        r.attribute_color || '#0ea5e9'
+                      )};">${escapeHtml(r.attribute_name)}</span>`
+                    : '<span class="tag is-light">属性なし</span>'
+                }
+                <span class="tag is-dark">制作: ${escapeHtml(r.author)}</span>
+                <span class="is-size-7 has-text-grey ml-2">申請日時: ${escapeHtml(r.created_at)}</span>
+              </div>
+              <p class="title is-5 mb-1">${escapeHtml(r.title)}</p>
+              <p class="is-size-6 mb-1">${escapeHtml(r.description || '（説明なし）')}</p>
+              <p class="is-size-7 mb-1">
+                <strong>URL:</strong> <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">${escapeHtml(r.url)}</a>
+              </p>
+              ${r.tags ? `<p class="is-size-7 has-text-grey"><strong>タグ:</strong> ${escapeHtml(r.tags)}</p>` : ''}
+            </div>
+            <div class="column is-4 has-text-right-tablet">
+              <div class="buttons is-right">
+                ${
+                  r.status !== '追加済み'
+                    ? `<button class="button is-small is-info" onclick="approveWorkRequest(${r.id})">
+                        <span class="icon is-small"><i class="fa-solid fa-check"></i></span>
+                        <span>承認して追加</span>
+                      </button>`
+                    : ''
+                }
+                <button class="button is-small is-danger is-light" onclick="deleteWorkRequest(${r.id})">
+                  <span class="icon is-small"><i class="fa-solid fa-trash"></i></span>
+                  <span>削除</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>`
+        )
+        .join('');
+    }
+
+    async function approveWorkRequest(id) {
+      const res = await memberFetch(`/api/admin/work-requests/${id}/approve`, {
+        method: 'POST',
+      });
+      if (res.ok) {
+        await loadPublicData();
+        renderAdminLists();
+        await loadWorkRequests();
+        showToast('申請を承認し、作品一覧に追加しました！', 'success');
+      } else {
+        showToast('承認追加に失敗しました', 'error');
+      }
+    }
+
+    async function deleteWorkRequest(id) {
+      const confirmed = await showConfirmModal('この作品登録申請をリストから削除しますか？');
+      if (!confirmed) return;
+
+      const res = await memberFetch(`/api/admin/work-requests/${id}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        await loadWorkRequests();
+        showToast('申請リストから削除しました', 'success');
       } else {
         showToast('削除に失敗しました', 'error');
       }
@@ -2528,7 +2928,7 @@
 
     // ================= サイトデザイン設定プレビュー＆ファイル圧縮 =================
     function updateHeroDesignInputs() {
-      const mode = document.getElementById('set-hero-bg-mode').value;
+      const mode = getCustomDropdownValue('dd-hero-bg-mode') || 'default';
       document.getElementById('hero-color-picker-field').classList.toggle('hidden', mode !== 'color');
       document.getElementById('hero-image-picker-field').classList.toggle('hidden', mode !== 'image');
       updateHeroPreview();
@@ -2543,7 +2943,7 @@
 
     function updateHeroPreview() {
       const preview = document.getElementById('hero-design-preview');
-      const mode = document.getElementById('set-hero-bg-mode').value;
+      const mode = getCustomDropdownValue('dd-hero-bg-mode') || 'default';
       const color = document.getElementById('set-hero-bg-color').value;
       const image = document.getElementById('set-hero-bg-image').value.trim();
 
@@ -2562,7 +2962,6 @@
       }
     }
 
-    // 写真ファイルをCanvasでリサイズ圧縮してDataURL化
     function handleHeroImageFileUpload(event) {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -2601,11 +3000,11 @@
         sheet_page: document.getElementById('set-sheet-page').value.trim(),
         sheet_date_range: document.getElementById('set-sheet-date-range').value.trim() || 'A2:A100',
         sheet_time_range: document.getElementById('set-sheet-time-range').value.trim() || 'B2:B100',
-        sheet_filter_mode: document.getElementById('set-sheet-filter-mode').value,
+        sheet_filter_mode: getCustomDropdownValue('dd-sheet-filter-mode') || 'exclude',
         sheet_filter_keywords: document.getElementById('set-sheet-filter-keywords').value.trim(),
         drive_url: document.getElementById('set-drive-url').value.trim(),
         instagram_url: document.getElementById('set-insta-url').value.trim(),
-        hero_bg_mode: document.getElementById('set-hero-bg-mode').value,
+        hero_bg_mode: getCustomDropdownValue('dd-hero-bg-mode') || 'default',
         hero_bg_color: document.getElementById('set-hero-bg-color').value,
         hero_bg_image: document.getElementById('set-hero-bg-image').value.trim(),
       };
@@ -2715,8 +3114,7 @@
       }
     }
 
-    // Cloudflare Pages デプロイバージョン情報の取得と描画（Commitメッセージ入り）
-    // Cloudflare Pages デプロイバージョン情報の取得と描画（Commit・デプロイ日時入り）
+    // Cloudflare Pages デプロイバージョン情報の取得と描画
     async function loadSystemInfo() {
       const tbody = document.getElementById('system-info-tbody');
       try {

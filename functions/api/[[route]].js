@@ -53,6 +53,20 @@ async function ensureSchema(db) {
     "CREATE TABLE IF NOT EXISTS work_attributes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, color TEXT DEFAULT '#0ea5e9')"
   ).run();
 
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS work_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      author TEXT NOT NULL,
+      description TEXT DEFAULT '',
+      url TEXT NOT NULL,
+      attribute_id INTEGER,
+      tags TEXT DEFAULT '',
+      status TEXT DEFAULT '未承認',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`
+  ).run();
+
   const alterQueries = [
     'ALTER TABLE announcements ADD COLUMN is_pinned INTEGER DEFAULT 0',
     'ALTER TABLE announcements ADD COLUMN updated_at TEXT',
@@ -153,7 +167,7 @@ export async function onRequest(context) {
       return json({ error: 'Site Locked' }, 401);
     }
 
-    // 2. 公開データ一括取得（属性一覧・お知らせ編集日・作品タグ/属性含む）
+    // 2. 公開データ一括取得
     if (path === '/public-data' && method === 'GET') {
       const settingsRes = await env.DB.prepare('SELECT key, value FROM settings').all();
       const settings = {};
@@ -275,12 +289,27 @@ export async function onRequest(context) {
       return json({ success: true });
     }
 
+    // 4-2. 部員からの作品登録申請（属性の新規追加は不可・既存属性IDのみ指定可）
+    if (path === '/work-request' && method === 'POST') {
+      const { title, author, description, url: workUrl, attribute_id, tags } = await request.json();
+      if (!title || !title.trim() || !author || !author.trim() || !workUrl || !workUrl.trim()) {
+        return json({ success: false, message: 'タイトル・制作者・URLは必須です' }, 400);
+      }
+      const attrVal = attribute_id ? parseInt(attribute_id, 10) : null;
+      await env.DB.prepare(
+        'INSERT INTO work_requests (title, author, description, url, attribute_id, tags) VALUES (?, ?, ?, ?, ?, ?)'
+      )
+        .bind(title.trim(), author.trim(), (description || '').trim(), workUrl.trim(), attrVal, (tags || '').trim())
+        .run();
+      return json({ success: true });
+    }
+
     // ================= ここから下は幹部認証必須 =================
     if (!isAdminAuthorized()) {
       return json({ error: 'Unauthorized' }, 401);
     }
 
-    // 5. サイト設定の更新（URL・日程・認証・デザイン設定すべて対応）
+    // 5. サイト設定の更新
     if (path === '/admin/settings' && method === 'POST') {
       const body = await request.json();
       const keys = [
@@ -327,7 +356,6 @@ export async function onRequest(context) {
     if (path.startsWith('/admin/announcements/') && method === 'PUT') {
       const id = path.split('/').pop();
       const { title, subtitle, content, is_pinned } = await request.json();
-      // 日本時間で編集日時を記録
       const nowJst = new Date().toLocaleString('ja-JP', {
         timeZone: 'Asia/Tokyo',
         year: 'numeric',
@@ -349,7 +377,7 @@ export async function onRequest(context) {
       return json({ success: true });
     }
 
-    // 7. 作品属性（カテゴリ・カラー）の追加・削除
+    // 7. 作品属性の追加・削除
     if (path === '/admin/attributes' && method === 'POST') {
       const { name, color } = await request.json();
       if (!name || !name.trim()) return json({ success: false, message: '属性名を入力してください' }, 400);
@@ -361,6 +389,7 @@ export async function onRequest(context) {
     if (path.startsWith('/admin/attributes/') && method === 'DELETE') {
       const id = path.split('/').pop();
       await env.DB.prepare('UPDATE works SET attribute_id = NULL WHERE attribute_id = ?').bind(id).run();
+      await env.DB.prepare('UPDATE work_requests SET attribute_id = NULL WHERE attribute_id = ?').bind(id).run();
       await env.DB.prepare('DELETE FROM work_attributes WHERE id = ?').bind(id).run();
       return json({ success: true });
     }
@@ -390,6 +419,38 @@ export async function onRequest(context) {
     if (path.startsWith('/admin/works/') && method === 'DELETE') {
       const id = path.split('/').pop();
       await env.DB.prepare('DELETE FROM works WHERE id = ?').bind(id).run();
+      return json({ success: true });
+    }
+
+    // 8-2. 作品登録申請の一覧取得・承認追加・削除
+    if (path === '/admin/work-requests' && method === 'GET') {
+      const res = await env.DB.prepare(
+        `SELECT r.id, r.title, r.author, r.description, r.url, r.attribute_id, r.tags, r.status, r.created_at,
+                a.name AS attribute_name, a.color AS attribute_color
+         FROM work_requests r
+         LEFT JOIN work_attributes a ON r.attribute_id = a.id
+         ORDER BY r.id DESC`
+      ).all();
+      return json({ requests: res.results });
+    }
+    if (path.startsWith('/admin/work-requests/') && path.endsWith('/approve') && method === 'POST') {
+      const parts = path.split('/');
+      const id = parts[parts.length - 2];
+      const reqRow = await env.DB.prepare('SELECT * FROM work_requests WHERE id = ?').bind(id).first();
+      if (!reqRow) return json({ success: false, message: '申請が見つかりません' }, 404);
+
+      await env.DB.prepare(
+        'INSERT INTO works (title, author, description, url, attribute_id, tags) VALUES (?, ?, ?, ?, ?, ?)'
+      )
+        .bind(reqRow.title, reqRow.author, reqRow.description || '', reqRow.url, reqRow.attribute_id, reqRow.tags || '')
+        .run();
+
+      await env.DB.prepare("UPDATE work_requests SET status = '追加済み' WHERE id = ?").bind(id).run();
+      return json({ success: true });
+    }
+    if (path.startsWith('/admin/work-requests/') && method === 'DELETE') {
+      const id = path.split('/').pop();
+      await env.DB.prepare('DELETE FROM work_requests WHERE id = ?').bind(id).run();
       return json({ success: true });
     }
 
@@ -424,7 +485,8 @@ export async function onRequest(context) {
       await env.DB.prepare('DELETE FROM trusted_ips').run();
       return json({ success: true });
     }
-    // 11. Cloudflare Pages デプロイバージョン情報（Commitメッセージ・デプロイ日時・ブランチ・SHA）
+
+    // 11. Cloudflare Pages デプロイバージョン情報
     if (path === '/admin/system-info' && method === 'GET') {
       const fullSha = env.CF_PAGES_COMMIT_SHA || '';
       const shortSha = fullSha ? fullSha.slice(0, 7) : '未取得';
@@ -452,7 +514,6 @@ export async function onRequest(context) {
         }
       }
 
-      // 日本時間（JST）に整形
       let deployedAtJst = '';
       if (deployedAtRaw) {
         const parsedDate = new Date(deployedAtRaw);
@@ -480,8 +541,6 @@ export async function onRequest(context) {
         cfPagesUrl: pagesUrl,
       });
     }
-
-    
 
     return json({ error: 'Not Found' }, 404);
   } catch (err) {
