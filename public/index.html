@@ -1490,6 +1490,16 @@
 
   <!-- ================= フロントエンド制御スクリプト ================= -->
   <script>
+    // -------------------------------------------------------------
+    // 【URL補完ヘルパー関数追加】 (http/httpsがない場合補完する)
+    // -------------------------------------------------------------
+    function ensureAbsoluteUrl(url) {
+      if (!url) return '#';
+      const trimmed = url.trim();
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return 'https://' + trimmed;
+    }
+
     let appData = { settings: {}, announcements: [], attributes: [], works: [] };
     let adminToken = sessionStorage.getItem('it_club_token') || '';
     let siteToken = localStorage.getItem('it_club_site_token') || sessionStorage.getItem('it_club_site_token') || '';
@@ -2204,6 +2214,7 @@
         return;
       }
 
+      // --- URLにensureAbsoluteUrlを適用、およびonclickで伝播防止 ---
       list.innerHTML = filtered
         .map((w) => {
           const wTags = (w.tags || '')
@@ -2236,7 +2247,7 @@
                 }
               </div>
               <div>
-                <a href="${escapeHtml(w.url)}" target="_blank" rel="noopener" class="button is-info is-outlined is-fullwidth">
+                <a href="${escapeHtml(ensureAbsoluteUrl(w.url))}" target="_blank" rel="noopener" class="button is-info is-outlined is-fullwidth" onclick="event.stopPropagation()">
                   <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
                   <span>作品を開く</span>
                 </a>
@@ -2269,7 +2280,13 @@
       const author = document.getElementById('req-work-author').value.trim();
       const attribute_id = getCustomDropdownValue('dd-req-work-attr');
       const tags = document.getElementById('req-work-tags').value.trim();
-      const url = document.getElementById('req-work-url').value.trim();
+      
+      // 保存時にも確実に http:// を補完
+      let url = document.getElementById('req-work-url').value.trim();
+      if (url && !/^https?:\/\//i.test(url)) {
+          url = 'https://' + url;
+      }
+      
       const description = document.getElementById('req-work-desc').value.trim();
 
       if (!title || !author || !url) {
@@ -2495,7 +2512,7 @@
       );
       renderCustomDropdown('dd-admin-work-attr', adminAttrOptions, prevAdminAttr, null);
 
-      // 作品一覧
+      // 作品一覧（管理画面内でもURL表示）
       document.getElementById('admin-works-list').innerHTML = appData.works
         .map(
           (w) => `
@@ -2513,7 +2530,7 @@
                 ${escapeHtml(w.title)}（${escapeHtml(w.author)}）
               </p>
               <p class="is-size-7 has-text-grey">
-                ${escapeHtml(w.url)}
+                <a href="${escapeHtml(ensureAbsoluteUrl(w.url))}" target="_blank">${escapeHtml(w.url)}</a>
                 ${w.tags ? ` / タグ: ${escapeHtml(w.tags)}` : ''}
               </p>
             </div>
@@ -2721,7 +2738,13 @@
       const author = document.getElementById('work-author').value.trim();
       const attribute_id = getCustomDropdownValue('dd-admin-work-attr');
       const tags = document.getElementById('work-tags').value.trim();
-      const url = document.getElementById('work-url').value.trim();
+      
+      // 管理画面からの保存時にも確実に http:// を補完
+      let url = document.getElementById('work-url').value.trim();
+      if (url && !/^https?:\/\//i.test(url)) {
+          url = 'https://' + url;
+      }
+      
       const description = document.getElementById('work-desc').value.trim();
 
       if (!title || !author || !url) {
@@ -2805,7 +2828,7 @@
               <p class="title is-5 mb-1">${escapeHtml(r.title)}</p>
               <p class="is-size-6 mb-1">${escapeHtml(r.description || '（説明なし）')}</p>
               <p class="is-size-7 mb-1">
-                <strong>URL:</strong> <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">${escapeHtml(r.url)}</a>
+                <strong>URL:</strong> <a href="${escapeHtml(ensureAbsoluteUrl(r.url))}" target="_blank" rel="noopener">${escapeHtml(r.url)}</a>
               </p>
               ${r.tags ? `<p class="is-size-7 has-text-grey"><strong>タグ:</strong> ${escapeHtml(r.tags)}</p>` : ''}
             </div>
