@@ -50,14 +50,14 @@ async function ensureSchema(db) {
   ).run();
 
   await db.prepare(
-    'CREATE TABLE IF NOT EXISTS work_attributes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, color TEXT DEFAULT "#0ea5e9")'
+    "CREATE TABLE IF NOT EXISTS work_attributes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, color TEXT DEFAULT '#0ea5e9')"
   ).run();
 
   const alterQueries = [
     'ALTER TABLE announcements ADD COLUMN is_pinned INTEGER DEFAULT 0',
     'ALTER TABLE announcements ADD COLUMN updated_at TEXT',
     'ALTER TABLE works ADD COLUMN attribute_id INTEGER',
-    'ALTER TABLE works ADD COLUMN tags TEXT DEFAULT ""',
+    "ALTER TABLE works ADD COLUMN tags TEXT DEFAULT ''",
   ];
   for (const q of alterQueries) {
     try {

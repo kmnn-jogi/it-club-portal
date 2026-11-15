@@ -2344,25 +2344,35 @@
 
     // ================= 属性の追加・削除 =================
     async function createAttribute() {
-      const name = document.getElementById('attr-name-input').value.trim();
-      const color = document.getElementById('attr-color-input').value;
+      const nameInput = document.getElementById('attr-name-input');
+      const colorInput = document.getElementById('attr-color-input');
+      const name = nameInput ? nameInput.value.trim() : '';
+      const color = colorInput ? colorInput.value : '#0ea5e9';
+
       if (!name) {
         showToast('属性名を入力してください', 'error');
         return;
       }
 
-      const res = await memberFetch('/api/admin/attributes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, color }),
-      });
-      if (res.ok) {
-        document.getElementById('attr-name-input').value = '';
-        await loadPublicData();
-        renderAdminLists();
-        showToast(`属性「${name}」を追加しました`, 'success');
-      } else {
-        showToast('属性の追加に失敗しました', 'error');
+      try {
+        const res = await memberFetch('/api/admin/attributes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, color }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.success) {
+          nameInput.value = '';
+          await loadPublicData();
+          renderAdminLists();
+          showToast(`属性「${name}」を追加しました`, 'success');
+        } else {
+          showToast(`属性の追加に失敗しました: ${data.error || data.message || res.status}`, 'error', 5000);
+        }
+      } catch (err) {
+        showToast(`通信エラーが発生しました: ${err.message}`, 'error', 5000);
       }
     }
 
