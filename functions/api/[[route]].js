@@ -483,7 +483,7 @@ export async function onRequest(context) {
       return json({ success: true });
     }
 
-    // 9-2. SNSリンクの追加・編集・削除
+    // 9-2. 外部リンク・SNSリンクの追加・編集・削除
     if (path === '/admin/sns-links' && method === 'POST') {
       const { name, url: snsUrl } = await request.json();
       if (!name || !name.trim() || !snsUrl || !snsUrl.trim()) {

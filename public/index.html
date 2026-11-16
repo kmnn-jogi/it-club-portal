@@ -19,6 +19,194 @@
     }
     html {
       scroll-behavior: smooth;
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+    body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+
+    /* ================= 長文折り返し＆スマホ横ズレ防止（全体共通） ================= */
+    .container,
+    .section,
+    .columns,
+    .column,
+    .box,
+    .card,
+    .notification,
+    .modal-card,
+    .modal-card-head,
+    .modal-card-body,
+    .modal-card-foot {
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .box,
+    .card,
+    .notification,
+    .title,
+    .subtitle,
+    p,
+    a,
+    code,
+    li,
+    td,
+    label,
+    .modal-card-title {
+      overflow-wrap: anywhere;
+      word-wrap: break-word;
+    }
+
+    /* Bulma .level の長文突き抜け防止＆スマホ縦積み対応 */
+    .level {
+      max-width: 100%;
+      gap: 0.75rem;
+    }
+    .level-left,
+    .level-right,
+    .level-item {
+      min-width: 0;
+      max-width: 100%;
+      flex-shrink: 1;
+    }
+
+    /* ボタン内の長文折り返し対応（横に突き抜けるのを防止） */
+    .button {
+      max-width: 100%;
+      height: auto;
+      min-height: 2.5em;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.35;
+      padding-top: 0.45em;
+      padding-bottom: 0.45em;
+      overflow-wrap: anywhere;
+    }
+    .button.is-small {
+      min-height: 2em;
+      padding-top: 0.35em;
+      padding-bottom: 0.35em;
+    }
+    .button.is-medium {
+      min-height: 2.75em;
+    }
+    .button .icon {
+      flex-shrink: 0;
+    }
+    .buttons {
+      max-width: 100%;
+    }
+
+    /* タグ（.tag）内の長文折り返し対応 */
+    .tag {
+      max-width: 100%;
+      height: auto;
+      min-height: 2em;
+      white-space: normal;
+      line-height: 1.35;
+      padding-top: 0.25em;
+      padding-bottom: 0.25em;
+      overflow-wrap: anywhere;
+    }
+    .tags {
+      max-width: 100%;
+    }
+
+    /* テーブルのスマホ横スクロール＆長文対応 */
+    .table-container {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .table td,
+    .table th {
+      overflow-wrap: anywhere;
+    }
+
+    /* モーダルのスマホ余白調整 */
+    .modal-card {
+      width: calc(100vw - 1.5rem);
+      margin: 0 auto;
+    }
+    .modal-card-title {
+      flex-shrink: 1;
+      line-height: 1.35;
+    }
+
+    /* ナビゲーションバーのスマホ対応 */
+    .navbar-brand {
+      width: 100%;
+      min-width: 0;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    .navbar-item {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    @media screen and (max-width: 768px) {
+      .section {
+        padding: 2rem 1rem;
+      }
+      .hero.is-medium .hero-body {
+        padding: 3rem 1.25rem;
+      }
+      .hero .title.is-1 {
+        font-size: 2rem;
+      }
+      .hero .title.is-2 {
+        font-size: 1.65rem;
+      }
+      .hero .subtitle.is-4,
+      .hero .subtitle.is-5 {
+        font-size: 1.05rem;
+      }
+      .title.is-2 {
+        font-size: 1.6rem;
+      }
+      .title.is-3 {
+        font-size: 1.35rem;
+      }
+      .title.is-4 {
+        font-size: 1.15rem;
+      }
+      /* スマホ時は .level を縦積みにしてボタン押しやすさを確保 */
+      .level:not(.is-mobile) {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .level:not(.is-mobile) .level-left + .level-right {
+        margin-top: 0.75rem;
+      }
+      .level:not(.is-mobile) .level-right .buttons {
+        justify-content: flex-start;
+        width: 100%;
+      }
+      .level:not(.is-mobile) .level-right .buttons .button {
+        flex: 1 1 auto;
+      }
+      /* カード内アクションボタンのスマホ最適化 */
+      .portal-link-box .buttons,
+      .sns-link-box .buttons {
+        width: 100%;
+        justify-content: flex-start !important;
+      }
+      .portal-link-box .buttons .button,
+      .sns-link-box .buttons .button,
+      .sns-link-box .sns-open-btn {
+        width: 100%;
+      }
+      /* 管理画面タブのスマホ見やすさ */
+      .tabs.is-medium {
+        font-size: 0.9rem;
+      }
     }
 
     /* サイト全体ロック画面 */
@@ -28,7 +216,7 @@
       align-items: center;
       justify-content: center;
       background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%);
-      padding: 1.5rem;
+      padding: 1rem;
     }
     @media (prefers-color-scheme: dark) {
       #site-lock-screen {
@@ -73,9 +261,12 @@
     .custom-dropdown {
       position: relative;
       width: 100%;
+      min-width: 0;
     }
     .custom-dropdown-trigger {
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -97,6 +288,20 @@
     .custom-dropdown.is-open .custom-dropdown-trigger {
       border-color: var(--aqua-primary);
       box-shadow: 0 0 0 0.15em rgba(14, 165, 233, 0.25);
+    }
+    .custom-dropdown-trigger-text {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow: hidden;
+    }
+    .custom-dropdown-trigger-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
     }
     .custom-dropdown-menu {
       display: none;
@@ -126,6 +331,7 @@
       border-radius: 6px;
       cursor: pointer;
       font-size: 0.92rem;
+      overflow-wrap: anywhere;
       transition: background-color 0.12s ease;
     }
     .custom-dropdown-item:hover {
@@ -147,6 +353,7 @@
     /* 活動予定カード */
     .schedule-card {
       border-left: 5px solid var(--aqua-primary);
+      height: 100%;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
     .schedule-card:hover {
@@ -171,7 +378,6 @@
     .news-card.is-expanded {
       border-left-color: var(--aqua-primary);
       box-shadow: 0 10px 28px rgba(14, 165, 233, 0.2);
-      transform: scale(1.005);
     }
     .news-detail-body {
       display: none;
@@ -179,6 +385,7 @@
       padding-top: 1rem;
       border-top: 1px solid rgba(56, 189, 248, 0.3);
       line-height: 1.8;
+      overflow-wrap: anywhere;
       word-break: break-word;
       cursor: text;
     }
@@ -266,6 +473,7 @@
       border-radius: 0 0 6px 6px;
       line-height: 1.75;
       outline: none;
+      overflow-wrap: anywhere;
     }
     .rich-editor:focus {
       border-color: var(--aqua-primary);
@@ -309,9 +517,32 @@
       transform: translateY(-2px);
       box-shadow: var(--card-hover-shadow);
     }
+    .site-icon-wrapper {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(14, 165, 233, 0.08);
+      flex-shrink: 0;
+    }
+    .site-favicon-img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+    .site-favicon-img.is-small {
+      width: 18px;
+      height: 18px;
+    }
     @media (prefers-color-scheme: dark) {
       .sns-brand-dark {
         color: #f8fafc !important;
+      }
+      .site-icon-wrapper {
+        background-color: rgba(148, 163, 184, 0.14);
       }
     }
 
@@ -330,7 +561,9 @@
 
     /* ヒーロー背景プレビュー枠 */
     .hero-preview-box {
-      height: 110px;
+      min-height: 110px;
+      padding: 0.75rem;
+      text-align: center;
       border-radius: 8px;
       display: flex;
       flex-direction: column;
@@ -376,14 +609,14 @@
     /* 左下トースト通知コンテナ＆アニメーション */
     #toast-container {
       position: fixed;
-      bottom: 1.5rem;
-      left: 1.5rem;
+      bottom: 1rem;
+      left: 1rem;
+      right: 1rem;
       z-index: 9999;
       display: flex;
       flex-direction: column;
       gap: 0.65rem;
       max-width: 380px;
-      width: calc(100vw - 3rem);
       pointer-events: none;
     }
     .toast-popup {
@@ -398,6 +631,7 @@
       font-weight: 600;
       font-size: 0.92rem;
       line-height: 1.45;
+      overflow-wrap: anywhere;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
       animation: toastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
@@ -424,6 +658,7 @@
       padding: 0.15rem;
       font-size: 1rem;
       line-height: 1;
+      flex-shrink: 0;
     }
     .toast-close-btn:hover {
       color: #ffffff;
@@ -511,7 +746,7 @@
     <!-- ナビゲーションバー -->
     <nav class="navbar is-spaced has-shadow" role="navigation" aria-label="main navigation">
       <div class="container">
-        <div class="navbar-brand" style="width: 100%; justify-content: space-between; align-items: center;">
+        <div class="navbar-brand">
           <a class="navbar-item has-text-weight-bold is-size-4" href="#" onclick="returnToHome(event)">
             <span class="icon is-medium has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
             <span>情報技術部</span>
@@ -588,10 +823,12 @@
                   </p>
                 </div>
                 <div class="column is-4 has-text-right-tablet">
-                  <button class="button is-info is-medium" onclick="showWorksView()">
-                    <span class="icon"><i class="fa-solid fa-folder-open"></i></span>
-                    <span>作品一覧ページを開く</span>
-                  </button>
+                  <div class="buttons is-right">
+                    <button class="button is-info is-medium" onclick="showWorksView()">
+                      <span class="icon"><i class="fa-solid fa-folder-open"></i></span>
+                      <span>作品一覧ページを開く</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -626,9 +863,9 @@
             </div>
           </div>
 
-        </br>
+          <div class="mt-5"></div>
 
-          <!-- 登録済み SNS・外部リンク一覧（管理画面から追加・編集・削除） -->
+          <!-- 登録済み SNS・外部サイトリンク一覧（管理画面から追加・編集・削除） -->
           <div id="sns-links-section"></div>
         </div>
       </section>
@@ -673,7 +910,7 @@
           <!-- 検索・条件絞り込み・並び替えコントロール（カスタムドロップダウン使用） -->
           <div class="box mb-5">
             <div class="columns is-multiline">
-              <div class="column is-4">
+              <div class="column is-12-tablet is-4-desktop">
                 <label class="label is-small">キーワード・タグ検索</label>
                 <div class="control has-icons-left">
                   <input
@@ -687,17 +924,17 @@
                 </div>
               </div>
 
-              <div class="column is-3">
+              <div class="column is-6-tablet is-3-desktop">
                 <label class="label is-small">属性で絞り込み</label>
                 <div id="dd-works-filter-attr" class="custom-dropdown"></div>
               </div>
 
-              <div class="column is-2">
+              <div class="column is-6-tablet is-2-desktop">
                 <label class="label is-small">タグで絞り込み</label>
                 <div id="dd-works-filter-tag" class="custom-dropdown"></div>
               </div>
 
-              <div class="column is-3">
+              <div class="column is-12-tablet is-3-desktop">
                 <label class="label is-small">並び替え（属性順・作成日時順）</label>
                 <div id="dd-works-sort" class="custom-dropdown"></div>
               </div>
@@ -720,7 +957,7 @@
           <div class="level-left">
             <div>
               <h1 class="title is-2">幹部管理ダッシュボード</h1>
-              <p class="subtitle is-6">お知らせ・作品・SNSリンク・申請承認・デザイン・認証を一元管理します</p>
+              <p class="subtitle is-6">お知らせ・作品・外部リンク・申請承認・デザイン・認証を一元管理します</p>
             </div>
           </div>
           <div class="level-right">
@@ -757,7 +994,7 @@
               <a><span class="icon"><i class="fa-brands fa-google-drive"></i></span><span>Drive権限申請</span></a>
             </li>
             <li data-tab="tab-sns" onclick="switchAdminTab('tab-sns')">
-              <a><span class="icon"><i class="fa-solid fa-share-nodes"></i></span><span>SNSリンク管理</span></a>
+              <a><span class="icon"><i class="fa-solid fa-link"></i></span><span>外部リンク・SNS管理</span></a>
             </li>
             <li data-tab="tab-settings" onclick="switchAdminTab('tab-settings')">
               <a><span class="icon"><i class="fa-solid fa-palette"></i></span><span>URL・日程・デザイン</span></a>
@@ -1018,12 +1255,12 @@
           </div>
         </div>
 
-        <!-- タブ3-2: SNSリンク管理（新規追加） -->
+        <!-- タブ3-2: 外部リンク・SNSリンク管理（SNS・HP・各種サイト自動アイコン対応） -->
         <div id="tab-sns" class="admin-tab-pane hidden">
           <div class="box mb-5" id="sns-form-box">
             <div class="level mb-3">
               <div class="level-left">
-                <h3 class="title is-4 mb-0" id="sns-form-heading">新規SNSリンクの追加</h3>
+                <h3 class="title is-4 mb-0" id="sns-form-heading">新規外部リンク・SNSの追加</h3>
               </div>
               <div class="level-right">
                 <button id="sns-cancel-edit-btn" class="button is-small is-light hidden" onclick="cancelEditSnsLink()">
@@ -1031,6 +1268,9 @@
                 </button>
               </div>
             </div>
+            <p class="is-size-7 has-text-grey mb-4">
+              SNS（X / Instagram / YouTube / Discord 等）はもちろん、<strong>公式HP・ブログ・Notion・Googleフォーム・学校サイト・一般のWebサイト</strong>などもサイト名やURLから自動でアイコン・ファビコンを判定します。
+            </p>
             <input type="hidden" id="sns-edit-id" value="" />
 
             <div class="columns">
@@ -1042,7 +1282,7 @@
                       id="sns-name"
                       class="input"
                       type="text"
-                      placeholder="例：公式 X / YouTube / GitHub"
+                      placeholder="例：公式HP / 活動ブログ / 公式X / アンケート"
                       oninput="updateSnsIconPreview()"
                     />
                   </div>
@@ -1065,20 +1305,20 @@
             </div>
 
             <div class="mb-4">
-              <p class="is-size-7 has-text-grey mb-1">自動判定アイコンプレビュー（該当なしの場合はURLマークになります）：</p>
+              <p class="is-size-7 has-text-grey mb-1">自動判定アイコンプレビュー（一般サイトはサイト固有アイコンも自動取得します）：</p>
               <div id="sns-icon-preview" class="tag is-medium is-light">
-                <span class="icon mr-1 has-text-info"><i class="fa-solid fa-link"></i></span>
-                <span>URLマーク（標準）</span>
+                <span class="icon mr-1 has-text-info"><i class="fa-solid fa-globe"></i></span>
+                <span>Webサイト（標準）</span>
               </div>
             </div>
 
             <button id="sns-submit-btn" class="button is-info" onclick="saveSnsLink()">
               <span class="icon"><i class="fa-solid fa-plus"></i></span>
-              <span id="sns-submit-label">SNSリンクを追加する</span>
+              <span id="sns-submit-label">リンクを追加する</span>
             </button>
           </div>
 
-          <h3 class="title is-4">登録済みのSNSリンク一覧</h3>
+          <h3 class="title is-4">登録済みの外部リンク・SNS一覧</h3>
           <div id="admin-sns-list"></div>
         </div>
 
@@ -1540,17 +1780,34 @@
     function ensureAbsoluteUrl(url) {
       if (!url) return '#';
       const trimmed = url.trim();
-      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      if (/^(https?:\/\/|mailto:|tel:)/i.test(trimmed)) return trimmed;
       return 'https://' + trimmed;
     }
 
     // -------------------------------------------------------------
-    // 【SNSアイコン自動判定ヘルパー関数】
-    // サイト名またはURLからアイコンクラスを判定。見つからなければURLマークを返す
+    // 【URLからホスト名（ドメイン）を安全に抽出するヘルパー】
+    // -------------------------------------------------------------
+    function extractHostname(rawUrl) {
+      if (!rawUrl) return '';
+      try {
+        const normalized = /^https?:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : 'https://' + rawUrl.trim();
+        const u = new URL(normalized);
+        if (u.hostname && u.hostname.includes('.')) {
+          return u.hostname;
+        }
+      } catch (_) {}
+      return '';
+    }
+
+    // -------------------------------------------------------------
+    // 【SNS・一般サイトアイコン自動判定ヘルパー関数】
+    // SNSだけでなく、各種Webサービス・ブログ・学校・HP・一般サイトも自動判定し、
+    // 該当しない一般サイトの場合はサイトのファビコン（固有アイコン）を自動取得します
     // -------------------------------------------------------------
     function detectSnsIcon(name, url) {
       const target = `${name || ''} ${url || ''}`.toLowerCase();
 
+      // --- 1. SNS・コミュニケーション系 ---
       if (target.includes('x.com') || target.includes('twitter.com') || /\b(x|twitter)\b/.test(target) || target.includes('ツイッター')) {
         return { icon: 'fa-brands fa-x-twitter', color: '#0f172a', darkClass: 'sns-brand-dark', label: 'X (Twitter)' };
       }
@@ -1559,9 +1816,6 @@
       }
       if (target.includes('youtube.com') || target.includes('youtu.be') || target.includes('youtube') || target.includes('ユーチューブ')) {
         return { icon: 'fa-brands fa-youtube', color: '#ff0000', darkClass: '', label: 'YouTube' };
-      }
-      if (target.includes('github.com') || target.includes('github.io') || target.includes('github')) {
-        return { icon: 'fa-brands fa-github', color: '#24292f', darkClass: 'sns-brand-dark', label: 'GitHub' };
       }
       if (target.includes('discord.gg') || target.includes('discord.com') || target.includes('discordapp.com') || target.includes('discord') || target.includes('ディスコード')) {
         return { icon: 'fa-brands fa-discord', color: '#5865f2', darkClass: '', label: 'Discord' };
@@ -1590,18 +1844,148 @@
       if (target.includes('reddit.com') || target.includes('reddit')) {
         return { icon: 'fa-brands fa-reddit', color: '#ff4500', darkClass: '', label: 'Reddit' };
       }
+      if (target.includes('slack.com') || /\bslack\b/.test(target)) {
+        return { icon: 'fa-brands fa-slack', color: '#4a154b', darkClass: 'sns-brand-dark', label: 'Slack' };
+      }
+
+      // --- 2. 開発・IT・技術系サービス ---
+      if (target.includes('github.com') || target.includes('github.io') || target.includes('github')) {
+        return { icon: 'fa-brands fa-github', color: '#24292f', darkClass: 'sns-brand-dark', label: 'GitHub' };
+      }
+      if (target.includes('gitlab.com') || target.includes('gitlab')) {
+        return { icon: 'fa-brands fa-gitlab', color: '#fc6d26', darkClass: '', label: 'GitLab' };
+      }
       if (target.includes('zenn.dev') || /\bzenn\b/.test(target)) {
         return { icon: 'fa-solid fa-book-open', color: '#3ea8ff', darkClass: '', label: 'Zenn' };
       }
       if (target.includes('qiita.com') || /\bqiita\b/.test(target)) {
         return { icon: 'fa-solid fa-code', color: '#55c500', darkClass: '', label: 'Qiita' };
       }
+      if (target.includes('figma.com') || /\bfigma\b/.test(target)) {
+        return { icon: 'fa-brands fa-figma', color: '#f24e1e', darkClass: '', label: 'Figma' };
+      }
+      if (target.includes('unity.com') || target.includes('unityroom.com') || /\bunity\b/.test(target)) {
+        return { icon: 'fa-brands fa-unity', color: '#0f172a', darkClass: 'sns-brand-dark', label: 'Unity' };
+      }
+      if (target.includes('scratch.mit.edu') || /\bscratch\b/.test(target)) {
+        return { icon: 'fa-solid fa-cat', color: '#f59e0b', darkClass: '', label: 'Scratch' };
+      }
+      if (target.includes('codepen.io') || target.includes('codepen')) {
+        return { icon: 'fa-brands fa-codepen', color: '#0f172a', darkClass: 'sns-brand-dark', label: 'CodePen' };
+      }
+      if (target.includes('atcoder.jp') || target.includes('atcoder') || target.includes('paiza.jp') || target.includes('paiza')) {
+        return { icon: 'fa-solid fa-terminal', color: '#0284c7', darkClass: '', label: 'プログラミング競技・学習' };
+      }
+
+      // --- 3. Google / クラウド / ドキュメント / ツール系 ---
+      if (target.includes('forms.gle') || target.includes('docs.google.com/forms') || target.includes('アンケート') || target.includes('フォーム') || target.includes('申込')) {
+        return { icon: 'fa-solid fa-square-poll-vertical', color: '#7c3aed', darkClass: '', label: 'フォーム・アンケート' };
+      }
+      if (target.includes('docs.google.com/spreadsheets') || target.includes('スプレッドシート') || target.includes('excel')) {
+        return { icon: 'fa-solid fa-table', color: '#16a34a', darkClass: '', label: 'スプレッドシート・表計算' };
+      }
+      if (target.includes('docs.google.com/presentation') || target.includes('スライド')) {
+        return { icon: 'fa-solid fa-display', color: '#ea580c', darkClass: '', label: 'スライド資料' };
+      }
+      if (target.includes('docs.google.com/document') || target.includes('ドキュメント')) {
+        return { icon: 'fa-solid fa-file-lines', color: '#2563eb', darkClass: '', label: 'ドキュメント' };
+      }
+      if (target.includes('drive.google.com') || target.includes('ドライブ')) {
+        return { icon: 'fa-brands fa-google-drive', color: '#0ea5e9', darkClass: '', label: 'Google Drive' };
+      }
+      if (target.includes('calendar.google.com') || target.includes('カレンダー') || target.includes('日程') || target.includes('スケジュール')) {
+        return { icon: 'fa-regular fa-calendar-days', color: '#0284c7', darkClass: '', label: 'カレンダー・日程' };
+      }
+      if (target.includes('maps.google') || target.includes('goo.gl/maps') || target.includes('地図') || target.includes('アクセス') || target.includes('場所')) {
+        return { icon: 'fa-solid fa-location-dot', color: '#ef4444', darkClass: '', label: '地図・アクセス' };
+      }
+      if (target.includes('notion.so') || target.includes('notion.site') || /\bnotion\b/.test(target)) {
+        return { icon: 'fa-solid fa-book', color: '#0f172a', darkClass: 'sns-brand-dark', label: 'Notion' };
+      }
+      if (target.includes('trello.com') || /\btrello\b/.test(target)) {
+        return { icon: 'fa-brands fa-trello', color: '#0079bf', darkClass: '', label: 'Trello' };
+      }
+      if (target.includes('dropbox.com') || /\bdropbox\b/.test(target)) {
+        return { icon: 'fa-brands fa-dropbox', color: '#0061ff', darkClass: '', label: 'Dropbox' };
+      }
+      if (target.includes('zoom.us') || /\bzoom\b/.test(target)) {
+        return { icon: 'fa-solid fa-video', color: '#2d8cff', darkClass: '', label: 'Zoom・オンライン会議' };
+      }
+      if (target.includes('canva.com') || /\bcanva\b/.test(target)) {
+        return { icon: 'fa-solid fa-wand-magic-sparkles', color: '#00c4cc', darkClass: '', label: 'Canva' };
+      }
+
+      // --- 4. ブログ・メディア・ショップ・一般サイト系 ---
       if (target.includes('note.com') || /\bnote\b/.test(target)) {
         return { icon: 'fa-solid fa-note-sticky', color: '#41c9b4', darkClass: '', label: 'note' };
       }
+      if (target.includes('wordpress') || target.includes('ameblo.jp') || target.includes('hatenablog') || target.includes('ブログ') || /\bblog\b/.test(target) || target.includes('日記')) {
+        return { icon: 'fa-solid fa-newspaper', color: '#0284c7', darkClass: '', label: 'ブログ・記事' };
+      }
+      if (target.includes('pixiv.net') || target.includes('ポートフォリオ') || target.includes('portfolio') || target.includes('ギャラリー') || target.includes('gallery')) {
+        return { icon: 'fa-solid fa-palette', color: '#ec4899', darkClass: '', label: 'ポートフォリオ・ギャラリー' };
+      }
+      if (target.includes('booth.pm') || target.includes('suzuri.jp') || target.includes('amazon.') || target.includes('rakuten.co.jp') || target.includes('ショップ') || target.includes('ストア') || /\b(shop|store)\b/.test(target) || target.includes('通販')) {
+        return { icon: 'fa-solid fa-store', color: '#f59e0b', darkClass: '', label: 'ショップ・ストア' };
+      }
+      if (target.includes('nicovideo.jp') || target.includes('vimeo.com') || target.includes('spotify.com') || target.includes('soundcloud.com') || target.includes('動画') || target.includes('配信')) {
+        return { icon: 'fa-solid fa-circle-play', color: '#10b981', darkClass: '', label: '動画・メディア' };
+      }
+      if (target.includes('wikipedia.org') || /\bwiki\b/.test(target) || target.includes('マニュアル') || target.includes('規約')) {
+        return { icon: 'fa-solid fa-book-bookmark', color: '#6366f1', darkClass: '', label: 'Wiki・資料' };
+      }
+      if (target.includes('.ac.jp') || target.includes('.ed.jp') || target.includes('学校') || target.includes('高校') || target.includes('大学') || target.includes('学園') || target.includes('部活') || target.includes('サークル')) {
+        return { icon: 'fa-solid fa-school', color: '#0ea5e9', darkClass: '', label: '学校・部活サイト' };
+      }
+      if (target.includes('mailto:') || target.includes('お問い合わせ') || target.includes('問い合わせ') || target.includes('連絡') || target.includes('contact') || target.includes('メール')) {
+        return { icon: 'fa-solid fa-envelope', color: '#0ea5e9', darkClass: '', label: 'お問い合わせ・メール' };
+      }
+      if (target.includes('tel:') || target.includes('電話')) {
+        return { icon: 'fa-solid fa-phone', color: '#16a34a', darkClass: '', label: '電話連絡' };
+      }
+      if (target.includes('公式') || target.includes('ホームページ') || /\bhp\b/.test(target) || target.includes('webサイト') || target.includes('ウェブサイト') || target.includes('ポータル') || target.includes('official')) {
+        const hostname = extractHostname(url);
+        return {
+          icon: 'fa-solid fa-globe',
+          faviconUrl: hostname ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=64` : '',
+          color: '#0ea5e9',
+          darkClass: '',
+          label: '公式Webサイト',
+        };
+      }
 
-      // 該当するサイトアイコンが見つからない場合はURLマーク
-      return { icon: 'fa-solid fa-link', color: '#0ea5e9', darkClass: '', label: 'URLマーク（標準）' };
+      // --- 5. その他の一般Webサイト：ドメインがあればサイトのファビコン（固有アイコン）を自動取得 ---
+      const hostname = extractHostname(url);
+      if (hostname) {
+        return {
+          icon: 'fa-solid fa-globe',
+          faviconUrl: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=64`,
+          color: '#0ea5e9',
+          darkClass: '',
+          label: `Webサイト（${hostname}）`,
+        };
+      }
+
+      // URL未入力または該当なしの場合は標準のWebリンクマーク
+      return { icon: 'fa-solid fa-globe', faviconUrl: '', color: '#0ea5e9', darkClass: '', label: 'Webサイト（標準）' };
+    }
+
+    // 判定結果からアイコンHTML（ファビコン＋フォールバック または Font Awesome）を生成
+    function renderSiteIconHtml(meta, sizeClass = 'fa-2x', isSmallImg = false) {
+      if (meta.faviconUrl) {
+        const imgClass = isSmallImg ? 'site-favicon-img is-small' : 'site-favicon-img';
+        return `
+          <img
+            src="${escapeHtml(meta.faviconUrl)}"
+            alt=""
+            class="${imgClass}"
+            loading="lazy"
+            onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline-block';"
+          />
+          <i class="${escapeHtml(meta.icon)} ${sizeClass}" style="display: none;"></i>
+        `;
+      }
+      return `<i class="${escapeHtml(meta.icon)} ${sizeClass}"></i>`;
     }
 
     let appData = { settings: {}, announcements: [], attributes: [], works: [], snsLinks: [] };
@@ -1632,18 +2016,18 @@
           return `<span class="attr-color-pill" style="background-color: ${escapeHtml(opt.color)};"></span>`;
         }
         if (opt.icon) {
-          return `<span class="icon is-small has-text-info"><i class="${escapeHtml(opt.icon)}"></i></span>`;
+          return `<span class="icon is-small has-text-info" style="flex-shrink: 0;"><i class="${escapeHtml(opt.icon)}"></i></span>`;
         }
         return '';
       };
 
       container.innerHTML = `
         <button type="button" class="custom-dropdown-trigger" onclick="toggleCustomDropdown(event, '${containerId}')">
-          <span style="display: flex; align-items: center; gap: 0.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+          <span class="custom-dropdown-trigger-text">
             ${renderLeadingVisual(currentOpt)}
-            <span>${escapeHtml(currentOpt.label)}</span>
+            <span class="custom-dropdown-trigger-label">${escapeHtml(currentOpt.label)}</span>
           </span>
-          <span class="icon is-small has-text-grey"><i class="fa-solid fa-chevron-down"></i></span>
+          <span class="icon is-small has-text-grey" style="flex-shrink: 0;"><i class="fa-solid fa-chevron-down"></i></span>
         </button>
         <div class="custom-dropdown-menu">
           ${options
@@ -1651,11 +2035,11 @@
               const isSelected = String(opt.value) === dropdownState[containerId].value;
               return `
               <div class="custom-dropdown-item ${isSelected ? 'is-selected' : ''}" onclick="selectCustomDropdownItem(event, '${containerId}', '${escapeHtml(String(opt.value))}')">
-                <span style="display: flex; align-items: center; gap: 0.5rem;">
+                <span style="display: flex; align-items: center; gap: 0.5rem; min-width: 0;">
                   ${renderLeadingVisual(opt)}
                   <span>${escapeHtml(opt.label)}</span>
                 </span>
-                ${isSelected ? '<span class="icon is-small has-text-info"><i class="fa-solid fa-check"></i></span>' : ''}
+                ${isSelected ? '<span class="icon is-small has-text-info" style="flex-shrink: 0;"><i class="fa-solid fa-check"></i></span>' : ''}
               </div>`;
             })
             .join('')}
@@ -1734,8 +2118,8 @@
           : 'fa-circle-check';
 
       toast.innerHTML = `
-        <div style="display: flex; align-items: center; gap: 0.6rem;">
-          <span class="icon is-small"><i class="fa-solid ${iconClass}"></i></span>
+        <div style="display: flex; align-items: center; gap: 0.6rem; min-width: 0;">
+          <span class="icon is-small" style="flex-shrink: 0;"><i class="fa-solid ${iconClass}"></i></span>
           <span>${escapeHtml(message)}</span>
         </div>
         <button type="button" class="toast-close-btn" aria-label="閉じる">
@@ -2155,7 +2539,7 @@
       }
     }
 
-    // ホーム画面の登録済みSNSリンク描画
+    // ホーム画面の登録済み外部リンク・SNS描画（スマホ・長文対応）
     function renderSnsLinks() {
       const container = document.getElementById('sns-links-section');
       if (!container) return;
@@ -2172,22 +2556,22 @@
           const safeUrl = ensureAbsoluteUrl(item.url);
           return `
             <div class="box sns-link-box mb-3" style="border-left-color: ${escapeHtml(meta.color)};">
-              <div class="columns is-vcentered is-mobile">
-                <div class="column">
-                  <div style="display: flex; align-items: center; gap: 0.85rem;">
-                    <span class="icon is-large ${meta.darkClass}" style="color: ${escapeHtml(meta.color)}; flex-shrink: 0;">
-                      <i class="${escapeHtml(meta.icon)} fa-2x"></i>
+              <div class="columns is-vcentered">
+                <div class="column is-8">
+                  <div style="display: flex; align-items: flex-start; gap: 0.85rem; min-width: 0;">
+                    <span class="site-icon-wrapper ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
+                      ${renderSiteIconHtml(meta, 'fa-lg', false)}
                     </span>
-                    <div style="min-width: 0;">
+                    <div style="min-width: 0; flex: 1 1 auto;">
                       <h3 class="title is-4 mb-1">${escapeHtml(item.name)}</h3>
-                      <p class="is-size-7 has-text-grey" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                      <p class="is-size-7 has-text-grey">
                         ${escapeHtml(item.url)}
                       </p>
                     </div>
                   </div>
                 </div>
-                <div class="column is-narrow has-text-right">
-                  <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="button is-info is-outlined">
+                <div class="column is-4 has-text-right-tablet">
+                  <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="button is-info is-outlined sns-open-btn">
                     <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
                     <span>リンクを開く</span>
                   </a>
@@ -2244,8 +2628,8 @@
           (item) => `
         <div id="news-card-${item.id}" class="box news-card ${item.is_pinned ? 'is-pinned' : ''} mb-3" onclick="toggleAnnouncement(event, ${item.id})">
           <div class="level is-mobile mb-0">
-            <div class="level-left" style="flex-shrink: 1;">
-              <div>
+            <div class="level-left" style="flex-shrink: 1; min-width: 0;">
+              <div style="min-width: 0;">
                 <p class="is-size-7 has-text-grey mb-1">
                   ${
                     item.is_pinned
@@ -2263,7 +2647,7 @@
                 <p class="subtitle is-6 has-text-grey mb-0">${escapeHtml(item.subtitle || '')}</p>
               </div>
             </div>
-            <div class="level-right ml-3">
+            <div class="level-right ml-3" style="flex-shrink: 0;">
               <span class="icon has-text-info news-chevron">
                 <i class="fa-solid fa-chevron-down"></i>
               </span>
@@ -2370,9 +2754,9 @@
             .filter(Boolean);
           const borderColor = w.attribute_color || '#38bdf8';
           return `
-          <div class="column is-4">
+          <div class="column is-12-mobile is-6-tablet is-4-desktop">
             <div class="box work-card" style="border-top-color: ${escapeHtml(borderColor)};">
-              <div>
+              <div style="min-width: 0;">
                 <div class="tags mb-2">
                   ${
                     w.attribute_name
@@ -2427,12 +2811,12 @@
       const author = document.getElementById('req-work-author').value.trim();
       const attribute_id = getCustomDropdownValue('dd-req-work-attr');
       const tags = document.getElementById('req-work-tags').value.trim();
-      
+
       let url = document.getElementById('req-work-url').value.trim();
       if (url && !/^https?:\/\//i.test(url)) {
         url = 'https://' + url;
       }
-      
+
       const description = document.getElementById('req-work-desc').value.trim();
 
       if (!title || !author || !url) {
@@ -2608,7 +2992,7 @@
           (a) => `
         <div class="box level">
           <div class="level-left">
-            <div>
+            <div style="min-width: 0;">
               <p class="has-text-weight-bold">
                 ${a.is_pinned ? '<span class="tag is-warning mr-2">ピン留め中</span>' : ''}
                 ${escapeHtml(a.title)}
@@ -2664,7 +3048,7 @@
           (w) => `
         <div class="box level">
           <div class="level-left">
-            <div>
+            <div style="min-width: 0;">
               <p class="has-text-weight-bold">
                 ${
                   w.attribute_name
@@ -2694,22 +3078,22 @@
         )
         .join('');
 
-      // SNSリンク一覧
+      // 外部リンク・SNSリンク一覧
       const snsList = appData.snsLinks || [];
       document.getElementById('admin-sns-list').innerHTML =
         snsList.length === 0
-          ? '<p class="has-text-grey">登録済みのSNSリンクはまだありません。</p>'
+          ? '<p class="has-text-grey">登録済みの外部リンク・SNSはまだありません。</p>'
           : snsList
               .map((sns) => {
                 const meta = detectSnsIcon(sns.name, sns.url);
                 return `
               <div class="box level">
                 <div class="level-left">
-                  <div style="display: flex; align-items: center; gap: 0.75rem;">
-                    <span class="icon is-medium ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
-                      <i class="${escapeHtml(meta.icon)} fa-lg"></i>
+                  <div style="display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0;">
+                    <span class="site-icon-wrapper ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
+                      ${renderSiteIconHtml(meta, 'fa-lg', false)}
                     </span>
-                    <div>
+                    <div style="min-width: 0;">
                       <p class="has-text-weight-bold">${escapeHtml(sns.name)}</p>
                       <p class="is-size-7 has-text-grey">
                         <a href="${escapeHtml(ensureAbsoluteUrl(sns.url))}" target="_blank" rel="noopener">${escapeHtml(sns.url)}</a>
@@ -2751,7 +3135,7 @@
       document.getElementById('set-google-client-id').value = s.google_client_id || '';
     }
 
-    // ================= SNSリンクの追加・編集・削除 =================
+    // ================= 外部リンク・SNSリンクの追加・編集・削除 =================
     function updateSnsIconPreview() {
       const name = document.getElementById('sns-name')?.value || '';
       const url = document.getElementById('sns-url')?.value || '';
@@ -2761,7 +3145,7 @@
       const meta = detectSnsIcon(name, url);
       preview.innerHTML = `
         <span class="icon mr-1 ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
-          <i class="${escapeHtml(meta.icon)}"></i>
+          ${renderSiteIconHtml(meta, '', true)}
         </span>
         <span>${escapeHtml(meta.label)}</span>
       `;
@@ -2776,12 +3160,12 @@
       document.getElementById('sns-url').value = target.url || '';
       updateSnsIconPreview();
 
-      document.getElementById('sns-form-heading').textContent = 'SNSリンクを編集中';
+      document.getElementById('sns-form-heading').textContent = 'リンクを編集中';
       document.getElementById('sns-submit-label').textContent = '変更を保存する';
       document.getElementById('sns-cancel-edit-btn').classList.remove('hidden');
 
       document.getElementById('sns-form-box').scrollIntoView({ behavior: 'smooth' });
-      showToast('SNSリンクの編集モードに切り替えました', 'info', 2500);
+      showToast('リンクの編集モードに切り替えました', 'info', 2500);
     }
 
     function cancelEditSnsLink() {
@@ -2790,8 +3174,8 @@
       document.getElementById('sns-url').value = '';
       updateSnsIconPreview();
 
-      document.getElementById('sns-form-heading').textContent = '新規SNSリンクの追加';
-      document.getElementById('sns-submit-label').textContent = 'SNSリンクを追加する';
+      document.getElementById('sns-form-heading').textContent = '新規外部リンク・SNSの追加';
+      document.getElementById('sns-submit-label').textContent = 'リンクを追加する';
       document.getElementById('sns-cancel-edit-btn').classList.add('hidden');
     }
 
@@ -2805,7 +3189,7 @@
         return;
       }
 
-      if (!/^https?:\/\//i.test(url)) {
+      if (!/^(https?:\/\/|mailto:|tel:)/i.test(url)) {
         url = 'https://' + url;
       }
 
@@ -2822,14 +3206,14 @@
         cancelEditSnsLink();
         await loadPublicData();
         renderAdminLists();
-        showToast(editId ? 'SNSリンクを更新しました' : 'SNSリンクを追加しました', 'success');
+        showToast(editId ? 'リンクを更新しました' : 'リンクを追加しました', 'success');
       } else {
-        showToast('SNSリンクの保存に失敗しました', 'error');
+        showToast('リンクの保存に失敗しました', 'error');
       }
     }
 
     async function deleteSnsLink(id) {
-      const confirmed = await showConfirmModal('本当にこのSNSリンクを削除しますか？この操作は取り消せません。');
+      const confirmed = await showConfirmModal('本当にこのリンクを削除しますか？この操作は取り消せません。');
       if (!confirmed) return;
 
       const res = await memberFetch(`/api/admin/sns-links/${id}`, {
@@ -2838,7 +3222,7 @@
       if (res.ok) {
         await loadPublicData();
         renderAdminLists();
-        showToast('SNSリンクを削除しました', 'success');
+        showToast('リンクを削除しました', 'success');
       } else {
         showToast('削除に失敗しました', 'error');
       }
@@ -3012,12 +3396,12 @@
       const author = document.getElementById('work-author').value.trim();
       const attribute_id = getCustomDropdownValue('dd-admin-work-attr');
       const tags = document.getElementById('work-tags').value.trim();
-      
+
       let url = document.getElementById('work-url').value.trim();
       if (url && !/^https?:\/\//i.test(url)) {
         url = 'https://' + url;
       }
-      
+
       const description = document.getElementById('work-desc').value.trim();
 
       if (!title || !author || !url) {
