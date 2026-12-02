@@ -46,7 +46,12 @@ function parseCSVLine(line) {
 // 必要なテーブル・カラムを自動補完
 async function ensureSchema(db) {
   await db.prepare(
-    'CREATE TABLE IF NOT EXISTS trusted_ips (ip TEXT PRIMARY KEY, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)'
+    `CREATE TABLE IF NOT EXISTS page_views (
+      view_date TEXT NOT NULL,
+      hour INTEGER NOT NULL,
+      count INTEGER DEFAULT 0,
+      PRIMARY KEY (view_date, hour)
+    )`
   ).run();
 
   await db.prepare(
@@ -119,10 +124,7 @@ export async function onRequest(context) {
     const memberPass = getMemberPass();
     if (memberPass !== '' && memberToken === memberPass) return true;
 
-    if (clientIp !== 'unknown') {
-      const row = await env.DB.prepare('SELECT ip FROM trusted_ips WHERE ip = ?').bind(clientIp).first();
-      if (row) return true;
-    }
+
     return false;
   };
 
@@ -147,9 +149,7 @@ export async function onRequest(context) {
       const adminPass = getAdminPass();
 
       if ((memberPass && inputPass === memberPass) || (adminPass && inputPass === adminPass)) {
-        if (rememberMode === 'ip' && clientIp !== 'unknown') {
-          await env.DB.prepare('INSERT OR REPLACE INTO trusted_ips (ip) VALUES (?)').bind(clientIp).run();
-        }
+
         return json({
           success: true,
           token: memberPass,
@@ -176,8 +176,17 @@ export async function onRequest(context) {
       return json({ error: 'Site Locked' }, 401);
     }
 
-    // 2. 公開データ一括取得
+    // 2. 公開データ一括取得（本日の時間帯別閲覧数をカウント）
     if (path === '/public-data' && method === 'GET') {
+      const nowJst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+      const todayStr = nowJst.toISOString().slice(0, 10);
+      const currentHour = nowJst.getUTCHours();
+      await env.DB.prepare(
+        `INSERT INTO page_views (view_date, hour, count) VALUES (?, ?, 1)
+         ON CONFLICT(view_date, hour) DO UPDATE SET count = count + 1`
+      )
+        .bind(todayStr, currentHour)
+        .run();
       const settingsRes = await env.DB.prepare('SELECT key, value FROM settings').all();
       const settings = {};
       settingsRes.results.forEach((row) => (settings[row.key] = row.value));
@@ -257,6 +266,22 @@ export async function onRequest(context) {
         .map((k) => k.trim())
         .filter(Boolean);
 
+      const nowJst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+      const todayStart = new Date(Date.UTC(nowJst.getUTCFullYear(), nowJst.getUTCMonth(), nowJst.getUTCDate()));
+
+      const parseScheduleDate = (str) => {
+        const m = str.match(/(?:(\d{4})[\/\-年])?\s*(\d{1,2})[\/\-月](\d{1,2})/);
+        if (!m) return null;
+        const y = m[1] ? parseInt(m[1], 10) : nowJst.getUTCFullYear();
+        const mo = parseInt(m[2], 10) - 1;
+        const d = parseInt(m[3], 10);
+        let dt = new Date(Date.UTC(y, mo, d));
+        if (!m[1] && dt.getTime() < todayStart.getTime() - 60 * 24 * 60 * 60 * 1000) {
+          dt = new Date(Date.UTC(y + 1, mo, d));
+        }
+        return dt;
+      };
+
       const schedules = [];
       const count = dateRange.endRow - dateRange.startRow + 1;
 
@@ -272,6 +297,11 @@ export async function onRequest(context) {
             : '';
 
         if (!dateVal) continue;
+
+        const parsedDate = parseScheduleDate(dateVal);
+        if (parsedDate && parsedDate.getTime() < todayStart.getTime()) {
+          continue;
+        }
 
         if (keywords.length > 0) {
           const combined = `${dateVal} ${timeVal}`;
@@ -511,20 +541,23 @@ export async function onRequest(context) {
       return json({ success: true });
     }
 
-    // 10. 記憶済みIP一覧の取得・個別削除・一括リセット
-    if (path === '/admin/trusted-ips' && method === 'GET') {
-      const res = await env.DB.prepare('SELECT ip, created_at FROM trusted_ips ORDER BY created_at DESC').all();
-      return json({ ips: res.results, currentIp: clientIp });
-    }
-    if (path === '/admin/trusted-ips/delete' && method === 'POST') {
-      const { ip } = await request.json();
-      if (!ip) return json({ success: false, message: 'IPが指定されていません' }, 400);
-      await env.DB.prepare('DELETE FROM trusted_ips WHERE ip = ?').bind(ip).run();
-      return json({ success: true });
-    }
-    if (path === '/admin/trusted-ips' && method === 'DELETE') {
-      await env.DB.prepare('DELETE FROM trusted_ips').run();
-      return json({ success: true });
+    // 10. 本日の閲覧数（時間帯ごと・JST）取得
+    if (path === '/admin/hourly-views' && method === 'GET') {
+      const nowJst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+      const todayStr = nowJst.toISOString().slice(0, 10);
+      const res = await env.DB.prepare(
+        'SELECT hour, count FROM page_views WHERE view_date = ? ORDER BY hour ASC'
+      )
+        .bind(todayStr)
+        .all();
+
+      const hourly = Array.from({ length: 24 }, (_, h) => {
+        const found = (res.results || []).find((r) => r.hour === h);
+        return { hour: h, count: found ? found.count : 0 };
+      });
+      const total = hourly.reduce((sum, item) => sum + item.count, 0);
+
+      return json({ date: todayStr, total, hourly });
     }
 
     // 11. Cloudflare Pages デプロイバージョン情報
