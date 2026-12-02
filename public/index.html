@@ -863,10 +863,17 @@
             </div>
           </div>
 
-          <div class="mt-5"></div>
+          <hr />
 
           <!-- 登録済み SNS・外部サイトリンク一覧（管理画面から追加・編集・削除） -->
-          <div id="sns-links-section"></div>
+          <div id="sns-links-wrapper" class="mb-4">
+            <h2 class="title is-3 mb-2">
+              <span class="icon has-text-info mr-2"><i class="fa-solid fa-link"></i></span>
+              外部リンク・SNS一覧
+            </h2>
+            <p class="subtitle is-6 has-text-grey mb-4">公式SNS・関連サイトへのリンク集です</p>
+            <div id="sns-links-section"></div>
+          </div>
         </div>
       </section>
     </div>
@@ -1000,7 +1007,7 @@
               <a><span class="icon"><i class="fa-solid fa-palette"></i></span><span>URL・日程・デザイン</span></a>
             </li>
             <li data-tab="tab-security" onclick="switchAdminTab('tab-security')">
-              <a><span class="icon"><i class="fa-solid fa-shield-halved"></i></span><span>認証・IP・システム情報</span></a>
+              <a><span class="icon"><i class="fa-solid fa-chart-line"></i></span><span>デプロイ情報・閲覧数</span></a>
             </li>
           </ul>
         </div>
@@ -1457,64 +1464,29 @@
           </div>
         </div>
 
-        <!-- タブ5: 認証・IP管理・Cloudflare Pagesデプロイ情報 -->
+        <!-- タブ5: Cloudflare Pagesデプロイ情報・本日の閲覧数（時間帯ごと） -->
         <div id="tab-security" class="admin-tab-pane hidden">
           <div class="box mb-5">
             <div class="level mb-3">
               <div class="level-left">
                 <div>
                   <h3 class="title is-4 mb-1">
-                    <span class="icon has-text-info mr-2"><i class="fa-solid fa-network-wired"></i></span>
-                    記憶済みIPアドレス一覧（自動ログイン許可リスト）
+                    <span class="icon has-text-info mr-2"><i class="fa-solid fa-chart-column"></i></span>
+                    本日の閲覧数（時間帯ごと / JST）
                   </h3>
-                  <p class="is-size-7 has-text-grey">
-                    部員が「このIPアドレスを記憶する」でログインしたIP一覧です。個別に消去するとそのIPからの次回アクセス時にパスワード再入力が必要になります。
-                  </p>
+                  <p class="is-size-7 has-text-grey" id="hourly-views-summary">読み込み中...</p>
                 </div>
               </div>
               <div class="level-right">
-                <button type="button" class="button is-small is-danger is-outlined" onclick="resetTrustedIps()">
-                  <span class="icon"><i class="fa-solid fa-trash-can"></i></span>
-                  <span>すべて一括消去</span>
+                <button class="button is-small is-light" onclick="loadHourlyViews()">
+                  <span class="icon"><i class="fa-solid fa-rotate"></i></span>
+                  <span>再読み込み</span>
                 </button>
               </div>
             </div>
-
-            <div class="table-container">
-              <table class="table is-fullwidth is-striped is-hoverable">
-                <thead>
-                  <tr>
-                    <th>IPアドレス</th>
-                    <th>登録日時 (UTC)</th>
-                    <th>状態</th>
-                    <th class="has-text-right">操作</th>
-                  </tr>
-                </thead>
-                <tbody id="trusted-ips-tbody">
-                  <tr>
-                    <td colspan="4" class="has-text-grey">読み込み中...</td>
-                  </tr>
-                </tbody>
-              </table>
+            <div id="hourly-views-container">
+              <p class="has-text-grey">閲覧データを読み込み中...</p>
             </div>
-          </div>
-
-          <div class="box mb-5">
-            <h3 class="title is-4 mb-3">
-              <span class="icon has-text-info mr-2"><i class="fa-brands fa-google"></i></span>
-              Google アカウント認証連携設定
-            </h3>
-            <div class="field">
-              <label class="label">Google クライアントID（Drive申請のGmail自動取得用・任意）</label>
-              <div class="control">
-                <input id="set-google-client-id" class="input" type="text" placeholder="例：1234567890-xxxx.apps.googleusercontent.com" />
-              </div>
-              <p class="help">設定するとDrive権限申請モーダルに「Googleアカウントで自動入力」ボタンが表示されます。</p>
-            </div>
-            <button class="button is-info" onclick="saveSecuritySettings()">
-              <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
-              <span>認証設定を保存する</span>
-            </button>
           </div>
 
           <div class="box">
@@ -2542,13 +2514,16 @@
     // ホーム画面の登録済み外部リンク・SNS描画（スマホ・長文対応）
     function renderSnsLinks() {
       const container = document.getElementById('sns-links-section');
+      const wrapper = document.getElementById('sns-links-wrapper');
       if (!container) return;
 
       const links = appData.snsLinks || [];
       if (links.length === 0) {
         container.innerHTML = '';
+        if (wrapper) wrapper.classList.add('hidden');
         return;
       }
+      if (wrapper) wrapper.classList.remove('hidden');
 
       container.innerHTML = links
         .map((item) => {
@@ -2965,7 +2940,7 @@
       renderAdminLists();
       loadWorkRequests();
       loadDriveRequests();
-      loadTrustedIpsList();
+      loadHourlyViews();
       loadSystemInfo();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -2980,7 +2955,7 @@
       if (tabId === 'tab-work-requests') {
         loadWorkRequests();
       } else if (tabId === 'tab-security') {
-        loadTrustedIpsList();
+        loadHourlyViews();
         loadSystemInfo();
       }
     }
@@ -3132,7 +3107,6 @@
       updateHeroDesignInputs();
 
       // 認証設定フォーム
-      document.getElementById('set-google-client-id').value = s.google_client_id || '';
     }
 
     // ================= 外部リンク・SNSリンクの追加・編集・削除 =================
@@ -3700,96 +3674,45 @@
       }
     }
 
-    // タブ5（認証設定）の保存
-    async function saveSecuritySettings() {
-      const payload = {
-        google_client_id: document.getElementById('set-google-client-id').value.trim(),
-      };
-      const res = await memberFetch('/api/admin/settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
-        await loadPublicData();
-        showToast('認証設定を保存しました', 'success');
-      } else {
-        showToast('認証設定の保存に失敗しました', 'error');
-      }
-    }
+    // 本日の閲覧数（時間帯ごと）の取得と描画
+    async function loadHourlyViews() {
+      const container = document.getElementById('hourly-views-container');
+      const summary = document.getElementById('hourly-views-summary');
+      if (!container) return;
+      try {
+        const res = await memberFetch('/api/admin/hourly-views');
+        if (!res.ok) return;
+        const data = await res.json();
+        const hourly = data.hourly || [];
+        const maxCount = Math.max(...hourly.map((h) => h.count), 1);
 
-    // 記憶済みIPアドレス一覧の読み込み＆個別削除
-    async function loadTrustedIpsList() {
-      const res = await memberFetch('/api/admin/trusted-ips');
-      if (!res.ok) return;
-      const data = await res.json();
-      const tbody = document.getElementById('trusted-ips-tbody');
-      const ips = data.ips || [];
+        if (summary) {
+          summary.textContent = `対象日: ${data.date} ／ 本日の合計閲覧数: ${data.total} 回`;
+        }
 
-      if (ips.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" class="has-text-grey">現在記憶されているIPアドレスはありません。</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = ips
-        .map(
-          (row) => `
-        <tr>
-          <td><code>${escapeHtml(row.ip)}</code></td>
-          <td>${escapeHtml(row.created_at || '-')}</td>
-          <td>
-            ${
-              row.ip === data.currentIp
-                ? '<span class="tag is-info">現在のあなたのIP</span>'
-                : '<span class="tag is-dark">登録済み端末</span>'
-            }
-          </td>
-          <td class="has-text-right">
-            <button class="button is-small is-danger" onclick="deleteSingleIp('${escapeHtml(row.ip)}')">
-              <span class="icon is-small"><i class="fa-solid fa-xmark"></i></span>
-              <span>消去</span>
-            </button>
-          </td>
-        </tr>`
-        )
-        .join('');
-    }
-
-    async function deleteSingleIp(ip) {
-      const confirmed = await showConfirmModal(
-        `IPアドレス「${ip}」の自動ログイン記憶を消去しますか？次回アクセス時にパスワード再入力が必要になります。`,
-        'IP記憶の消去',
-        '消去する'
-      );
-      if (!confirmed) return;
-
-      const res = await memberFetch('/api/admin/trusted-ips/delete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ip }),
-      });
-      if (res.ok) {
-        await loadTrustedIpsList();
-        showToast(`IP「${ip}」の記憶を消去しました`, 'success');
-      } else {
-        showToast('IPの消去に失敗しました', 'error');
-      }
-    }
-
-    async function resetTrustedIps() {
-      const confirmed = await showConfirmModal(
-        '記憶済みのIPアドレスをすべて消去しますか？次回アクセス時に全員パスワード再入力が必要になります。',
-        '全IPの一括消去',
-        'すべて消去'
-      );
-      if (!confirmed) return;
-
-      const res = await memberFetch('/api/admin/trusted-ips', { method: 'DELETE' });
-      if (res.ok) {
-        await loadTrustedIpsList();
-        showToast('記憶済みIPアドレスをすべて消去しました', 'success');
-      } else {
-        showToast('一括消去に失敗しました', 'error');
+        container.innerHTML = `
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0.5rem;">
+            ${hourly
+              .map((h) => {
+                const pct = Math.round((h.count / maxCount) * 100);
+                const label = `${String(h.hour).padStart(2, '0')}:00`;
+                return `
+                  <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.45rem 0.6rem; background: #f8fafc;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 4px;">
+                      <span class="has-text-grey-dark">${label}</span>
+                      <strong>${h.count}</strong>
+                    </div>
+                    <div style="background: #e2e8f0; height: 6px; border-radius: 999px; overflow: hidden;">
+                      <div style="background: #0ea5e9; width: ${pct}%; height: 100%;"></div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+      } catch (e) {
+        container.innerHTML = '<p class="has-text-danger">閲覧数の取得に失敗しました。</p>';
       }
     }
 
