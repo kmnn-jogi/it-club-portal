@@ -464,6 +464,8 @@ function startEditSnsLink(id) {
   document.getElementById('sns-edit-id').value = target.id;
   document.getElementById('sns-name').value = target.name || '';
   document.getElementById('sns-url').value = target.url || '';
+  const showIndexCb = document.getElementById('sns-show-on-index');
+  if (showIndexCb) showIndexCb.checked = Number(target.show_on_index ?? 1) === 1;
   updateSnsIconPreview();
 
   document.getElementById('sns-form-heading').textContent = 'リンクを編集中';
@@ -478,6 +480,8 @@ function cancelEditSnsLink() {
   document.getElementById('sns-edit-id').value = '';
   document.getElementById('sns-name').value = '';
   document.getElementById('sns-url').value = '';
+  const showIndexCb = document.getElementById('sns-show-on-index');
+  if (showIndexCb) showIndexCb.checked = true;
   updateSnsIconPreview();
 
   document.getElementById('sns-form-heading').textContent = '新規外部リンク・SNSの追加';
@@ -489,6 +493,7 @@ async function saveSnsLink() {
   const editId = document.getElementById('sns-edit-id').value.trim();
   const name = document.getElementById('sns-name').value.trim();
   let url = document.getElementById('sns-url').value.trim();
+  const show_on_index = document.getElementById('sns-show-on-index')?.checked ? 1 : 0;
 
   if (!name || !url) {
     showToast('サイト名とURLを入力してください', 'error');
@@ -505,7 +510,7 @@ async function saveSnsLink() {
   const res = await memberFetch(endpoint, {
     method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, url }),
+    body: JSON.stringify({ name, url, show_on_index }),
   });
 
   if (res.ok) {
