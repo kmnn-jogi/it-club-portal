@@ -721,14 +721,15 @@ export async function onRequest(context) {
 
     // 9-2. 外部リンク・SNSリンクの追加・並び替え・編集・削除
     if (path === '/admin/sns-links' && method === 'POST') {
-      const { name, url: snsUrl } = await request.json();
+      const { name, url: snsUrl, show_on_index } = await request.json();
       if (!name || !name.trim() || !snsUrl || !snsUrl.trim()) {
         return json({ success: false, message: 'サイト名とURLは必須です' }, 400);
       }
       const maxRow = await env.DB.prepare('SELECT COALESCE(MAX(sort_order), 0) AS max_order FROM sns_links').first();
       const nextOrder = (maxRow?.max_order || 0) + 1;
-      await env.DB.prepare('INSERT INTO sns_links (name, url, sort_order) VALUES (?, ?, ?)')
-        .bind(name.trim(), snsUrl.trim(), nextOrder)
+      const showIndexVal = Number(show_on_index) === 0 ? 0 : 1;
+      await env.DB.prepare('INSERT INTO sns_links (name, url, sort_order, show_on_index) VALUES (?, ?, ?, ?)')
+        .bind(name.trim(), snsUrl.trim(), nextOrder, showIndexVal)
         .run();
       return json({ success: true });
     }
@@ -746,12 +747,13 @@ export async function onRequest(context) {
     }
     if (path.startsWith('/admin/sns-links/') && method === 'PUT') {
       const id = path.split('/').pop();
-      const { name, url: snsUrl } = await request.json();
+      const { name, url: snsUrl, show_on_index } = await request.json();
       if (!name || !name.trim() || !snsUrl || !snsUrl.trim()) {
         return json({ success: false, message: 'サイト名とURLは必須です' }, 400);
       }
-      await env.DB.prepare('UPDATE sns_links SET name = ?, url = ? WHERE id = ?')
-        .bind(name.trim(), snsUrl.trim(), id)
+      const showIndexVal = Number(show_on_index) === 0 ? 0 : 1;
+      await env.DB.prepare('UPDATE sns_links SET name = ?, url = ?, show_on_index = ? WHERE id = ?')
+        .bind(name.trim(), snsUrl.trim(), showIndexVal, id)
         .run();
       return json({ success: true });
     }
