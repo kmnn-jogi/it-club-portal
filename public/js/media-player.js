@@ -166,8 +166,6 @@ document.addEventListener('keydown', (e) => {
   const modal = document.getElementById('media-player-modal');
   if (!modal || !modal.classList.contains('is-active')) return;
   if (e.key === 'Escape') closeMediaPlayer();
-  if (e.key === 'ArrowLeft') navigateMediaPlayer(-1);
-  if (e.key === 'ArrowRight') navigateMediaPlayer(1);
 });
 
 // =============================================================
