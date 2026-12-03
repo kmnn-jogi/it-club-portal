@@ -815,7 +815,39 @@
         padding: 1.25rem 1rem 2.5rem;
       }
     }
+
+    /* ================= 外部リンク・SNS 並び替えUI ================= */
+    .sns-admin-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      border: 1px solid transparent;
+    }
+    .sns-admin-card.is-dragging {
+      opacity: 0.45;
+      border: 1px dashed #0ea5e9;
+    }
+    .sns-admin-card.is-drag-over {
+      border-top: 3px solid #0ea5e9;
+      background-color: rgba(14, 165, 233, 0.04);
+    }
+    .sns-drag-handle {
+      cursor: grab;
+      color: #94a3b8;
+      padding: 0.35rem 0.45rem;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    .sns-drag-handle:hover {
+      background-color: rgba(148, 163, 184, 0.16);
+      color: #475569;
+    }
+    .sns-drag-handle:active {
+      cursor: grabbing;
+    }
   </style>
+
 
 </head>
 <body>
@@ -1322,7 +1354,14 @@
             </button>
           </div>
 
-          <h3 class="title is-4">登録済みの外部リンク・SNS一覧</h3>
+          <div class="level mb-3">
+            <div class="level-left">
+              <div>
+                <h3 class="title is-4 mb-1">登録済みの外部リンク・SNS一覧</h3>
+                <p class="is-size-7 has-text-grey">「↑」「↓」ボタンまたはドラッグ＆ドロップで表示順を変更できます（即座に公開ページへ反映されます）</p>
+              </div>
+            </div>
+          </div>
           <div id="admin-sns-list"></div>
         </div>
 
@@ -2333,18 +2372,33 @@
         )
         .join('');
 
-      // 外部リンク・SNSリンク一覧
+      // 外部リンク・SNSリンク一覧（並び替え対応）
       const snsList = appData.snsLinks || [];
       document.getElementById('admin-sns-list').innerHTML =
         snsList.length === 0
           ? '<p class="has-text-grey">登録済みの外部リンク・SNSはまだありません。</p>'
           : snsList
-              .map((sns) => {
+              .map((sns, idx) => {
                 const meta = detectSnsIcon(sns.name, sns.url);
+                const isFirst = idx === 0;
+                const isLast = idx === snsList.length - 1;
                 return `
-              <div class="box level">
+              <div
+                class="box level sns-admin-card"
+                draggable="true"
+                data-sns-id="${sns.id}"
+                ondragstart="handleSnsDragStart(event, ${idx})"
+                ondragover="handleSnsDragOver(event)"
+                ondragleave="handleSnsDragLeave(event)"
+                ondrop="handleSnsDrop(event, ${idx})"
+                ondragend="handleSnsDragEnd(event)"
+              >
                 <div class="level-left">
-                  <div style="display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0;">
+                  <div style="display: flex; align-items: center; gap: 0.65rem; min-width: 0;">
+                    <span class="sns-drag-handle" title="ドラッグして並び替え">
+                      <i class="fa-solid fa-grip-vertical"></i>
+                    </span>
+                    <span class="tag is-light is-rounded has-text-weight-semibold" style="flex-shrink: 0;">${idx + 1}</span>
                     <span class="site-icon-wrapper ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
                       ${renderSiteIconHtml(meta, 'fa-lg', false)}
                     </span>
@@ -2358,11 +2412,29 @@
                 </div>
                 <div class="level-right">
                   <div class="buttons">
-                    <button class="button is-small is-info is-light" onclick="startEditSnsLink(${sns.id})">
+                    <button
+                      type="button"
+                      class="button is-small is-light"
+                      title="上へ移動"
+                      ${isFirst ? 'disabled' : ''}
+                      onclick="moveSnsLink(${idx}, -1)"
+                    >
+                      <span class="icon"><i class="fa-solid fa-arrow-up"></i></span>
+                    </button>
+                    <button
+                      type="button"
+                      class="button is-small is-light"
+                      title="下へ移動"
+                      ${isLast ? 'disabled' : ''}
+                      onclick="moveSnsLink(${idx}, 1)"
+                    >
+                      <span class="icon"><i class="fa-solid fa-arrow-down"></i></span>
+                    </button>
+                    <button type="button" class="button is-small is-info is-light" onclick="startEditSnsLink(${sns.id})">
                       <span class="icon"><i class="fa-solid fa-pen"></i></span>
                       <span>編集</span>
                     </button>
-                    <button class="button is-small is-danger" onclick="deleteSnsLink(${sns.id})">削除</button>
+                    <button type="button" class="button is-small is-danger" onclick="deleteSnsLink(${sns.id})">削除</button>
                   </div>
                 </div>
               </div>`;
@@ -2479,6 +2551,71 @@
         showToast('リンクを削除しました', 'success');
       } else {
         showToast('削除に失敗しました', 'error');
+      }
+    }
+
+    let draggedSnsIndex = null;
+
+    function handleSnsDragStart(event, index) {
+      draggedSnsIndex = index;
+      event.dataTransfer.effectAllowed = 'move';
+      event.currentTarget.classList.add('is-dragging');
+    }
+
+    function handleSnsDragOver(event) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      event.currentTarget.classList.add('is-drag-over');
+    }
+
+    function handleSnsDragLeave(event) {
+      event.currentTarget.classList.remove('is-drag-over');
+    }
+
+    function handleSnsDragEnd(event) {
+      event.currentTarget.classList.remove('is-dragging');
+      document.querySelectorAll('.sns-admin-card').forEach((el) => el.classList.remove('is-drag-over', 'is-dragging'));
+      draggedSnsIndex = null;
+    }
+
+    async function handleSnsDrop(event, targetIndex) {
+      event.preventDefault();
+      event.currentTarget.classList.remove('is-drag-over');
+      if (draggedSnsIndex === null || draggedSnsIndex === targetIndex) return;
+
+      const list = [...(appData.snsLinks || [])];
+      const [moved] = list.splice(draggedSnsIndex, 1);
+      list.splice(targetIndex, 0, moved);
+      appData.snsLinks = list;
+      renderAdminLists();
+      await persistSnsOrder();
+    }
+
+    async function moveSnsLink(index, direction) {
+      const list = [...(appData.snsLinks || [])];
+      const newIndex = index + direction;
+      if (newIndex < 0 || newIndex >= list.length) return;
+      const temp = list[index];
+      list[index] = list[newIndex];
+      list[newIndex] = temp;
+      appData.snsLinks = list;
+      renderAdminLists();
+      await persistSnsOrder();
+    }
+
+    async function persistSnsOrder() {
+      const ids = (appData.snsLinks || []).map((item) => item.id);
+      const res = await memberFetch('/api/admin/sns-links/reorder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids }),
+      });
+      if (res.ok) {
+        showToast('リンクの表示順を保存しました', 'success', 2000);
+      } else {
+        showToast('並び順の保存に失敗しました', 'error');
+        await loadPublicData();
+        renderAdminLists();
       }
     }
 

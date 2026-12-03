@@ -77,6 +77,7 @@ async function ensureSchema(db) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       url TEXT NOT NULL,
+      sort_order INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`
   ).run();
@@ -86,6 +87,7 @@ async function ensureSchema(db) {
     'ALTER TABLE announcements ADD COLUMN updated_at TEXT',
     'ALTER TABLE works ADD COLUMN attribute_id INTEGER',
     "ALTER TABLE works ADD COLUMN tags TEXT DEFAULT ''",
+    'ALTER TABLE sns_links ADD COLUMN sort_order INTEGER DEFAULT 0',
   ];
   for (const q of alterQueries) {
     try {
@@ -208,7 +210,7 @@ export async function onRequest(context) {
       ).all();
 
       const snsRes = await env.DB.prepare(
-        'SELECT id, name, url, created_at FROM sns_links ORDER BY id ASC'
+        'SELECT id, name, url, sort_order, created_at FROM sns_links ORDER BY sort_order ASC, id ASC'
       ).all();
 
       return json({
@@ -513,15 +515,29 @@ export async function onRequest(context) {
       return json({ success: true });
     }
 
-    // 9-2. 外部リンク・SNSリンクの追加・編集・削除
+    // 9-2. 外部リンク・SNSリンクの追加・並び替え・編集・削除
     if (path === '/admin/sns-links' && method === 'POST') {
       const { name, url: snsUrl } = await request.json();
       if (!name || !name.trim() || !snsUrl || !snsUrl.trim()) {
         return json({ success: false, message: 'サイト名とURLは必須です' }, 400);
       }
-      await env.DB.prepare('INSERT INTO sns_links (name, url) VALUES (?, ?)')
-        .bind(name.trim(), snsUrl.trim())
+      const maxRow = await env.DB.prepare('SELECT COALESCE(MAX(sort_order), 0) AS max_order FROM sns_links').first();
+      const nextOrder = (maxRow?.max_order || 0) + 1;
+      await env.DB.prepare('INSERT INTO sns_links (name, url, sort_order) VALUES (?, ?, ?)')
+        .bind(name.trim(), snsUrl.trim(), nextOrder)
         .run();
+      return json({ success: true });
+    }
+    if (path === '/admin/sns-links/reorder' && method === 'POST') {
+      const { ids } = await request.json();
+      if (!Array.isArray(ids)) {
+        return json({ success: false, message: '並び順データが不正です' }, 400);
+      }
+      for (let i = 0; i < ids.length; i++) {
+        await env.DB.prepare('UPDATE sns_links SET sort_order = ? WHERE id = ?')
+          .bind(i + 1, ids[i])
+          .run();
+      }
       return json({ success: true });
     }
     if (path.startsWith('/admin/sns-links/') && method === 'PUT') {
