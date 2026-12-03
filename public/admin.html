@@ -687,7 +687,136 @@
     .hidden {
       display: none !important;
     }
+
+    /* ================= 管理画面 左側サイドバー＆ハンバーガーメニュー ================= */
+    .admin-shell {
+      display: flex;
+      min-height: calc(100vh - 68px);
+      position: relative;
+    }
+    .admin-sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      background-color: var(--bulma-scheme-main, #ffffff);
+      border-right: 1px solid rgba(148, 163, 184, 0.28);
+      padding: 1.25rem 0.85rem;
+      transition: transform 0.25s ease, margin-left 0.25s ease;
+      z-index: 35;
+    }
+    .admin-sidebar.is-collapsed-desktop {
+      margin-left: -260px;
+    }
+    .admin-sidebar-group {
+      margin-bottom: 1.25rem;
+    }
+    .admin-sidebar-group-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #64748b;
+      padding: 0 0.75rem;
+      margin-bottom: 0.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .admin-sidebar-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+    .admin-sidebar-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 0.6rem 0.85rem;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: inherit;
+      font-size: 0.92rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .admin-sidebar-item:hover {
+      background-color: rgba(14, 165, 233, 0.1);
+      color: #0284c7;
+    }
+    .admin-sidebar-item.is-active {
+      background-color: #0ea5e9;
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
+    }
+    .admin-sidebar-item.is-active .icon {
+      color: #ffffff !important;
+    }
+    .admin-sidebar-item-left {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+    }
+    .admin-main-content {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 1.75rem 1.5rem 3rem;
+    }
+    .admin-sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 30;
+    }
+    .admin-sidebar-backdrop.is-active {
+      display: block;
+    }
+    .hamburger-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      margin-right: 0.65rem;
+      transition: background-color 0.15s ease;
+    }
+    .hamburger-toggle-btn:hover {
+      background-color: rgba(14, 165, 233, 0.12);
+    }
+    @media screen and (max-width: 1023px) {
+      .admin-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        height: 100vh;
+        overflow-y: auto;
+        transform: translateX(-100%);
+        margin-left: 0 !important;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
+      }
+      .admin-sidebar.is-open-mobile {
+        transform: translateX(0);
+      }
+      .admin-main-content {
+        padding: 1.25rem 1rem 2.5rem;
+      }
+    }
   </style>
+
 </head>
 <body>
   <!-- 左下トースト通知コンテナ -->
@@ -735,75 +864,150 @@
   </div>
   <!-- ================= 管理画面本体（認証後に表示） ================= -->
   <div id="main-app-container" class="hidden">
-    <!-- ナビゲーションバー -->
-    <nav class="navbar is-spaced has-shadow" role="navigation" aria-label="main navigation">
-      <div class="container">
-        <div class="navbar-brand">
-          <a class="navbar-item has-text-weight-bold is-size-4" href="/index.html">
+    <!-- ナビゲーションバー（左上ハンバーガーメニュー付き） -->
+    <nav class="navbar has-shadow" role="navigation" aria-label="main navigation" style="padding: 0.45rem 1rem;">
+      <div class="is-flex is-align-items-center is-justify-content-space-between" style="width: 100%;">
+        <div class="is-flex is-align-items-center">
+          <button type="button" class="hamburger-toggle-btn" onclick="toggleAdminSidebar()" aria-label="メニュー開閉" title="メニューを開く/閉じる">
+            <i class="fa-solid fa-bars fa-lg"></i>
+          </button>
+          <a class="is-flex is-align-items-center has-text-weight-bold is-size-4" href="/index.html" style="color: inherit;">
             <span class="icon is-medium has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
             <span>情報技術部</span>
           </a>
+          <span class="tag is-info is-light has-text-weight-semibold ml-3 is-hidden-mobile">幹部管理ダッシュボード</span>
+        </div>
 
-          <div class="navbar-item">
-            <span class="tag is-info is-light has-text-weight-semibold">幹部管理モード</span>
-          </div>
+        <div class="buttons mb-0">
+          <a class="button is-small is-light" href="/index.html">
+            <span class="icon"><i class="fa-solid fa-house"></i></span>
+            <span class="is-hidden-mobile">ポータルへ</span>
+          </a>
+          <button class="button is-small is-danger is-outlined" onclick="logoutAdmin()">
+            <span class="icon"><i class="fa-solid fa-right-from-bracket"></i></span>
+            <span>ログアウト</span>
+          </button>
         </div>
       </div>
     </nav>
-    <!-- ================= 3. 幹部用管理ダッシュボードビュー ================= -->
-    <div id="admin-view" class="section">
-      <div class="container">
-        <div class="level mb-5">
-          <div class="level-left">
-            <div>
-              <h1 class="title is-2">幹部管理ダッシュボード</h1>
-              <p class="subtitle is-6">お知らせ・作品・外部リンク・申請承認・デザイン・認証を一元管理します</p>
-            </div>
-          </div>
-          <div class="level-right">
-            <div class="buttons">
-              <a class="button is-light" href="/index.html">
-                <span class="icon"><i class="fa-solid fa-house"></i></span>
-                <span>ホームへ戻る</span>
-              </a>
-              <button class="button is-danger is-outlined" onclick="logoutAdmin()">
-                <span class="icon"><i class="fa-solid fa-right-from-bracket"></i></span>
-                <span>ログアウト</span>
-              </button>
-            </div>
-          </div>
+
+    <!-- スマホ用サイドバー背景オーバーレイ -->
+    <div id="admin-sidebar-backdrop" class="admin-sidebar-backdrop" onclick="closeAdminSidebarMobile()"></div>
+
+    <!-- ================= 3. 幹部用管理ダッシュボードビュー（左側階層ツールバー） ================= -->
+    <div id="admin-view" class="admin-shell">
+      <!-- 左側階層ツールバー -->
+      <aside id="admin-sidebar" class="admin-sidebar" aria-label="管理メニュー">
+        <div class="is-flex is-align-items-center is-justify-content-space-between mb-4 is-hidden-desktop">
+          <span class="has-text-weight-bold is-size-6">
+            <span class="icon has-text-info mr-1"><i class="fa-solid fa-sliders"></i></span>
+            管理メニュー
+          </span>
+          <button type="button" class="delete" aria-label="閉じる" onclick="closeAdminSidebarMobile()"></button>
         </div>
 
-        <!-- 管理タブ切り替え -->
-        <div class="tabs is-boxed is-medium">
-          <ul>
-            <li class="is-active" data-tab="tab-news" onclick="switchAdminTab('tab-news')">
-              <a><span class="icon"><i class="fa-solid fa-bullhorn"></i></span><span>お知らせ管理</span></a>
+        <!-- カテゴリ1: コンテンツ管理 -->
+        <div class="admin-sidebar-group">
+          <div class="admin-sidebar-group-title">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>コンテンツ管理</span>
+          </div>
+          <ul class="admin-sidebar-list">
+            <li>
+              <button type="button" class="admin-sidebar-item is-active" data-tab="tab-news" data-group="コンテンツ管理" data-label="お知らせ管理" onclick="switchAdminTab('tab-news')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-bullhorn"></i></span>
+                  <span>お知らせ管理</span>
+                </span>
+              </button>
             </li>
-            <li data-tab="tab-works" onclick="switchAdminTab('tab-works')">
-              <a><span class="icon"><i class="fa-solid fa-laptop-code"></i></span><span>作品・属性管理</span></a>
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-works" data-group="コンテンツ管理" data-label="作品・属性管理" onclick="switchAdminTab('tab-works')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-laptop-code"></i></span>
+                  <span>作品・属性管理</span>
+                </span>
+              </button>
             </li>
-            <li data-tab="tab-work-requests" onclick="switchAdminTab('tab-work-requests')">
-              <a>
-                <span class="icon"><i class="fa-solid fa-inbox"></i></span>
-                <span>作品登録申請</span>
-                <span id="pending-work-req-badge" class="tag is-warning is-rounded ml-2 hidden">0</span>
-              </a>
-            </li>
-            <li data-tab="tab-drive" onclick="switchAdminTab('tab-drive')">
-              <a><span class="icon"><i class="fa-brands fa-google-drive"></i></span><span>Drive権限申請</span></a>
-            </li>
-            <li data-tab="tab-sns" onclick="switchAdminTab('tab-sns')">
-              <a><span class="icon"><i class="fa-solid fa-link"></i></span><span>外部リンク・SNS管理</span></a>
-            </li>
-            <li data-tab="tab-settings" onclick="switchAdminTab('tab-settings')">
-              <a><span class="icon"><i class="fa-solid fa-palette"></i></span><span>URL・日程・デザイン</span></a>
-            </li>
-            <li data-tab="tab-security" onclick="switchAdminTab('tab-security')">
-              <a><span class="icon"><i class="fa-solid fa-chart-line"></i></span><span>デプロイ情報・閲覧数</span></a>
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-sns" data-group="コンテンツ管理" data-label="外部リンク・SNS管理" onclick="switchAdminTab('tab-sns')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-link"></i></span>
+                  <span>外部リンク・SNS管理</span>
+                </span>
+              </button>
             </li>
           </ul>
         </div>
+
+        <!-- カテゴリ2: 申請・承認 -->
+        <div class="admin-sidebar-group">
+          <div class="admin-sidebar-group-title">
+            <i class="fa-solid fa-clipboard-check"></i>
+            <span>申請・承認</span>
+          </div>
+          <ul class="admin-sidebar-list">
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-work-requests" data-group="申請・承認" data-label="作品登録申請" onclick="switchAdminTab('tab-work-requests')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-inbox"></i></span>
+                  <span>作品登録申請</span>
+                </span>
+                <span id="pending-work-req-badge" class="tag is-warning is-rounded is-small hidden">0</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-drive" data-group="申請・承認" data-label="Drive権限申請" onclick="switchAdminTab('tab-drive')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-brands fa-google-drive"></i></span>
+                  <span>Drive権限申請</span>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <!-- カテゴリ3: サイト設定・分析 -->
+        <div class="admin-sidebar-group">
+          <div class="admin-sidebar-group-title">
+            <i class="fa-solid fa-gear"></i>
+            <span>サイト設定・分析</span>
+          </div>
+          <ul class="admin-sidebar-list">
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-settings" data-group="サイト設定・分析" data-label="URL・日程・デザイン" onclick="switchAdminTab('tab-settings')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-palette"></i></span>
+                  <span>URL・日程・デザイン</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-security" data-group="サイト設定・分析" data-label="デプロイ情報・閲覧数" onclick="switchAdminTab('tab-security')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-chart-line"></i></span>
+                  <span>デプロイ情報・閲覧数</span>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- 右側メイン作業エリア -->
+      <main class="admin-main-content">
+        <div class="container is-max-desktop">
+          <!-- 現在の階層パンくず＆見出し -->
+          <div class="mb-5">
+            <nav class="breadcrumb is-small mb-2" aria-label="breadcrumbs">
+              <ul>
+                <li><a href="#" onclick="switchAdminTab('tab-news'); return false;">管理ダッシュボード</a></li>
+                <li><a href="#" onclick="return false;" id="admin-breadcrumb-group">コンテンツ管理</a></li>
+                <li class="is-active"><a href="#" aria-current="page" id="admin-breadcrumb-label">お知らせ管理</a></li>
+              </ul>
+            </nav>
+            <h1 class="title is-3 mb-1" id="admin-section-heading">お知らせ管理</h1>
+          </div>
 
         <!-- タブ1: お知らせ管理 -->
         <div id="tab-news" class="admin-tab-pane">
@@ -1309,7 +1513,8 @@
             </div>
           </div>
         </div>
-      </div>
+        </div>
+      </main>
     </div>
 
     <!-- ================= フッター（Built with Gemini 表記） ================= -->
@@ -1986,13 +2191,47 @@
 
 
 
+    function toggleAdminSidebar() {
+      const sidebar = document.getElementById('admin-sidebar');
+      const backdrop = document.getElementById('admin-sidebar-backdrop');
+      if (!sidebar) return;
+      if (window.innerWidth <= 1023) {
+        const isOpen = sidebar.classList.toggle('is-open-mobile');
+        if (backdrop) backdrop.classList.toggle('is-active', isOpen);
+      } else {
+        sidebar.classList.toggle('is-collapsed-desktop');
+      }
+    }
+
+    function closeAdminSidebarMobile() {
+      const sidebar = document.getElementById('admin-sidebar');
+      const backdrop = document.getElementById('admin-sidebar-backdrop');
+      if (sidebar) sidebar.classList.remove('is-open-mobile');
+      if (backdrop) backdrop.classList.remove('is-active');
+    }
+
     function switchAdminTab(tabId) {
-      document.querySelectorAll('.tabs li').forEach((li) => {
-        li.classList.toggle('is-active', li.dataset.tab === tabId);
+      let activeItem = null;
+      document.querySelectorAll('.admin-sidebar-item').forEach((btn) => {
+        const match = btn.dataset.tab === tabId;
+        btn.classList.toggle('is-active', match);
+        if (match) activeItem = btn;
       });
       document.querySelectorAll('.admin-tab-pane').forEach((pane) => {
         pane.classList.toggle('hidden', pane.id !== tabId);
       });
+
+      if (activeItem) {
+        const groupEl = document.getElementById('admin-breadcrumb-group');
+        const labelEl = document.getElementById('admin-breadcrumb-label');
+        const headingEl = document.getElementById('admin-section-heading');
+        if (groupEl) groupEl.textContent = activeItem.dataset.group || '';
+        if (labelEl) labelEl.textContent = activeItem.dataset.label || '';
+        if (headingEl) headingEl.textContent = activeItem.dataset.label || '';
+      }
+
+      closeAdminSidebarMobile();
+
       if (tabId === 'tab-work-requests') {
         loadWorkRequests();
       } else if (tabId === 'tab-security') {
