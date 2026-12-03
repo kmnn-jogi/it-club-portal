@@ -302,7 +302,7 @@ function renderAdminLists() {
   );
   renderCustomDropdown('dd-admin-work-attr', adminAttrOptions, prevAdminAttr, null);
 
-  // 作品一覧（renderAdminLists 内）
+  // 作品一覧
   document.getElementById('admin-works-list').innerHTML = appData.works
     .map((w) => {
       const isPublic = Number(w.is_public) === 1;
@@ -835,31 +835,6 @@ async function toggleWorkPublic(id, nextState) {
     showToast(nextState ? '作品を一般公開に設定しました' : '作品を部内限定に変更しました', 'success');
   } else {
     showToast('公開状態の切り替えに失敗しました', 'error');
-  }
-}
-
-  const description = document.getElementById('work-desc').value.trim();
-
-  if (!title || !author || !url) {
-    showToast('タイトル・制作者・URLは必須です', 'error');
-    return;
-  }
-
-  const endpoint = editId ? `/api/admin/works/${editId}` : '/api/admin/works';
-  const method = editId ? 'PUT' : 'POST';
-
-  const res = await memberFetch(endpoint, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, author, attribute_id, tags, url, description }),
-  });
-  if (res.ok) {
-    cancelEditWork();
-    await loadPublicData();
-    renderAdminLists();
-    showToast(editId ? '作品を更新しました' : '作品を追加しました', 'success');
-  } else {
-    showToast('作品の保存に失敗しました', 'error');
   }
 }
 
