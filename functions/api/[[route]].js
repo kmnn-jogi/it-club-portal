@@ -125,7 +125,11 @@ export async function onRequest(context) {
     if (isAdminAuthorized()) return true;
     const memberToken = (request.headers.get('X-Site-Token') || '').trim();
     const memberPass = getMemberPass();
-    if (memberPass !== '' && memberToken === memberPass) return true;
+    const adminPass = getAdminPass();
+    if (memberToken !== '') {
+      if (memberPass !== '' && memberToken === memberPass) return true;
+      if (adminPass !== '' && memberToken === adminPass) return true;
+    }
 
     return false;
   };
@@ -350,10 +354,10 @@ export async function onRequest(context) {
       const memberPass = getMemberPass();
       const adminPass = getAdminPass();
 
-      if ((memberPass && inputPass === memberPass) || (adminPass && inputPass === adminPass)) {
+      if ((memberPass !== '' && inputPass === memberPass) || (adminPass !== '' && inputPass === adminPass)) {
         return json({
           success: true,
-          token: memberPass,
+          token: inputPass,
           ipSaved: rememberMode === 'ip',
         });
       }
