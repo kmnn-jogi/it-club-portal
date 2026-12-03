@@ -6,6 +6,12 @@
   <title>作品展示ギャラリー | 情報技術部</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <!-- 3Dモデル（STL / 3MF）表示用ライブラリ -->
+  <script src="https://cdn.jsdelivr.net/npm/fflate@0.7.4/umd/index.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/loaders/STLLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/loaders/3MFLoader.js"></script>
   <style>
     :root {
       --aqua-primary: #0ea5e9;
@@ -14,6 +20,12 @@
     html, body {
       overflow-x: hidden;
       max-width: 100%;
+    }
+    html.is-mp-open,
+    body.is-mp-open {
+      overflow: hidden !important;
+      overscroll-behavior: none !important;
+      touch-action: none;
     }
     .showcase-hero {
       background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 55%, #4f46e5 100%);
@@ -89,13 +101,19 @@
     }
 
     /* シネマ風メディアプレイヤーモーダル */
+    #media-player-modal {
+      overscroll-behavior: none;
+    }
     .mp-modal-shell {
       width: 96vw;
-      max-width: 1240px;
+      max-width: 1280px;
+      max-height: 94vh;
       background: #0f172a;
       color: #f8fafc;
       border-radius: 14px;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
       box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
       border: 1px solid rgba(148, 163, 184, 0.25);
       z-index: 50;
@@ -106,39 +124,174 @@
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      padding: 0.85rem 1.25rem;
+      padding: 0.75rem 1.25rem;
       background: #1e293b;
       border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      flex-shrink: 0;
     }
     .mp-body-grid {
       display: grid;
-      grid-template-columns: 1fr 300px;
-      min-height: 62vh;
+      grid-template-columns: 1fr 290px;
+      height: 74vh;
+      min-height: 420px;
+      max-height: calc(94vh - 64px);
+      overflow: hidden;
     }
     .mp-stage-area {
+      position: relative;
       background: #020617;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 1rem;
+      padding: 0;
       min-width: 0;
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
     }
     .mp-info-sidebar {
       background: #1e293b;
       border-left: 1px solid rgba(148, 163, 184, 0.2);
-      padding: 1.25rem;
+      padding: 1.15rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 1rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      min-height: 0;
     }
+
+    /* カスタム動画ラッパー（全画面時も自作UIを維持） */
+    .mp-video-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+    .mp-video-wrapper:fullscreen,
+    .mp-video-wrapper:-webkit-full-screen,
+    .mp-video-wrapper.is-pseudo-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      z-index: 99999 !important;
+      background: #000000 !important;
+    }
+    .mp-video-wrapper video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      cursor: pointer;
+    }
+    .mp-video-controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 1.5rem 1rem 0.75rem;
+      background: linear-gradient(to top, rgba(2, 6, 23, 0.92), rgba(2, 6, 23, 0.55) 65%, transparent);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      z-index: 10;
+    }
+    .mp-video-seek {
+      width: 100%;
+      height: 6px;
+      accent-color: #0ea5e9;
+      cursor: pointer;
+    }
+    .mp-video-btn-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .mp-ctrl-icon-btn {
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 6px;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: background 0.15s ease;
+    }
+    .mp-ctrl-icon-btn:hover {
+      background: #0ea5e9;
+      border-color: #0ea5e9;
+    }
+    .mp-ctrl-icon-btn.is-active {
+      background: #0284c7;
+      border-color: #38bdf8;
+    }
+
+    /* 3Dビューア（STL / 3MF）用ステージ */
+    .mp-3d-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    .mp-3d-wrapper:active {
+      cursor: grabbing;
+    }
+
+    /* ステージ下部フローティングツールバー（画像・3D共通） */
+    .mp-floating-toolbar {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      backdrop-filter: blur(6px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+      max-width: 95%;
+      overflow-x: auto;
+    }
+
     @media screen and (max-width: 900px) {
       .mp-body-grid {
         grid-template-columns: 1fr;
+        grid-template-rows: minmax(52vh, 1fr) auto;
+        height: 86vh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+      }
+      .mp-stage-area {
+        height: 54vh;
+        min-height: 320px;
       }
       .mp-info-sidebar {
         border-left: none;
         border-top: 1px solid rgba(148, 163, 184, 0.2);
+        overflow-y: visible;
       }
     }
     .hidden {
@@ -209,7 +362,7 @@
 
     <section class="section pt-5">
       <div class="container">
-        <!-- Drive風ツールバー（パンくず・検索・フィルタ・タグ検索・グリッド/リスト切替） -->
+        <!-- Drive風ツールバー（パンくず・検索・フィルタ・グリッド/リスト切替） -->
         <div class="box mb-5">
           <div class="level mb-3">
             <div class="level-left">
@@ -231,14 +384,14 @@
             </div>
           </div>
 
-          <div class="columns is-vcentered mb-1">
+          <div class="columns is-vcentered">
             <div class="column is-5">
               <div class="control has-icons-left">
                 <input
                   id="showcase-search-input"
                   class="input is-small"
                   type="text"
-                  placeholder="フォルダ名・作品名・制作者・#タグを検索..."
+                  placeholder="フォルダ名・作品名・コメントを検索..."
                   oninput="onShowcaseSearchInput(this.value)"
                 />
                 <span class="icon is-small is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
@@ -248,9 +401,6 @@
               <div id="showcase-filter-tabs" class="buttons mb-0"></div>
             </div>
           </div>
-
-          <!-- タグ絞り込みチップ一覧 -->
-          <div id="showcase-tag-filter-bar" class="tags mb-0 mt-2"></div>
         </div>
 
         <!-- フォルダ＆作品一覧描画エリア -->
