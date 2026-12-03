@@ -3,19 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>情報技術部 部内ポータル</title>
+  <title>情報技術部 | 公式ホームページ</title>
   <!-- Bulma CSS v1.0.2（OSのダーク/ライトモードに自動追従） -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
   <!-- Font Awesome 6 -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <!-- Google Identity Services（Gmail自動取得用） -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --aqua-primary: #0ea5e9;
       --aqua-light: #38bdf8;
       --aqua-deep: #0284c7;
-      --card-hover-shadow: 0 8px 24px rgba(14, 165, 233, 0.16);
+      --card-hover-shadow: 0 12px 28px rgba(14, 165, 233, 0.16);
     }
     html {
       scroll-behavior: smooth;
@@ -27,52 +25,24 @@
       max-width: 100%;
     }
 
-    /* ================= 長文折り返し＆スマホ横ズレ防止（全体共通） ================= */
     .container,
     .section,
     .columns,
     .column,
-    .box,
-    .card,
-    .notification,
-    .modal-card,
-    .modal-card-head,
-    .modal-card-body,
-    .modal-card-foot {
+    .box {
       max-width: 100%;
       min-width: 0;
     }
 
     .box,
-    .card,
-    .notification,
     .title,
     .subtitle,
     p,
-    a,
-    code,
-    li,
-    td,
-    label,
-    .modal-card-title {
+    a {
       overflow-wrap: anywhere;
       word-wrap: break-word;
     }
 
-    /* Bulma .level の長文突き抜け防止＆スマホ縦積み対応 */
-    .level {
-      max-width: 100%;
-      gap: 0.75rem;
-    }
-    .level-left,
-    .level-right,
-    .level-item {
-      min-width: 0;
-      max-width: 100%;
-      flex-shrink: 1;
-    }
-
-    /* ボタン内の長文折り返し対応（横に突き抜けるのを防止） */
     .button {
       max-width: 100%;
       height: auto;
@@ -82,435 +52,98 @@
       line-height: 1.35;
       padding-top: 0.45em;
       padding-bottom: 0.45em;
-      overflow-wrap: anywhere;
-    }
-    .button.is-small {
-      min-height: 2em;
-      padding-top: 0.35em;
-      padding-bottom: 0.35em;
-    }
-    .button.is-medium {
-      min-height: 2.75em;
-    }
-    .button .icon {
-      flex-shrink: 0;
-    }
-    .buttons {
-      max-width: 100%;
     }
 
-    /* タグ（.tag）内の長文折り返し対応 */
-    .tag {
-      max-width: 100%;
-      height: auto;
-      min-height: 2em;
-      white-space: normal;
-      line-height: 1.35;
-      padding-top: 0.25em;
-      padding-bottom: 0.25em;
-      overflow-wrap: anywhere;
-    }
-    .tags {
-      max-width: 100%;
-    }
-
-    /* テーブルのスマホ横スクロール＆長文対応 */
-    .table-container {
-      width: 100%;
-      max-width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .table td,
-    .table th {
-      overflow-wrap: anywhere;
-    }
-
-    /* モーダルのスマホ余白調整 */
-    .modal-card {
-      width: calc(100vw - 1.5rem);
-      margin: 0 auto;
-    }
-    .modal-card-title {
-      flex-shrink: 1;
-      line-height: 1.35;
-    }
-
-    /* ナビゲーションバーのスマホ対応 */
-    .navbar-brand {
-      width: 100%;
-      min-width: 0;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.25rem;
-    }
-    .navbar-item {
-      min-width: 0;
-      max-width: 100%;
-    }
-
-    @media screen and (max-width: 768px) {
-      .section {
-        padding: 2rem 1rem;
-      }
-      .hero.is-medium .hero-body {
-        padding: 3rem 1.25rem;
-      }
-      .hero .title.is-1 {
-        font-size: 2rem;
-      }
-      .hero .title.is-2 {
-        font-size: 1.65rem;
-      }
-      .hero .subtitle.is-4,
-      .hero .subtitle.is-5 {
-        font-size: 1.05rem;
-      }
-      .title.is-2 {
-        font-size: 1.6rem;
-      }
-      .title.is-3 {
-        font-size: 1.35rem;
-      }
-      .title.is-4 {
-        font-size: 1.15rem;
-      }
-      /* スマホ時は .level を縦積みにしてボタン押しやすさを確保 */
-      .level:not(.is-mobile) {
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-      }
-      .level:not(.is-mobile) .level-left + .level-right {
-        margin-top: 0.75rem;
-      }
-      .level:not(.is-mobile) .level-right .buttons {
-        justify-content: flex-start;
-        width: 100%;
-      }
-      .level:not(.is-mobile) .level-right .buttons .button {
-        flex: 1 1 auto;
-      }
-      /* カード内アクションボタンのスマホ最適化 */
-      .portal-link-box .buttons,
-      .sns-link-box .buttons {
-        width: 100%;
-        justify-content: flex-start !important;
-      }
-      .portal-link-box .buttons .button,
-      .sns-link-box .buttons .button,
-      .sns-link-box .sns-open-btn {
-        width: 100%;
-      }
-      /* 管理画面タブのスマホ見やすさ */
-      .tabs.is-medium {
-        font-size: 0.9rem;
-      }
-    }
-
-    /* サイト全体ロック画面 */
-    #site-lock-screen {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%);
-      padding: 1rem;
-    }
-    @media (prefers-color-scheme: dark) {
-      #site-lock-screen {
-        background: linear-gradient(135deg, #0369a1 0%, #0f172a 100%);
-      }
-    }
-    .lock-card {
-      max-width: 460px;
-      width: 100%;
-      border-radius: 12px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
-    }
-
-    /* ヒーローセクション（標準・カラー選択・写真背景対応） */
-    .hero-aqua {
-      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%);
+    /* ヒーローセクション（管理画面のデザイン設定と連動） */
+    .landing-hero {
+      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 52%, #0369a1 100%);
       color: #ffffff;
       background-size: cover;
       background-position: center;
       position: relative;
-      transition: background 0.3s ease;
+      overflow: hidden;
     }
     @media (prefers-color-scheme: dark) {
-      .hero-aqua.is-default-theme {
-        background: linear-gradient(135deg, #0369a1 0%, #0c4a6e 100%);
-        color: #f0f9ff;
+      .landing-hero.is-default-theme {
+        background: linear-gradient(135deg, #0369a1 0%, #0f172a 100%);
       }
     }
-    .hero-aqua.has-bg-image::before {
+    .landing-hero.has-bg-image::before {
       content: "";
       position: absolute;
       inset: 0;
-      background: rgba(15, 23, 42, 0.45);
+      background: rgba(15, 23, 42, 0.48);
       pointer-events: none;
     }
-    .hero-aqua .hero-body {
+    .landing-hero .hero-body {
       position: relative;
       z-index: 1;
     }
 
-    /* カスタムドロップダウンUI（標準select代替） */
-    .custom-dropdown {
-      position: relative;
-      width: 100%;
-      min-width: 0;
-    }
-    .custom-dropdown-trigger {
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding: 0.5rem 0.85rem;
-      min-height: 2.5rem;
-      border-radius: 6px;
-      border: 1px solid rgba(148, 163, 184, 0.45);
-      background-color: var(--bulma-scheme-main, #ffffff);
-      color: inherit;
-      font-size: 0.95rem;
-      cursor: pointer;
-      text-align: left;
-      transition: border-color 0.18s ease, box-shadow 0.18s ease;
-    }
-    .custom-dropdown-trigger:hover {
-      border-color: var(--aqua-primary);
-    }
-    .custom-dropdown.is-open .custom-dropdown-trigger {
-      border-color: var(--aqua-primary);
-      box-shadow: 0 0 0 0.15em rgba(14, 165, 233, 0.25);
-    }
-    .custom-dropdown-trigger-text {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      min-width: 0;
-      flex: 1 1 auto;
-      overflow: hidden;
-    }
-    .custom-dropdown-trigger-label {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      min-width: 0;
-    }
-    .custom-dropdown-menu {
-      display: none;
+    /* 装飾用・淡いテックグリッド模様 */
+    .hero-grid-overlay {
       position: absolute;
-      top: calc(100% + 5px);
-      left: 0;
-      right: 0;
-      z-index: 60;
-      max-height: 260px;
-      overflow-y: auto;
-      border-radius: 8px;
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      background-color: var(--bulma-scheme-main, #ffffff);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
-      padding: 0.35rem;
-      animation: fadeInDown 0.15s ease;
-    }
-    .custom-dropdown.is-open .custom-dropdown-menu {
-      display: block;
-    }
-    .custom-dropdown-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding: 0.5rem 0.7rem;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.92rem;
-      overflow-wrap: anywhere;
-      transition: background-color 0.12s ease;
-    }
-    .custom-dropdown-item:hover {
-      background-color: rgba(14, 165, 233, 0.12);
-    }
-    .custom-dropdown-item.is-selected {
-      background-color: rgba(14, 165, 233, 0.18);
-      font-weight: 600;
-    }
-    .attr-color-pill {
-      display: inline-block;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      border: 1px solid rgba(255, 255, 255, 0.4);
-    }
-
-    /* 活動予定カード */
-    .schedule-card {
-      border-left: 5px solid var(--aqua-primary);
-      height: 100%;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .schedule-card:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--card-hover-shadow);
-    }
-
-    /* お知らせアコーディオン＆ピン留め表示 */
-    .news-card {
-      cursor: pointer;
-      transition: all 0.25s ease;
-      border-left: 4px solid transparent;
-    }
-    .news-card.is-pinned {
-      border-left: 5px solid #f59e0b;
-      background-color: rgba(245, 158, 11, 0.05);
-    }
-    .news-card:hover {
-      border-left-color: var(--aqua-light);
-      box-shadow: var(--card-hover-shadow);
-    }
-    .news-card.is-expanded {
-      border-left-color: var(--aqua-primary);
-      box-shadow: 0 10px 28px rgba(14, 165, 233, 0.2);
-    }
-    .news-detail-body {
-      display: none;
-      margin-top: 1rem;
-      padding-top: 1rem;
-      border-top: 1px solid rgba(56, 189, 248, 0.3);
-      line-height: 1.8;
-      overflow-wrap: anywhere;
-      word-break: break-word;
-      cursor: text;
-    }
-    .news-detail-body a {
-      color: #0284c7;
-      text-decoration: underline;
-      font-weight: 600;
-    }
-    @media (prefers-color-scheme: dark) {
-      .news-detail-body a {
-        color: #38bdf8;
-      }
-    }
-    .news-detail-body ul {
-      list-style: disc;
-      margin-left: 1.5rem;
-      margin-top: 0.4rem;
-      margin-bottom: 0.4rem;
-    }
-    .news-detail-body ol {
-      list-style: decimal;
-      margin-left: 1.5rem;
-      margin-top: 0.4rem;
-      margin-bottom: 0.4rem;
-    }
-    .news-detail-body iframe {
-      max-width: 100%;
-      border-radius: 8px;
-      margin-top: 0.5rem;
-      margin-bottom: 0.5rem;
-    }
-    .news-card.is-expanded .news-detail-body {
-      display: block;
-      animation: fadeInDown 0.22s ease;
-    }
-    .news-chevron {
-      transition: transform 0.25s ease;
-    }
-    .news-card.is-expanded .news-chevron {
-      transform: rotate(180deg);
-    }
-    @keyframes fadeInDown {
-      from {
-        opacity: 0;
-        transform: translateY(-6px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    /* ダーク/ライト両対応パネル */
-    .filter-settings-box {
-      padding: 1.25rem;
-      border-radius: 8px;
-      border: 1px solid rgba(14, 165, 233, 0.4);
-      background-color: rgba(14, 165, 233, 0.08);
-    }
-    @media (prefers-color-scheme: dark) {
-      .filter-settings-box {
-        background-color: rgba(14, 165, 233, 0.14);
-        border-color: rgba(56, 189, 248, 0.45);
-      }
-    }
-
-    /* リッチテキストエディタ（管理画面用） */
-    .rich-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem;
-      padding: 0.5rem;
-      border: 1px solid rgba(128, 128, 128, 0.3);
-      border-bottom: none;
-      border-radius: 6px 6px 0 0;
-      background-color: rgba(14, 165, 233, 0.08);
-      align-items: center;
-    }
-    .rich-editor {
-      min-height: 160px;
-      max-height: 400px;
-      overflow-y: auto;
-      padding: 0.75rem 1rem;
-      border: 1px solid rgba(128, 128, 128, 0.3);
-      border-radius: 0 0 6px 6px;
-      line-height: 1.75;
-      outline: none;
-      overflow-wrap: anywhere;
-    }
-    .rich-editor:focus {
-      border-color: var(--aqua-primary);
-      box-shadow: 0 0 0 0.125em rgba(14, 165, 233, 0.25);
-    }
-    .rich-editor:empty::before {
-      content: attr(data-placeholder);
-      color: #94a3b8;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px);
+      background-size: 24px 24px;
       pointer-events: none;
     }
-    .rich-editor ul {
-      list-style: disc;
-      margin-left: 1.5rem;
-    }
-    .rich-editor ol {
-      list-style: decimal;
-      margin-left: 1.5rem;
-    }
-    .color-dot {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      display: inline-block;
-      border: 1px solid rgba(0, 0, 0, 0.2);
-    }
 
-    /* 各種リンク・遷移カード＆作品カード */
-    .portal-link-box {
-      border-left: 5px solid var(--aqua-primary);
+    /* 展示公開中バナー（第3段階で公開ON時に自動出現） */
+    .showcase-banner {
+      border-radius: 14px;
+      padding: 1.5rem 1.75rem;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(99, 102, 241, 0.12));
+      border: 2px solid #0ea5e9;
+      box-shadow: 0 10px 26px rgba(14, 165, 233, 0.15);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .portal-link-box:hover {
+    .showcase-banner:hover {
       transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(14, 165, 233, 0.22);
+    }
+
+    /* 活動内容カード */
+    .feature-card {
+      height: 100%;
+      border-radius: 12px;
+      border-top: 4px solid var(--aqua-primary);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
       box-shadow: var(--card-hover-shadow);
     }
+    .feature-icon-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(14, 165, 233, 0.12);
+      color: var(--aqua-primary);
+      margin-bottom: 1rem;
+    }
+
+    /* ポータル・展示への導線カード */
+    .gateway-card {
+      height: 100%;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .gateway-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--card-hover-shadow);
+    }
+
+    /* SNS・外部リンクカード */
     .sns-link-box {
       border-left: 5px solid var(--aqua-primary);
+      border-radius: 10px;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
     .sns-link-box:hover {
@@ -533,10 +166,6 @@
       object-fit: contain;
       border-radius: 4px;
     }
-    .site-favicon-img.is-small {
-      width: 18px;
-      height: 18px;
-    }
     @media (prefers-color-scheme: dark) {
       .sns-brand-dark {
         color: #f8fafc !important;
@@ -544,47 +173,6 @@
       .site-icon-wrapper {
         background-color: rgba(148, 163, 184, 0.14);
       }
-    }
-
-    .work-card {
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      border-top: 4px solid var(--aqua-light);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .work-card:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--card-hover-shadow);
-    }
-
-    /* ヒーロー背景プレビュー枠 */
-    .hero-preview-box {
-      min-height: 110px;
-      padding: 0.75rem;
-      text-align: center;
-      border-radius: 8px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: #ffffff;
-      background-size: cover;
-      background-position: center;
-      position: relative;
-      overflow: hidden;
-      border: 1px solid rgba(128, 128, 128, 0.3);
-    }
-    .hero-preview-box.has-img::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-    }
-    .hero-preview-box > * {
-      position: relative;
-      z-index: 1;
     }
 
     /* Built with Gemini フッターバッジ */
@@ -606,1512 +194,234 @@
       -webkit-text-fill-color: transparent;
     }
 
-    /* 左下トースト通知コンテナ＆アニメーション */
-    #toast-container {
-      position: fixed;
-      bottom: 1rem;
-      left: 1rem;
-      right: 1rem;
-      z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      gap: 0.65rem;
-      max-width: 380px;
-      pointer-events: none;
-    }
-    .toast-popup {
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      padding: 0.9rem 1.15rem;
-      border-radius: 10px;
-      color: #ffffff;
-      font-weight: 600;
-      font-size: 0.92rem;
-      line-height: 1.45;
-      overflow-wrap: anywhere;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
-      animation: toastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    .toast-popup.is-success {
-      background-color: #16a34a;
-      border-left: 5px solid #86efac;
-    }
-    .toast-popup.is-error {
-      background-color: #dc2626;
-      border-left: 5px solid #fca5a5;
-    }
-    .toast-popup.is-info {
-      background-color: #0284c7;
-      border-left: 5px solid #7dd3fc;
-    }
-    .toast-popup.is-hiding {
-      animation: toastFadeOut 0.28s ease forwards;
-    }
-    .toast-close-btn {
-      background: transparent;
-      border: none;
-      color: rgba(255, 255, 255, 0.85);
-      cursor: pointer;
-      padding: 0.15rem;
-      font-size: 1rem;
-      line-height: 1;
-      flex-shrink: 0;
-    }
-    .toast-close-btn:hover {
-      color: #ffffff;
-    }
-    @keyframes toastSlideIn {
-      from {
-        opacity: 0;
-        transform: translateX(-24px) translateY(8px);
-      }
-      to {
-        opacity: 1;
-        transform: translateX(0) translateY(0);
-      }
-    }
-    @keyframes toastFadeOut {
-      from {
-        opacity: 1;
-        transform: translateY(0);
-      }
-      to {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-    }
-
     .hidden {
       display: none !important;
     }
   </style>
 </head>
 <body>
-  <!-- 左下トースト通知コンテナ -->
-  <div id="toast-container" aria-live="polite"></div>
+  <!-- ================= ナビゲーションバー ================= -->
+  <nav class="navbar is-spaced has-shadow" role="navigation" aria-label="main navigation">
+    <div class="container">
+      <div class="navbar-brand" style="width: 100%; justify-content: space-between; align-items: center;">
+        <a class="navbar-item has-text-weight-bold is-size-4" href="/index.html">
+          <span class="icon is-medium has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
+          <span>情報技術部</span>
+        </a>
 
-  <!-- ================= 0. サイト全体パスワードロック画面 ================= -->
-  <div id="site-lock-screen" class="hidden">
-    <div class="box lock-card p-5">
-      <div class="has-text-centered mb-4">
-        <span class="icon is-large has-text-info mb-2">
-          <i class="fa-solid fa-shield-halved fa-2x"></i>
-        </span>
-        <h1 class="title is-4 mb-1">情報技術部 部員ポータル</h1>
-        <p class="is-size-7 has-text-grey">部内専用サイトのためパスワードを入力してください</p>
-      </div>
-
-      <div class="field">
-        <label class="label is-small">部員用パスワード</label>
-        <div class="control has-icons-left">
-          <input
-            id="site-password-input"
-            class="input"
-            type="password"
-            placeholder="パスワードを入力"
-            onkeydown="if(event.key==='Enter') unlockSite()"
-          />
-          <span class="icon is-small is-left"><i class="fa-solid fa-lock"></i></span>
-        </div>
-      </div>
-
-      <div class="field mt-3">
-        <label class="label is-small">次回以降のログイン方法</label>
-        <div class="control">
-          <label class="radio is-block mb-1 is-size-7">
-            <input type="radio" name="remember-mode" value="browser" checked />
-            <strong>このブラウザを記憶する</strong>
-          </label>
-          <label class="radio is-block is-size-7">
-            <input type="radio" name="remember-mode" value="none" />
-            <strong>このブラウザを記憶しない</strong>
-          </label>
-        </div>
-      </div>
-
-      <p id="site-lock-error" class="help is-danger hidden mb-2">パスワードが正しくありません。</p>
-
-      <button class="button is-info is-fullwidth mt-4" onclick="unlockSite()">
-        <span class="icon"><i class="fa-solid fa-right-to-bracket"></i></span>
-        <span>ポータルに入る</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- ================= メインアプリ本体（ロック解除後に表示） ================= -->
-  <div id="main-app-container" class="hidden">
-    <!-- ナビゲーションバー -->
-    <nav class="navbar is-spaced has-shadow" role="navigation" aria-label="main navigation">
-      <div class="container">
-        <div class="navbar-brand">
-          <a class="navbar-item has-text-weight-bold is-size-4" href="#" onclick="returnToHome(event)">
-            <span class="icon is-medium has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
-            <span>情報技術部</span>
-          </a>
-
-          <div class="navbar-item">
-            <a id="nav-admin-btn" class="button is-small is-outlined is-info" href="/admin.html">
-              <span class="icon"><i class="fa-solid fa-lock"></i></span>
-              <span id="nav-admin-label">管理画面</span>
+        <div class="navbar-item">
+          <div class="buttons mb-0">
+            <a id="nav-showcase-btn" class="button is-small is-warning has-text-weight-bold hidden" href="/showcase.html">
+              <span class="icon"><i class="fa-solid fa-display"></i></span>
+              <span>作品展示を見る</span>
+            </a>
+            <a class="button is-small is-info" href="/portal.html">
+              <span class="icon"><i class="fa-solid fa-shield-halved"></i></span>
+              <span>部員ポータル</span>
             </a>
           </div>
         </div>
       </div>
-    </nav>
-    <!-- ================= 1. ホーム（トップページ）ビュー ================= -->
-    <div id="public-view">
-      <!-- ヒーローセクション -->
-      <section id="main-hero-section" class="hero is-medium hero-aqua is-default-theme">
-        <div class="hero-body">
-          <div class="container has-text-centered">
-            <h1 class="title is-1 has-text-white mb-3" style="text-shadow: 0 2px 8px rgba(0,0,0,0.25);">情報技術部</h1>
-            <p class="subtitle is-4 has-text-white mb-0" style="opacity: 0.95; text-shadow: 0 1px 6px rgba(0,0,0,0.25);">
-              スケジュール・共有ドライブ・作品一覧
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <!-- メインコンテンツ -->
-      <section class="section">
-        <div class="container">
-          <!-- 直近の活動予定 -->
-          <div class="mb-6">
-            <h2 class="title is-3 mb-2">
-              <span class="icon has-text-info mr-2"><i class="fa-regular fa-calendar-check"></i></span>
-              直近の活動予定
-            </h2>
-            <p class="subtitle is-6 has-text-grey mb-4">スプレッドシートと自動連携した最新3回分の活動日程です</p>
-            <div id="schedule-list" class="columns is-multiline">
-              <div class="column is-12">
-                <progress class="progress is-small is-info" max="100">読み込み中...</progress>
-              </div>
-            </div>
-          </div>
-
-          <hr />
-
-          <!-- 部内お知らせ -->
-          <div class="mb-6">
-            <h2 class="title is-3 mb-2">
-              <span class="icon has-text-info mr-2"><i class="fa-solid fa-bullhorn"></i></span>
-              部内お知らせ
-            </h2>
-            <p class="subtitle is-6 has-text-grey mb-4">カードをタップすると詳細が開きます</p>
-            <div id="announcement-list">
-              <p class="has-text-grey">読み込み中...</p>
-            </div>
-          </div>
-
-          <hr />
-
-          <!-- 部員の作品一覧ページへの誘導カード -->
-          <div class="mb-4">
-            <div class="box portal-link-box">
-              <div class="columns is-vcentered">
-                <div class="column is-8">
-                  <h3 class="title is-4 mb-2">
-                    <span class="icon has-text-info mr-2"><i class="fa-solid fa-code-branch"></i></span>
-                    部員の作品一覧
-                  </h3>
-                  <p>
-                    制作した作品の一覧ページです。登録作品数：<strong id="works-count-badge">0</strong> 件
-                  </p>
-                </div>
-                <div class="column is-4 has-text-right-tablet">
-                  <div class="buttons is-right">
-                    <button class="button is-info is-medium" onclick="showWorksView()">
-                      <span class="icon"><i class="fa-solid fa-folder-open"></i></span>
-                      <span>作品一覧ページを開く</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 部員用 Google Drive アクセス -->
-          <div class="mb-4">
-            <div class="box portal-link-box">
-              <div class="columns is-vcentered">
-                <div class="column is-8">
-                  <h3 class="title is-4 mb-2">
-                    <span class="icon has-text-info mr-2"><i class="fa-brands fa-google-drive"></i></span>
-                    部員用 Google Drive
-                  </h3>
-                  <p>
-                    作品類は共有ドライブにまとめています。まだフォルダが開けない部員は「権限を申請」から申請してください。
-                  </p>
-                </div>
-                <div class="column is-4 has-text-right-tablet">
-                  <div class="buttons is-right">
-                    <a id="card-drive-link" href="#" target="_blank" rel="noopener" class="button is-info">
-                      <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-                      <span>ドライブを開く</span>
-                    </a>
-                    <button class="button is-info is-light" onclick="openDriveModal()">
-                      <span class="icon"><i class="fa-solid fa-key"></i></span>
-                      <span>権限を申請</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <hr />
-
-          <!-- 登録済み SNS・外部サイトリンク一覧（管理画面から追加・編集・削除） -->
-          <div id="sns-links-wrapper" class="mb-4">
-            <h2 class="title is-3 mb-2">
-              <span class="icon has-text-info mr-2"><i class="fa-solid fa-link"></i></span>
-              外部リンク・SNS一覧
-            </h2>
-            <p class="subtitle is-6 has-text-grey mb-4">公式SNS・関連サイトへのリンク集です</p>
-            <div id="sns-links-section"></div>
-          </div>
-        </div>
-      </section>
     </div>
+  </nav>
 
-    <!-- ================= 2. 作品一覧専用ページビュー ================= -->
-    <div id="works-view" class="hidden">
-      <section class="hero is-small hero-aqua is-default-theme">
-        <div class="hero-body">
-          <div class="container">
-            <div class="level">
-              <div class="level-left">
-                <div>
-                  <h1 class="title is-2 has-text-white mb-2">
-                    <span class="icon mr-2"><i class="fa-solid fa-code-branch"></i></span>
-                    部員の作品一覧
-                  </h1>
-                  <p class="subtitle is-5 has-text-white" style="opacity: 0.9;">
-                    部員が制作したWebアプリ・ゲーム・ツールアーカイブ
-                  </p>
-                </div>
-              </div>
-              <div class="level-right">
-                <div class="buttons">
-                  <button class="button is-warning has-text-weight-bold" onclick="openWorkRequestModal()">
-                    <span class="icon"><i class="fa-solid fa-paper-plane"></i></span>
-                    <span>作品を登録申請する</span>
-                  </button>
-                  <button class="button is-white has-text-info has-text-weight-bold" onclick="showPublicView()">
-                    <span class="icon"><i class="fa-solid fa-arrow-left"></i></span>
-                    <span>ホームへ戻る</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="container">
-          <!-- 検索・条件絞り込み・並び替えコントロール（カスタムドロップダウン使用） -->
-          <div class="box mb-5">
-            <div class="columns is-multiline">
-              <div class="column is-12-tablet is-4-desktop">
-                <label class="label is-small">キーワード・タグ検索</label>
-                <div class="control has-icons-left">
-                  <input
-                    id="works-search-input"
-                    class="input"
-                    type="text"
-                    placeholder="タイトル・制作者・タグ..."
-                    oninput="renderWorks()"
-                  />
-                  <span class="icon is-small is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
-                </div>
-              </div>
-
-              <div class="column is-6-tablet is-3-desktop">
-                <label class="label is-small">属性で絞り込み</label>
-                <div id="dd-works-filter-attr" class="custom-dropdown"></div>
-              </div>
-
-              <div class="column is-6-tablet is-2-desktop">
-                <label class="label is-small">タグで絞り込み</label>
-                <div id="dd-works-filter-tag" class="custom-dropdown"></div>
-              </div>
-
-              <div class="column is-12-tablet is-3-desktop">
-                <label class="label is-small">並び替え（属性順・作成日時順）</label>
-                <div id="dd-works-sort" class="custom-dropdown"></div>
-              </div>
-            </div>
-          </div>
-
-          <div id="works-list" class="columns is-multiline">
-            <div class="column is-12">
-              <p class="has-text-grey">読み込み中...</p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- ================= フッター（Built with Gemini 表記） ================= -->
-    <footer class="footer py-5">
-      <div class="content has-text-centered">
-        <div class="gemini-badge mb-2">
-          <span class="icon gemini-sparkle"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
-          <span>Built with Gemini</span>
-        </div>
-        <p class="is-size-7 has-text-grey mt-1">&copy; 情報技術部 部内ポータル</p>
-      </div>
-    </footer>
-  </div>
-
-  <!-- ================= モーダル：部員からの作品登録申請（属性新規追加なし） ================= -->
-  <div id="work-request-modal" class="modal">
-    <div class="modal-background" onclick="closeModal('work-request-modal')"></div>
-    <div class="modal-card" style="max-width: 580px;">
-      <header class="modal-card-head">
-        <p class="modal-card-title">部員の作品 登録申請</p>
-        <button class="delete" aria-label="close" onclick="closeModal('work-request-modal')"></button>
-      </header>
-      <section class="modal-card-body">
-        <p class="is-size-7 has-text-grey mb-4">
-          制作した作品を作品一覧に掲載するための申請フォームです。幹部が内容を確認後、一覧に公開されます。
+  <!-- ================= ヒーローセクション ================= -->
+  <section id="landing-hero-section" class="hero is-medium landing-hero is-default-theme">
+    <div class="hero-grid-overlay"></div>
+    <div class="hero-body">
+      <div class="container has-text-centered" style="max-width: 780px;">
+        <span class="tag is-white is-rounded has-text-info has-text-weight-bold mb-4 px-4">
+          <span class="icon is-small mr-1"><i class="fa-solid fa-terminal"></i></span>
+          <span>INFORMATION TECHNOLOGY CLUB</span>
+        </span>
+        <h1 class="title is-1 has-text-white mb-4" style="text-shadow: 0 2px 10px rgba(0,0,0,0.22);">
+          情報技術部
+        </h1>
+        <p class="subtitle is-4 has-text-white mb-5" style="opacity: 0.95; line-height: 1.7; text-shadow: 0 1px 6px rgba(0,0,0,0.2);">
+          プログラミング・ゲーム制作・Web開発・サウンドクリエイトなど、<br class="is-hidden-mobile" />
+          デジタルものづくりに挑戦する部活動です。
         </p>
 
-        <div class="columns">
-          <div class="column is-6">
-            <div class="field">
-              <label class="label">作品タイトル（必須）</label>
-              <div class="control">
-                <input id="req-work-title" class="input" type="text" placeholder="例：文化祭シューティングゲーム" />
-              </div>
-            </div>
-          </div>
-          <div class="column is-6">
-            <div class="field">
-              <label class="label">制作者名・学年（必須）</label>
-              <div class="control">
-                <input id="req-work-author" class="input" type="text" placeholder="例：2年 情報太郎" />
-              </div>
-            </div>
-          </div>
+        <div class="buttons is-centered mt-4">
+          <a id="hero-showcase-cta" href="/showcase.html" class="button is-warning is-medium has-text-weight-bold hidden">
+            <span class="icon"><i class="fa-solid fa-sparkles"></i></span>
+            <span id="hero-showcase-cta-label">作品展示ギャラリーを見る</span>
+          </a>
+          <a href="#about-club" class="button is-white is-medium has-text-info has-text-weight-bold">
+            <span class="icon"><i class="fa-solid fa-compass"></i></span>
+            <span>活動内容を見る</span>
+          </a>
+          <a href="/portal.html" class="button is-light is-outlined is-medium has-text-white">
+            <span class="icon"><i class="fa-solid fa-right-to-bracket"></i></span>
+            <span>部員専用ページ</span>
+          </a>
         </div>
-
-        <div class="columns">
-          <div class="column is-6">
-            <div class="field">
-              <label class="label">属性選択（任意）</label>
-              <div id="dd-req-work-attr" class="custom-dropdown"></div>
-            </div>
-          </div>
-          <div class="column is-6">
-            <div class="field">
-              <label class="label">タグ（カンマ区切りで複数入力可）</label>
-              <div class="control">
-                <input id="req-work-tags" class="input" type="text" placeholder="例：Python, Unity, 文化祭2026" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="field">
-          <label class="label">作品URL（必須）</label>
-          <div class="control">
-            <input id="req-work-url" class="input" type="url" placeholder="https://..." />
-          </div>
-        </div>
-
-        <div class="field">
-          <label class="label">作品の説明（任意）</label>
-          <div class="control">
-            <input id="req-work-desc" class="input" type="text" placeholder="使用言語や遊び方など" />
-          </div>
-        </div>
-      </section>
-      <footer class="modal-card-foot is-justify-content-flex-end">
-        <button class="button" onclick="closeModal('work-request-modal')">キャンセル</button>
-        <button class="button is-info" onclick="submitWorkRequest()">
-          <span class="icon"><i class="fa-solid fa-paper-plane"></i></span>
-          <span>登録を申請する</span>
-        </button>
-      </footer>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <!-- ================= モーダル：Google Drive 権限申請 ================= -->
-  <div id="drive-modal" class="modal">
-    <div class="modal-background" onclick="closeModal('drive-modal')"></div>
-    <div class="modal-card">
-      <header class="modal-card-head">
-        <p class="modal-card-title">Google Drive 閲覧権限の申請</p>
-        <button class="delete" aria-label="close" onclick="closeModal('drive-modal')"></button>
-      </header>
-      <section class="modal-card-body">
-        <p class="mb-4">部員用Google Driveの閲覧権限を付与します。Googleアカウントのメールアドレスを入力してください。</p>
+  <!-- ================= メインコンテンツ ================= -->
+  <section class="section">
+    <div class="container" style="max-width: 1040px;">
 
-        <div id="google-autofill-box" class="filter-settings-box mb-4 hidden">
-          <p class="is-size-7 mb-2 has-text-weight-semibold">Googleアカウントからメールアドレスと名前を自動取得：</p>
-          <div id="google-signin-btn-container"></div>
-        </div>
-
-        <div class="field">
-          <label class="label">Googleメールアドレス（必須）</label>
-          <div class="control has-icons-left">
-            <input id="req-email" class="input" type="email" placeholder="example@gmail.com" />
-            <span class="icon is-small is-left"><i class="fa-solid fa-envelope"></i></span>
+      <!-- 作品展示公開中バナー（管理画面で公開ONのときのみ表示） -->
+      <div id="landing-showcase-banner" class="showcase-banner mb-6 hidden">
+        <div class="columns is-vcentered">
+          <div class="column is-8">
+            <span class="tag is-warning has-text-weight-bold mb-2">
+              <span class="icon is-small mr-1"><i class="fa-solid fa-circle-dot"></i></span>
+              <span>一般公開中</span>
+            </span>
+            <h2 class="title is-4 mb-1" id="landing-showcase-title">情報技術部 作品展示ギャラリー</h2>
+            <p class="is-size-6" id="landing-showcase-desc">
+              部員が制作したゲーム・映像・音楽・スライド資料などを専用メディアプレイヤーで公開しています。
+            </p>
+          </div>
+          <div class="column is-4 has-text-right-tablet">
+            <a href="/showcase.html" class="button is-info is-medium is-fullwidth-mobile has-text-weight-bold">
+              <span class="icon"><i class="fa-solid fa-play"></i></span>
+              <span>展示会場へ入る</span>
+            </a>
           </div>
         </div>
-        <div class="field">
-          <label class="label">学年・氏名（任意）</label>
-          <div class="control">
-            <input id="req-note" class="input" type="text" placeholder="例：1年 山田花子" />
-          </div>
+      </div>
+
+      <!-- 1. 活動紹介（About） -->
+      <div id="about-club" class="mb-6">
+        <div class="has-text-centered mb-5">
+          <p class="has-text-info has-text-weight-bold is-size-7 is-uppercase mb-1" style="letter-spacing: 0.08em;">ACTIVITIES</p>
+          <h2 class="title is-3 mb-2">主な活動内容</h2>
+          <p class="subtitle is-6 has-text-grey">初心者から経験者まで、自分の興味に合わせて自由に制作・研究を行っています</p>
         </div>
-      </section>
-      <footer class="modal-card-foot">
-        <button class="button is-info" onclick="submitDriveRequest()">申請を送信する</button>
-        <button class="button" onclick="closeModal('drive-modal')">キャンセル</button>
-      </footer>
-    </div>
-  </div>
 
-  <!-- ================= フロントエンド制御スクリプト（閲覧画面専用） ================= -->
-  <script>
-    // -------------------------------------------------------------
-    // 【URL補完ヘルパー関数】 (http/httpsがない場合補完する)
-    // -------------------------------------------------------------
-    function ensureAbsoluteUrl(url) {
-      if (!url) return '#';
-      const trimmed = url.trim();
-      if (/^(https?:\/\/|mailto:|tel:)/i.test(trimmed)) return trimmed;
-      return 'https://' + trimmed;
-    }
-
-    // -------------------------------------------------------------
-    // 【URLからホスト名（ドメイン）を安全に抽出するヘルパー】
-    // -------------------------------------------------------------
-    function extractHostname(rawUrl) {
-      if (!rawUrl) return '';
-      try {
-        const normalized = /^https?:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : 'https://' + rawUrl.trim();
-        const u = new URL(normalized);
-        if (u.hostname && u.hostname.includes('.')) {
-          return u.hostname;
-        }
-      } catch (_) {}
-      return '';
-    }
-
-    // -------------------------------------------------------------
-    // 【SNS・一般サイトアイコン自動判定ヘルパー関数】
-    // SNSだけでなく、各種Webサービス・ブログ・学校・HP・一般サイトも自動判定し、
-    // 該当しない一般サイトの場合はサイトのファビコン（固有アイコン）を自動取得します
-    // -------------------------------------------------------------
-    function detectSnsIcon(name, url) {
-      const target = `${name || ''} ${url || ''}`.toLowerCase();
-
-      // --- 1. SNS・コミュニケーション系 ---
-      if (target.includes('x.com') || target.includes('twitter.com') || /\b(x|twitter)\b/.test(target) || target.includes('ツイッター')) {
-        return { icon: 'fa-brands fa-x-twitter', color: '#0f172a', darkClass: 'sns-brand-dark', label: 'X (Twitter)' };
-      }
-      if (target.includes('instagram.com') || target.includes('instagr.am') || target.includes('instagram') || target.includes('インスタ')) {
-        return { icon: 'fa-brands fa-instagram', color: '#e1306c', darkClass: '', label: 'Instagram' };
-      }
-      if (target.includes('youtube.com') || target.includes('youtu.be') || target.includes('youtube') || target.includes('ユーチューブ')) {
-        return { icon: 'fa-brands fa-youtube', color: '#ff0000', darkClass: '', label: 'YouTube' };
-      }
-      if (target.includes('discord.gg') || target.includes('discord.com') || target.includes('discordapp.com') || target.includes('discord') || target.includes('ディスコード')) {
-        return { icon: 'fa-brands fa-discord', color: '#5865f2', darkClass: '', label: 'Discord' };
-      }
-      if (target.includes('tiktok.com') || target.includes('tiktok') || target.includes('ティックトック')) {
-        return { icon: 'fa-brands fa-tiktok', color: '#0f172a', darkClass: 'sns-brand-dark', label: 'TikTok' };
-      }
-      if (target.includes('line.me') || target.includes('lin.ee') || /\bline\b/.test(target) || target.includes('ライン')) {
-        return { icon: 'fa-brands fa-line', color: '#06c755', darkClass: '', label: 'LINE' };
-      }
-      if (target.includes('facebook.com') || target.includes('fb.com') || target.includes('facebook') || target.includes('フェイスブック')) {
-        return { icon: 'fa-brands fa-facebook', color: '#1877f2', darkClass: '', label: 'Facebook' };
-      }
-      if (target.includes('twitch.tv') || target.includes('twitch') || target.includes('ツイッチ')) {
-        return { icon: 'fa-brands fa-twitch', color: '#9146ff', darkClass: '', label: 'Twitch' };
-      }
-      if (target.includes('bsky.app') || target.includes('bsky.social') || target.includes('bluesky') || target.includes('ブルースカイ')) {
-        return { icon: 'fa-brands fa-bluesky', color: '#0285ff', darkClass: '', label: 'Bluesky' };
-      }
-      if (target.includes('threads.net') || target.includes('threads') || target.includes('スレッズ')) {
-        return { icon: 'fa-brands fa-threads', color: '#0f172a', darkClass: 'sns-brand-dark', label: 'Threads' };
-      }
-      if (target.includes('mastodon.') || target.includes('mastodon') || target.includes('マストドン')) {
-        return { icon: 'fa-brands fa-mastodon', color: '#6364ff', darkClass: '', label: 'Mastodon' };
-      }
-      if (target.includes('reddit.com') || target.includes('reddit')) {
-        return { icon: 'fa-brands fa-reddit', color: '#ff4500', darkClass: '', label: 'Reddit' };
-      }
-      if (target.includes('slack.com') || /\bslack\b/.test(target)) {
-        return { icon: 'fa-brands fa-slack', color: '#4a154b', darkClass: 'sns-brand-dark', label: 'Slack' };
-      }
-
-      // --- 2. 開発・IT・技術系サービス ---
-      if (target.includes('github.com') || target.includes('github.io') || target.includes('github')) {
-        return { icon: 'fa-brands fa-github', color: '#24292f', darkClass: 'sns-brand-dark', label: 'GitHub' };
-      }
-      if (target.includes('gitlab.com') || target.includes('gitlab')) {
-        return { icon: 'fa-brands fa-gitlab', color: '#fc6d26', darkClass: '', label: 'GitLab' };
-      }
-      if (target.includes('zenn.dev') || /\bzenn\b/.test(target)) {
-        return { icon: 'fa-solid fa-book-open', color: '#3ea8ff', darkClass: '', label: 'Zenn' };
-      }
-      if (target.includes('qiita.com') || /\bqiita\b/.test(target)) {
-        return { icon: 'fa-solid fa-code', color: '#55c500', darkClass: '', label: 'Qiita' };
-      }
-      if (target.includes('figma.com') || /\bfigma\b/.test(target)) {
-        return { icon: 'fa-brands fa-figma', color: '#f24e1e', darkClass: '', label: 'Figma' };
-      }
-      if (target.includes('unity.com') || target.includes('unityroom.com') || /\bunity\b/.test(target)) {
-        return { icon: 'fa-brands fa-unity', color: '#0f172a', darkClass: 'sns-brand-dark', label: 'Unity' };
-      }
-      if (target.includes('scratch.mit.edu') || /\bscratch\b/.test(target)) {
-        return { icon: 'fa-solid fa-cat', color: '#f59e0b', darkClass: '', label: 'Scratch' };
-      }
-      if (target.includes('codepen.io') || target.includes('codepen')) {
-        return { icon: 'fa-brands fa-codepen', color: '#0f172a', darkClass: 'sns-brand-dark', label: 'CodePen' };
-      }
-      if (target.includes('atcoder.jp') || target.includes('atcoder') || target.includes('paiza.jp') || target.includes('paiza')) {
-        return { icon: 'fa-solid fa-terminal', color: '#0284c7', darkClass: '', label: 'プログラミング競技・学習' };
-      }
-
-      // --- 3. Google / クラウド / ドキュメント / ツール系 ---
-      if (target.includes('forms.gle') || target.includes('docs.google.com/forms') || target.includes('アンケート') || target.includes('フォーム') || target.includes('申込')) {
-        return { icon: 'fa-solid fa-square-poll-vertical', color: '#7c3aed', darkClass: '', label: 'フォーム・アンケート' };
-      }
-      if (target.includes('docs.google.com/spreadsheets') || target.includes('スプレッドシート') || target.includes('excel')) {
-        return { icon: 'fa-solid fa-table', color: '#16a34a', darkClass: '', label: 'スプレッドシート・表計算' };
-      }
-      if (target.includes('docs.google.com/presentation') || target.includes('スライド')) {
-        return { icon: 'fa-solid fa-display', color: '#ea580c', darkClass: '', label: 'スライド資料' };
-      }
-      if (target.includes('docs.google.com/document') || target.includes('ドキュメント')) {
-        return { icon: 'fa-solid fa-file-lines', color: '#2563eb', darkClass: '', label: 'ドキュメント' };
-      }
-      if (target.includes('drive.google.com') || target.includes('ドライブ')) {
-        return { icon: 'fa-brands fa-google-drive', color: '#0ea5e9', darkClass: '', label: 'Google Drive' };
-      }
-      if (target.includes('calendar.google.com') || target.includes('カレンダー') || target.includes('日程') || target.includes('スケジュール')) {
-        return { icon: 'fa-regular fa-calendar-days', color: '#0284c7', darkClass: '', label: 'カレンダー・日程' };
-      }
-      if (target.includes('maps.google') || target.includes('goo.gl/maps') || target.includes('地図') || target.includes('アクセス') || target.includes('場所')) {
-        return { icon: 'fa-solid fa-location-dot', color: '#ef4444', darkClass: '', label: '地図・アクセス' };
-      }
-      if (target.includes('notion.so') || target.includes('notion.site') || /\bnotion\b/.test(target)) {
-        return { icon: 'fa-solid fa-book', color: '#0f172a', darkClass: 'sns-brand-dark', label: 'Notion' };
-      }
-      if (target.includes('trello.com') || /\btrello\b/.test(target)) {
-        return { icon: 'fa-brands fa-trello', color: '#0079bf', darkClass: '', label: 'Trello' };
-      }
-      if (target.includes('dropbox.com') || /\bdropbox\b/.test(target)) {
-        return { icon: 'fa-brands fa-dropbox', color: '#0061ff', darkClass: '', label: 'Dropbox' };
-      }
-      if (target.includes('zoom.us') || /\bzoom\b/.test(target)) {
-        return { icon: 'fa-solid fa-video', color: '#2d8cff', darkClass: '', label: 'Zoom・オンライン会議' };
-      }
-      if (target.includes('canva.com') || /\bcanva\b/.test(target)) {
-        return { icon: 'fa-solid fa-wand-magic-sparkles', color: '#00c4cc', darkClass: '', label: 'Canva' };
-      }
-
-      // --- 4. ブログ・メディア・ショップ・一般サイト系 ---
-      if (target.includes('note.com') || /\bnote\b/.test(target)) {
-        return { icon: 'fa-solid fa-note-sticky', color: '#41c9b4', darkClass: '', label: 'note' };
-      }
-      if (target.includes('wordpress') || target.includes('ameblo.jp') || target.includes('hatenablog') || target.includes('ブログ') || /\bblog\b/.test(target) || target.includes('日記')) {
-        return { icon: 'fa-solid fa-newspaper', color: '#0284c7', darkClass: '', label: 'ブログ・記事' };
-      }
-      if (target.includes('pixiv.net') || target.includes('ポートフォリオ') || target.includes('portfolio') || target.includes('ギャラリー') || target.includes('gallery')) {
-        return { icon: 'fa-solid fa-palette', color: '#ec4899', darkClass: '', label: 'ポートフォリオ・ギャラリー' };
-      }
-      if (target.includes('booth.pm') || target.includes('suzuri.jp') || target.includes('amazon.') || target.includes('rakuten.co.jp') || target.includes('ショップ') || target.includes('ストア') || /\b(shop|store)\b/.test(target) || target.includes('通販')) {
-        return { icon: 'fa-solid fa-store', color: '#f59e0b', darkClass: '', label: 'ショップ・ストア' };
-      }
-      if (target.includes('nicovideo.jp') || target.includes('vimeo.com') || target.includes('spotify.com') || target.includes('soundcloud.com') || target.includes('動画') || target.includes('配信')) {
-        return { icon: 'fa-solid fa-circle-play', color: '#10b981', darkClass: '', label: '動画・メディア' };
-      }
-      if (target.includes('wikipedia.org') || /\bwiki\b/.test(target) || target.includes('マニュアル') || target.includes('規約')) {
-        return { icon: 'fa-solid fa-book-bookmark', color: '#6366f1', darkClass: '', label: 'Wiki・資料' };
-      }
-      if (target.includes('.ac.jp') || target.includes('.ed.jp') || target.includes('学校') || target.includes('高校') || target.includes('大学') || target.includes('学園') || target.includes('部活') || target.includes('サークル')) {
-        return { icon: 'fa-solid fa-school', color: '#0ea5e9', darkClass: '', label: '学校・部活サイト' };
-      }
-      if (target.includes('mailto:') || target.includes('お問い合わせ') || target.includes('問い合わせ') || target.includes('連絡') || target.includes('contact') || target.includes('メール')) {
-        return { icon: 'fa-solid fa-envelope', color: '#0ea5e9', darkClass: '', label: 'お問い合わせ・メール' };
-      }
-      if (target.includes('tel:') || target.includes('電話')) {
-        return { icon: 'fa-solid fa-phone', color: '#16a34a', darkClass: '', label: '電話連絡' };
-      }
-      if (target.includes('公式') || target.includes('ホームページ') || /\bhp\b/.test(target) || target.includes('webサイト') || target.includes('ウェブサイト') || target.includes('ポータル') || target.includes('official')) {
-        const hostname = extractHostname(url);
-        return {
-          icon: 'fa-solid fa-globe',
-          faviconUrl: hostname ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=64` : '',
-          color: '#0ea5e9',
-          darkClass: '',
-          label: '公式Webサイト',
-        };
-      }
-
-      // --- 5. その他の一般Webサイト：ドメインがあればサイトのファビコン（固有アイコン）を自動取得 ---
-      const hostname = extractHostname(url);
-      if (hostname) {
-        return {
-          icon: 'fa-solid fa-globe',
-          faviconUrl: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=64`,
-          color: '#0ea5e9',
-          darkClass: '',
-          label: `Webサイト（${hostname}）`,
-        };
-      }
-
-      // URL未入力または該当なしの場合は標準のWebリンクマーク
-      return { icon: 'fa-solid fa-globe', faviconUrl: '', color: '#0ea5e9', darkClass: '', label: 'Webサイト（標準）' };
-    }
-
-    // 判定結果からアイコンHTML（ファビコン＋フォールバック または Font Awesome）を生成
-    function renderSiteIconHtml(meta, sizeClass = 'fa-2x', isSmallImg = false) {
-      if (meta.faviconUrl) {
-        const imgClass = isSmallImg ? 'site-favicon-img is-small' : 'site-favicon-img';
-        return `
-          <img
-            src="${escapeHtml(meta.faviconUrl)}"
-            alt=""
-            class="${imgClass}"
-            loading="lazy"
-            onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline-block';"
-          />
-          <i class="${escapeHtml(meta.icon)} ${sizeClass}" style="display: none;"></i>
-        `;
-      }
-      return `<i class="${escapeHtml(meta.icon)} ${sizeClass}"></i>`;
-    }
-
-    let appData = { settings: {}, announcements: [], attributes: [], works: [], snsLinks: [] };
-    let adminToken = sessionStorage.getItem('it_club_token') || '';
-    let siteToken = localStorage.getItem('it_club_site_token') || sessionStorage.getItem('it_club_site_token') || '';
-    let confirmModalResolver = null;
-    let savedEditorRange = null;
-
-    // カスタムドロップダウンの状態管理レジストリ
-    const dropdownState = {};
-
-    function renderCustomDropdown(containerId, options, selectedValue, onChangeCallback) {
-      const container = document.getElementById(containerId);
-      if (!container) return;
-
-      dropdownState[containerId] = {
-        options,
-        value: selectedValue !== undefined && selectedValue !== null ? String(selectedValue) : '',
-        onChange: onChangeCallback,
-      };
-
-      const currentOpt =
-        options.find((o) => String(o.value) === dropdownState[containerId].value) ||
-        options[0] || { value: '', label: '選択してください' };
-
-      const renderLeadingVisual = (opt) => {
-        if (opt.color) {
-          return `<span class="attr-color-pill" style="background-color: ${escapeHtml(opt.color)};"></span>`;
-        }
-        if (opt.icon) {
-          return `<span class="icon is-small has-text-info" style="flex-shrink: 0;"><i class="${escapeHtml(opt.icon)}"></i></span>`;
-        }
-        return '';
-      };
-
-      container.innerHTML = `
-        <button type="button" class="custom-dropdown-trigger" onclick="toggleCustomDropdown(event, '${containerId}')">
-          <span class="custom-dropdown-trigger-text">
-            ${renderLeadingVisual(currentOpt)}
-            <span class="custom-dropdown-trigger-label">${escapeHtml(currentOpt.label)}</span>
-          </span>
-          <span class="icon is-small has-text-grey" style="flex-shrink: 0;"><i class="fa-solid fa-chevron-down"></i></span>
-        </button>
-        <div class="custom-dropdown-menu">
-          ${options
-            .map((opt) => {
-              const isSelected = String(opt.value) === dropdownState[containerId].value;
-              return `
-              <div class="custom-dropdown-item ${isSelected ? 'is-selected' : ''}" onclick="selectCustomDropdownItem(event, '${containerId}', '${escapeHtml(String(opt.value))}')">
-                <span style="display: flex; align-items: center; gap: 0.5rem; min-width: 0;">
-                  ${renderLeadingVisual(opt)}
-                  <span>${escapeHtml(opt.label)}</span>
-                </span>
-                ${isSelected ? '<span class="icon is-small has-text-info" style="flex-shrink: 0;"><i class="fa-solid fa-check"></i></span>' : ''}
-              </div>`;
-            })
-            .join('')}
-        </div>
-      `;
-    }
-
-    function getCustomDropdownValue(containerId) {
-      return dropdownState[containerId] ? dropdownState[containerId].value : '';
-    }
-
-    function setCustomDropdownValue(containerId, newValue) {
-      const st = dropdownState[containerId];
-      if (!st) return;
-      renderCustomDropdown(containerId, st.options, newValue, st.onChange);
-    }
-
-    function toggleCustomDropdown(event, containerId) {
-      event.stopPropagation();
-      const target = document.getElementById(containerId);
-      const wasOpen = target.classList.contains('is-open');
-      document.querySelectorAll('.custom-dropdown.is-open').forEach((el) => el.classList.remove('is-open'));
-      if (!wasOpen) {
-        target.classList.add('is-open');
-      }
-    }
-
-    function selectCustomDropdownItem(event, containerId, value) {
-      event.stopPropagation();
-      const st = dropdownState[containerId];
-      if (!st) return;
-      document.getElementById(containerId)?.classList.remove('is-open');
-      renderCustomDropdown(containerId, st.options, value, st.onChange);
-      if (typeof st.onChange === 'function') {
-        st.onChange(value);
-      }
-    }
-
-    document.addEventListener('click', () => {
-      document.querySelectorAll('.custom-dropdown.is-open').forEach((el) => el.classList.remove('is-open'));
-    });
-
-    // カスタム確認モーダル
-    function showConfirmModal(message, title = '削除の確認', okLabel = '削除する') {
-      return new Promise((resolve) => {
-        confirmModalResolver = resolve;
-        document.getElementById('confirm-modal-title').textContent = title;
-        document.getElementById('confirm-modal-message').textContent = message;
-        document.getElementById('confirm-modal-ok-btn').textContent = okLabel;
-        openModal('confirm-modal');
-      });
-    }
-
-    function resolveConfirmModal(result) {
-      closeModal('confirm-modal');
-      if (confirmModalResolver) {
-        const fn = confirmModalResolver;
-        confirmModalResolver = null;
-        fn(result);
-      }
-    }
-
-    // 左下カスタムトースト通知
-    function showToast(message, type = 'success', duration = 3500) {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-
-      const toast = document.createElement('div');
-      toast.className = `toast-popup is-${type}`;
-
-      const iconClass =
-        type === 'error'
-          ? 'fa-circle-exclamation'
-          : type === 'info'
-          ? 'fa-circle-info'
-          : 'fa-circle-check';
-
-      toast.innerHTML = `
-        <div style="display: flex; align-items: center; gap: 0.6rem; min-width: 0;">
-          <span class="icon is-small" style="flex-shrink: 0;"><i class="fa-solid ${iconClass}"></i></span>
-          <span>${escapeHtml(message)}</span>
-        </div>
-        <button type="button" class="toast-close-btn" aria-label="閉じる">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      `;
-
-      const removeToast = () => {
-        if (toast.classList.contains('is-hiding')) return;
-        toast.classList.add('is-hiding');
-        setTimeout(() => toast.remove(), 280);
-      };
-
-      toast.querySelector('.toast-close-btn').addEventListener('click', removeToast);
-      container.appendChild(toast);
-
-      setTimeout(removeToast, duration);
-    }
-
-    function memberFetch(url, options = {}) {
-      const headers = Object.assign({}, options.headers || {});
-      if (siteToken) headers['X-Site-Token'] = siteToken;
-      if (adminToken) headers['Authorization'] = `Bearer ${adminToken}`;
-      return fetch(url, Object.assign({}, options, { headers }));
-    }
-
-
-    document.addEventListener('DOMContentLoaded', async () => {
-      updateAdminButtonState();
-      initPublicDropdowns();
-      await checkSiteAccess();
-    });
-
-    function initPublicDropdowns() {
-      renderCustomDropdown(
-        'dd-works-sort',
-        [
-          { value: 'date_desc', label: '作成日時（新しい順・降順）', icon: 'fa-solid fa-arrow-down-wide-short' },
-          { value: 'date_asc', label: '作成日時（古い順・昇順）', icon: 'fa-solid fa-arrow-up-short-wide' },
-          { value: 'attr_asc', label: '属性順（昇順 A→Z）', icon: 'fa-solid fa-tags' },
-          { value: 'attr_desc', label: '属性順（降順 Z→A）', icon: 'fa-solid fa-tags' },
-        ],
-        'date_desc',
-        () => renderWorks()
-      );
-    }
-
-    async function checkSiteAccess() {
-      try {
-        const res = await memberFetch('/api/site-status');
-        const status = await res.json();
-        if (status.authorized) {
-          if (status.token && !siteToken) {
-            siteToken = status.token;
-            sessionStorage.setItem('it_club_site_token', siteToken);
-          }
-          enterMainApp();
-        } else {
-          document.getElementById('site-lock-screen').classList.remove('hidden');
-        }
-      } catch (e) {
-        document.getElementById('site-lock-screen').classList.remove('hidden');
-      }
-    }
-
-    async function unlockSite() {
-      const password = document.getElementById('site-password-input').value;
-      const rememberMode = document.querySelector('input[name="remember-mode"]:checked')?.value || 'browser';
-
-      const res = await fetch('/api/site-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password, rememberMode }),
-      });
-      const data = await res.json();
-
-      if (data.success) {
-        siteToken = data.token;
-        if (rememberMode === 'browser' || rememberMode === 'ip') {
-          localStorage.setItem('it_club_site_token', siteToken);
-        } else {
-          sessionStorage.setItem('it_club_site_token', siteToken);
-        }
-        document.getElementById('site-lock-error').classList.add('hidden');
-        enterMainApp();
-        showToast('ポータルに入室しました', 'success', 2500);
-      } else {
-        document.getElementById('site-lock-error').classList.remove('hidden');
-        showToast('部員用パスワードが正しくありません', 'error');
-      }
-    }
-
-    async function enterMainApp() {
-      document.getElementById('site-lock-screen').classList.add('hidden');
-      document.getElementById('main-app-container').classList.remove('hidden');
-      await loadPublicData();
-      await loadSchedule();
-      if (window.location.hash === '#works') {
-        showWorksView(false);
-      }
-    }
-
-    window.addEventListener('hashchange', () => {
-      if (window.location.hash === '#works') {
-        showWorksView(false);
-      } else {
-        showPublicView(false);
-      }
-    });
-
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
-
-    function formatRichContent(rawHtml) {
-      if (!rawHtml) return '詳細本文はありません。';
-      const template = document.createElement('template');
-      template.innerHTML = rawHtml;
-
-      const allowedTags = new Set([
-        'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE',
-        'BR', 'P', 'DIV', 'SPAN', 'FONT', 'UL', 'OL', 'LI', 'A', 'IFRAME', 'BLOCKQUOTE', 'CODE', 'PRE'
-      ]);
-
-      function sanitizeNode(node) {
-        if (node.nodeType === Node.TEXT_NODE) {
-          const text = node.textContent;
-          const urlRegex = /(https?:\/\/[^\s<>"'）)」』】]+)/g;
-          if (!urlRegex.test(text)) return;
-
-          const frag = document.createDocumentFragment();
-          let lastIdx = 0;
-          text.replace(urlRegex, (match, url, offset) => {
-            if (offset > lastIdx) {
-              frag.appendChild(document.createTextNode(text.slice(lastIdx, offset)));
-            }
-            const a = document.createElement('a');
-            a.href = url;
-            a.textContent = url;
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
-            frag.appendChild(a);
-            lastIdx = offset + match.length;
-          });
-          if (lastIdx < text.length) {
-            frag.appendChild(document.createTextNode(text.slice(lastIdx)));
-          }
-          node.parentNode.replaceChild(frag, node);
-          return;
-        }
-
-        if (node.nodeType !== Node.ELEMENT_NODE) {
-          node.remove();
-          return;
-        }
-
-        const tag = node.tagName;
-        if (!allowedTags.has(tag)) {
-          const textNode = document.createTextNode(node.textContent);
-          node.parentNode.replaceChild(textNode, node);
-          return;
-        }
-
-        if (tag === 'IFRAME') {
-          const src = (node.getAttribute('src') || '').trim();
-          const width = node.getAttribute('width') || '100%';
-          const height = node.getAttribute('height') || '420';
-          while (node.attributes.length > 0) {
-            node.removeAttribute(node.attributes[0].name);
-          }
-          if (/^https:\/\//i.test(src)) {
-            node.setAttribute('src', src);
-            node.setAttribute('width', width);
-            node.setAttribute('height', height);
-            node.setAttribute('frameborder', '0');
-            node.setAttribute('allowfullscreen', 'true');
-            node.setAttribute('loading', 'lazy');
-          } else {
-            node.remove();
-          }
-          return;
-        }
-
-        const color = node.style ? node.style.color : '';
-        const fontColorAttr = tag === 'FONT' ? node.getAttribute('color') : '';
-        const hrefAttr = tag === 'A' ? node.getAttribute('href') : '';
-
-        while (node.attributes.length > 0) {
-          node.removeAttribute(node.attributes[0].name);
-        }
-
-        if (color) node.style.color = color;
-        if (fontColorAttr) node.style.color = fontColorAttr;
-
-        if (tag === 'A') {
-          if (hrefAttr && /^https?:\/\//i.test(hrefAttr.trim())) {
-            node.setAttribute('href', hrefAttr.trim());
-            node.setAttribute('target', '_blank');
-            node.setAttribute('rel', 'noopener noreferrer');
-          } else {
-            node.removeAttribute('href');
-          }
-          return;
-        }
-
-        Array.from(node.childNodes).forEach(sanitizeNode);
-      }
-
-      Array.from(template.content.childNodes).forEach(sanitizeNode);
-      return template.innerHTML;
-    }
-
-
-
-
-
-    function openModal(id) {
-      document.getElementById(id).classList.add('is-active');
-    }
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('is-active');
-    }
-
-    function hideAllViews() {
-      document.getElementById('public-view').classList.add('hidden');
-      document.getElementById('works-view').classList.add('hidden');
-    }
-
-    function returnToHome(event) {
-      if (event) event.preventDefault();
-      showPublicView();
-    }
-
-    function showWorksView(updateHash = true) {
-      hideAllViews();
-      document.getElementById('works-view').classList.remove('hidden');
-      if (updateHash) history.pushState(null, '', '#works');
-      populateWorksFilterOptions();
-      renderWorks();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function showPublicView(updateHash = true) {
-      hideAllViews();
-      document.getElementById('public-view').classList.remove('hidden');
-      if (updateHash && window.location.hash === '#works') {
-        history.pushState(null, '', window.location.pathname);
-      }
-      loadPublicData();
-      loadSchedule();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function applyHeroDesign(settings) {
-      const hero = document.getElementById('main-hero-section');
-      if (!hero) return;
-
-      const mode = settings.hero_bg_mode || 'default';
-      const color = settings.hero_bg_color || '#0ea5e9';
-      const image = settings.hero_bg_image || '';
-
-      hero.classList.remove('is-default-theme', 'has-bg-image');
-      hero.style.background = '';
-      hero.style.backgroundImage = '';
-
-      if (mode === 'color') {
-        hero.style.background = color;
-      } else if (mode === 'image' && image) {
-        hero.classList.add('has-bg-image');
-        hero.style.backgroundImage = `url("${image.replace(/"/g, '%22')}")`;
-      } else {
-        hero.classList.add('is-default-theme');
-      }
-    }
-
-    // 公開データ取得＆描画
-    async function loadPublicData() {
-      try {
-        const res = await memberFetch('/api/public-data');
-        if (res.status === 401) return;
-        appData = await res.json();
-
-        const s = appData.settings || {};
-        document.getElementById('card-drive-link').href = s.drive_url || '#';
-        document.getElementById('works-count-badge').textContent = (appData.works || []).length;
-
-        applyHeroDesign(s);
-        renderAnnouncements();
-        renderSnsLinks();
-        populateWorksFilterOptions();
-        renderWorks();
-      } catch (e) {
-        console.error('データ取得エラー:', e);
-      }
-    }
-
-    // ホーム画面の登録済み外部リンク・SNS描画（スマホ・長文対応）
-    function renderSnsLinks() {
-      const container = document.getElementById('sns-links-section');
-      const wrapper = document.getElementById('sns-links-wrapper');
-      if (!container) return;
-
-      const links = appData.snsLinks || [];
-      if (links.length === 0) {
-        container.innerHTML = '';
-        if (wrapper) wrapper.classList.add('hidden');
-        return;
-      }
-      if (wrapper) wrapper.classList.remove('hidden');
-
-      container.innerHTML = links
-        .map((item) => {
-          const meta = detectSnsIcon(item.name, item.url);
-          const safeUrl = ensureAbsoluteUrl(item.url);
-          return `
-            <div class="box sns-link-box mb-3" style="border-left-color: ${escapeHtml(meta.color)};">
-              <div class="columns is-vcentered">
-                <div class="column is-8">
-                  <div style="display: flex; align-items: flex-start; gap: 0.85rem; min-width: 0;">
-                    <span class="site-icon-wrapper ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
-                      ${renderSiteIconHtml(meta, 'fa-lg', false)}
-                    </span>
-                    <div style="min-width: 0; flex: 1 1 auto;">
-                      <h3 class="title is-4 mb-1">${escapeHtml(item.name)}</h3>
-                      <p class="is-size-7 has-text-grey">
-                        ${escapeHtml(item.url)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                <div class="column is-4 has-text-right-tablet">
-                  <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="button is-info is-outlined sns-open-btn">
-                    <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-                    <span>リンクを開く</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-          `;
-        })
-        .join('');
-    }
-
-    // 活動予定取得＆描画
-    async function loadSchedule() {
-      const container = document.getElementById('schedule-list');
-      try {
-        const res = await memberFetch('/api/schedule');
-        const data = await res.json();
-
-        if (!data.schedules || data.schedules.length === 0) {
-          container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（またはスプレッドシート未設定です）。</div></div>`;
-          return;
-        }
-
-        container.innerHTML = data.schedules
-          .map(
-            (item, idx) => `
+        <div class="columns is-multiline">
           <div class="column is-4">
-            <div class="box schedule-card">
-              <span class="tag is-info is-light mb-2">${idx === 0 ? '次回活動' : `第${idx + 1}回`}</span>
-              <p class="title is-4 mb-1">${escapeHtml(item.date)}</p>
-              <p class="subtitle is-6 has-text-grey">
-                <span class="icon is-small mr-1"><i class="fa-regular fa-clock"></i></span>
-                ${escapeHtml(item.time)}
+            <div class="box feature-card">
+              <div class="feature-icon-circle">
+                <i class="fa-solid fa-gamepad fa-lg"></i>
+              </div>
+              <h3 class="title is-5 mb-2">ゲーム・アプリ開発</h3>
+              <p class="is-size-6 has-text-grey">
+                UnityやPython、Web技術を使い、文化祭展示向けのオリジナルゲームや便利ツールを制作しています。
               </p>
             </div>
-          </div>`
-          )
-          .join('');
-      } catch (e) {
-        container.innerHTML = `<div class="column is-12"><div class="notification is-danger is-light">予定の読み込みに失敗しました。</div></div>`;
-      }
-    }
+          </div>
 
-    // お知らせ一覧描画
-    function renderAnnouncements() {
-      const list = document.getElementById('announcement-list');
-      if (!appData.announcements || appData.announcements.length === 0) {
-        list.innerHTML = '<p class="has-text-grey">現在お知らせはありません。</p>';
-        return;
-      }
-
-      list.innerHTML = appData.announcements
-        .map(
-          (item) => `
-        <div id="news-card-${item.id}" class="box news-card ${item.is_pinned ? 'is-pinned' : ''} mb-3" onclick="toggleAnnouncement(event, ${item.id})">
-          <div class="level is-mobile mb-0">
-            <div class="level-left" style="flex-shrink: 1; min-width: 0;">
-              <div style="min-width: 0;">
-                <p class="is-size-7 has-text-grey mb-1">
-                  ${
-                    item.is_pinned
-                      ? '<span class="tag is-warning mr-2"><i class="fa-solid fa-thumbtack mr-1"></i>ピン留め</span>'
-                      : ''
-                  }
-                  <span>${escapeHtml(item.created_at)}</span>
-                </p>
-                ${
-                  item.updated_at
-                    ? `<p class="is-size-7 has-text-grey mb-1">（編集日: ${escapeHtml(item.updated_at)}）</p>`
-                    : ''
-                }
-                <p class="title is-5 mb-1">${escapeHtml(item.title)}</p>
-                <p class="subtitle is-6 has-text-grey mb-0">${escapeHtml(item.subtitle || '')}</p>
+          <div class="column is-4">
+            <div class="box feature-card">
+              <div class="feature-icon-circle">
+                <i class="fa-solid fa-globe fa-lg"></i>
               </div>
-            </div>
-            <div class="level-right ml-3" style="flex-shrink: 0;">
-              <span class="icon has-text-info news-chevron">
-                <i class="fa-solid fa-chevron-down"></i>
-              </span>
+              <h3 class="title is-5 mb-2">Webデザイン・システム構築</h3>
+              <p class="is-size-6 has-text-grey">
+                HTML/CSS/JavaScriptやクラウド環境を活用し、このサイトのようなWebサービスや部内システムの設計・運用を行っています。
+              </p>
             </div>
           </div>
-          <div class="news-detail-body" onclick="event.stopPropagation()">${formatRichContent(item.content)}</div>
-        </div>`
-        )
-        .join('');
-    }
 
-    function toggleAnnouncement(event, id) {
-      if (event && event.target && event.target.closest('a, iframe')) return;
-      const card = document.getElementById(`news-card-${id}`);
-      if (!card) return;
-      card.classList.toggle('is-expanded');
-    }
+          <div class="column is-4">
+            <div class="box feature-card">
+              <div class="feature-icon-circle">
+                <i class="fa-solid fa-wand-magic-sparkles fa-lg"></i>
+              </div>
+              <h3 class="title is-5 mb-2">DTM・映像・デジタル表現</h3>
+              <p class="is-size-6 has-text-grey">
+                オリジナルBGMの作曲、動画編集、スライド発表資料など、幅広いデジタルクリエイティブに挑戦しています。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
 
-    // 作品一覧ページのカスタムドロップダウン選択肢を更新
-    function populateWorksFilterOptions() {
-      const attrs = appData.attributes || [];
-      const prevAttr = getCustomDropdownValue('dd-works-filter-attr');
-      const attrOptions = [{ value: '', label: 'すべての属性', icon: 'fa-solid fa-layer-group' }].concat(
-        attrs.map((a) => ({ value: String(a.id), label: a.name, color: a.color }))
-      );
-      renderCustomDropdown('dd-works-filter-attr', attrOptions, prevAttr, () => renderWorks());
+      <hr class="my-6" />
 
-      const tagSet = new Set();
-      (appData.works || []).forEach((w) => {
-        (w.tags || '')
-          .split(/[,、]/)
-          .map((t) => t.trim())
-          .filter(Boolean)
-          .forEach((t) => tagSet.add(t));
-      });
-      const prevTag = getCustomDropdownValue('dd-works-filter-tag');
-      const tagOptions = [{ value: '', label: 'すべてのタグ', icon: 'fa-solid fa-hashtag' }].concat(
-        Array.from(tagSet)
-          .sort()
-          .map((t) => ({ value: t, label: `#${t}`, icon: 'fa-solid fa-tag' }))
-      );
-      renderCustomDropdown('dd-works-filter-tag', tagOptions, prevTag, () => renderWorks());
-    }
+      <!-- 2. サイト内アクセス導線 -->
+      <div class="mb-6">
+        <div class="has-text-centered mb-5">
+          <p class="has-text-info has-text-weight-bold is-size-7 is-uppercase mb-1" style="letter-spacing: 0.08em;">PORTAL & GALLERY</p>
+          <h2 class="title is-3 mb-2">各ページへのご案内</h2>
+        </div>
 
-    // 作品一覧描画
-    function renderWorks() {
-      const list = document.getElementById('works-list');
-      if (!list) return;
-
-      const query = (document.getElementById('works-search-input')?.value || '').trim().toLowerCase();
-      const filterAttrId = getCustomDropdownValue('dd-works-filter-attr');
-      const filterTag = getCustomDropdownValue('dd-works-filter-tag');
-      const sortMode = getCustomDropdownValue('dd-works-sort') || 'date_desc';
-
-      let filtered = (appData.works || []).filter((w) => {
-        const wTags = (w.tags || '')
-          .split(/[,、]/)
-          .map((t) => t.trim())
-          .filter(Boolean);
-
-        if (filterAttrId && String(w.attribute_id || '') !== filterAttrId) return false;
-        if (filterTag && !wTags.includes(filterTag)) return false;
-
-        if (!query) return true;
-        return (
-          (w.title || '').toLowerCase().includes(query) ||
-          (w.author || '').toLowerCase().includes(query) ||
-          (w.description || '').toLowerCase().includes(query) ||
-          (w.attribute_name || '').toLowerCase().includes(query) ||
-          wTags.some((t) => t.toLowerCase().includes(query))
-        );
-      });
-
-      filtered.sort((a, b) => {
-        if (sortMode === 'date_asc') {
-          return (a.id || 0) - (b.id || 0);
-        }
-        if (sortMode === 'attr_asc') {
-          const attrA = a.attribute_name || 'んんん';
-          const attrB = b.attribute_name || 'んんん';
-          const cmp = attrA.localeCompare(attrB, 'ja');
-          return cmp !== 0 ? cmp : (b.id || 0) - (a.id || 0);
-        }
-        if (sortMode === 'attr_desc') {
-          const attrA = a.attribute_name || '';
-          const attrB = b.attribute_name || '';
-          const cmp = attrB.localeCompare(attrA, 'ja');
-          return cmp !== 0 ? cmp : (b.id || 0) - (a.id || 0);
-        }
-        return (b.id || 0) - (a.id || 0);
-      });
-
-      if (filtered.length === 0) {
-        list.innerHTML =
-          '<div class="column is-12"><div class="notification is-info is-light">条件に一致する作品が見つかりませんでした。</div></div>';
-        return;
-      }
-
-      list.innerHTML = filtered
-        .map((w) => {
-          const wTags = (w.tags || '')
-            .split(/[,、]/)
-            .map((t) => t.trim())
-            .filter(Boolean);
-          const borderColor = w.attribute_color || '#38bdf8';
-          return `
-          <div class="column is-12-mobile is-6-tablet is-4-desktop">
-            <div class="box work-card" style="border-top-color: ${escapeHtml(borderColor)};">
-              <div style="min-width: 0;">
-                <div class="tags mb-2">
-                  ${
-                    w.attribute_name
-                      ? `<span class="tag has-text-white has-text-weight-bold" style="background-color: ${escapeHtml(
-                          w.attribute_color || '#0ea5e9'
-                        )};">${escapeHtml(w.attribute_name)}</span>`
-                      : ''
-                  }
-                  <span class="tag is-dark">制作: ${escapeHtml(w.author)}</span>
+        <div class="columns is-multiline">
+          <!-- 作品展示ギャラリーカード -->
+          <div class="column is-6">
+            <div class="box gateway-card" style="border-left: 5px solid #f59e0b;">
+              <div class="mb-4">
+                <div class="is-flex is-align-items-center is-justify-content-space-between mb-2">
+                  <span class="title is-4 mb-0">
+                    <span class="icon has-text-warning mr-1"><i class="fa-solid fa-display"></i></span>
+                    作品展示ギャラリー
+                  </span>
+                  <span id="gateway-showcase-status" class="tag is-light">公開期間外</span>
                 </div>
-                <h4 class="title is-5 mb-2">${escapeHtml(w.title)}</h4>
-                <p class="is-size-6 mb-3">${escapeHtml(w.description || '部員制作の作品です')}</p>
-                ${
-                  wTags.length > 0
-                    ? `<div class="tags mb-3">${wTags
-                        .map((t) => `<span class="tag is-small is-info is-light">#${escapeHtml(t)}</span>`)
-                        .join('')}</div>`
-                    : ''
-                }
+                <p class="is-size-6 has-text-grey">
+                  文化祭や学校説明会などの公開期間中に、部員の制作作品（映像・音楽・スライド・HTML作品など）を専用プレイヤーで体験できます。
+                </p>
               </div>
               <div>
-                <a href="${escapeHtml(ensureAbsoluteUrl(w.url))}" target="_blank" rel="noopener" class="button is-info is-outlined is-fullwidth" onclick="event.stopPropagation()">
-                  <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-                  <span>作品を開く</span>
+                <a id="gateway-showcase-btn" href="/showcase.html" class="button is-light is-fullwidth" aria-disabled="true">
+                  <span class="icon"><i class="fa-solid fa-clock"></i></span>
+                  <span id="gateway-showcase-btn-label">現在は公開期間外です</span>
                 </a>
               </div>
             </div>
-          </div>`;
-        })
-        .join('');
-    }
+          </div>
 
-    // ================= 部員からの作品登録申請モーダル =================
-    function openWorkRequestModal() {
-      document.getElementById('req-work-title').value = '';
-      document.getElementById('req-work-author').value = '';
-      document.getElementById('req-work-tags').value = '';
-      document.getElementById('req-work-url').value = '';
-      document.getElementById('req-work-desc').value = '';
+          <!-- 部員専用ポータルカード -->
+          <div class="column is-6">
+            <div class="box gateway-card" style="border-left: 5px solid #0ea5e9;">
+              <div class="mb-4">
+                <div class="is-flex is-align-items-center is-justify-content-space-between mb-2">
+                  <span class="title is-4 mb-0">
+                    <span class="icon has-text-info mr-1"><i class="fa-solid fa-shield-halved"></i></span>
+                    部員専用ポータル
+                  </span>
+                  <span class="tag is-info is-light">部員限定</span>
+                </div>
+                <p class="is-size-6 has-text-grey">
+                  直近の活動スケジュール、部内お知らせ、共有Google Driveへのアクセス、作品アーカイブ一覧を確認できます（部員パスワードが必要です）。
+                </p>
+              </div>
+              <div>
+                <a href="/portal.html" class="button is-info is-fullwidth">
+                  <span class="icon"><i class="fa-solid fa-right-to-bracket"></i></span>
+                  <span>部員専用ポータルへ入る</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-      const attrs = appData.attributes || [];
-      const attrOptions = [{ value: '', label: '（属性なし）', icon: 'fa-regular fa-circle' }].concat(
-        attrs.map((a) => ({ value: String(a.id), label: a.name, color: a.color }))
-      );
-      renderCustomDropdown('dd-req-work-attr', attrOptions, '', null);
+      <!-- 3. 公式SNS・外部リンク一覧（管理画面から登録したものを表示） -->
+      <div id="landing-sns-wrapper" class="hidden">
+        <hr class="my-6" />
+        <div class="mb-4">
+          <div class="has-text-centered mb-5">
+            <p class="has-text-info has-text-weight-bold is-size-7 is-uppercase mb-1" style="letter-spacing: 0.08em;">OFFICIAL LINKS</p>
+            <h2 class="title is-3 mb-2">公式SNS・関連リンク</h2>
+            <p class="subtitle is-6 has-text-grey">活動の様子や最新情報はこちらからもご覧いただけます</p>
+          </div>
+          <div id="landing-sns-list"></div>
+        </div>
+      </div>
 
-      openModal('work-request-modal');
-    }
+    </div>
+  </section>
 
-    async function submitWorkRequest() {
-      const title = document.getElementById('req-work-title').value.trim();
-      const author = document.getElementById('req-work-author').value.trim();
-      const attribute_id = getCustomDropdownValue('dd-req-work-attr');
-      const tags = document.getElementById('req-work-tags').value.trim();
+  <!-- ================= フッター ================= -->
+  <footer class="footer py-5">
+    <div class="content has-text-centered">
+      <div class="gemini-badge mb-2">
+        <span class="icon gemini-sparkle"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+        <span>Built with Gemini</span>
+      </div>
+      <p class="is-size-7 has-text-grey mt-1">&copy; 情報技術部 公式ホームページ</p>
+    </div>
+  </footer>
 
-      let url = document.getElementById('req-work-url').value.trim();
-      if (url && !/^https?:\/\//i.test(url)) {
-        url = 'https://' + url;
-      }
-
-      const description = document.getElementById('req-work-desc').value.trim();
-
-      if (!title || !author || !url) {
-        showToast('作品タイトル・制作者・URLは必須です', 'error');
-        return;
-      }
-
-      const res = await memberFetch('/api/work-request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, author, attribute_id, tags, url, description }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
-        closeModal('work-request-modal');
-        showToast('作品の登録申請を送信しました！幹部の承認後に一覧へ公開されます。', 'success', 4500);
-      } else {
-        showToast(data.message || '申請の送信に失敗しました', 'error');
-      }
-    }
-
-    // Drive権限申請モーダル＆Googleアカウント自動取得
-    function openDriveModal() {
-      openModal('drive-modal');
-      initGoogleAutoFill();
-    }
-
-    function initGoogleAutoFill() {
-      const clientId = (appData.settings?.google_client_id || '').trim();
-      const box = document.getElementById('google-autofill-box');
-      const container = document.getElementById('google-signin-btn-container');
-
-      if (!clientId || typeof google === 'undefined' || !google.accounts) {
-        box.classList.add('hidden');
-        return;
-      }
-
-      box.classList.remove('hidden');
-      container.innerHTML = '';
-      google.accounts.id.initialize({
-        client_id: clientId,
-        callback: handleGoogleCredentialResponse,
-      });
-      google.accounts.id.renderButton(container, {
-        theme: 'outline',
-        size: 'medium',
-        text: 'continue_with',
-      });
-    }
-
-    function handleGoogleCredentialResponse(response) {
-      try {
-        const base64Url = response.credential.split('.')[1];
-        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-        const jsonPayload = decodeURIComponent(
-          atob(base64)
-            .split('')
-            .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-            .join('')
-        );
-        const profile = JSON.parse(jsonPayload);
-        if (profile.email) {
-          document.getElementById('req-email').value = profile.email;
-        }
-        if (profile.name && !document.getElementById('req-note').value) {
-          document.getElementById('req-note').value = profile.name;
-        }
-        showToast('Googleアカウントの情報を自動入力しました', 'info');
-      } catch (e) {
-        showToast('Googleアカウント情報の取得に失敗しました', 'error');
-      }
-    }
-
-    async function submitDriveRequest() {
-      const email = document.getElementById('req-email').value.trim();
-      const note = document.getElementById('req-note').value.trim();
-      if (!email) {
-        showToast('メールアドレスを入力してください', 'error');
-        return;
-      }
-
-      const res = await memberFetch('/api/drive-request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, note }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        showToast('申請を受け付けました！確認次第、共有権限を付与します。', 'success', 4500);
-        document.getElementById('req-email').value = '';
-        document.getElementById('req-note').value = '';
-        closeModal('drive-modal');
-      } else {
-        showToast(data.message || '申請の送信に失敗しました', 'error');
-      }
-    }
-
-
-
-    function updateAdminButtonState() {
-      const label = document.getElementById('nav-admin-label');
-      if (label) label.textContent = adminToken ? '管理画面へ' : '幹部ログイン';
-    }
-  </script>
+  <!-- 共通ヘルパー＆公開トップ専用スクリプト -->
+  <script src="/js/common.js"></script>
+  <script src="/js/landing.js"></script>
 </body>
 </html>

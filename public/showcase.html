@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>作品展示ギャラリー | 情報技術部</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    :root {
+      --aqua-primary: #0ea5e9;
+      --card-hover-shadow: 0 12px 28px rgba(14, 165, 233, 0.18);
+    }
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+    .showcase-hero {
+      background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 55%, #4f46e5 100%);
+      color: #ffffff;
+    }
+    .showcase-folder-card {
+      cursor: pointer;
+      border-left: 4px solid #f59e0b;
+      border-radius: 10px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .showcase-folder-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--card-hover-shadow);
+    }
+    .showcase-file-card {
+      cursor: pointer;
+      border-radius: 12px;
+      overflow: hidden;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .showcase-file-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--card-hover-shadow);
+    }
+    .showcase-thumb-box {
+      position: relative;
+      width: 100%;
+      height: 185px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .showcase-thumb-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s ease;
+    }
+    .showcase-file-card:hover .showcase-thumb-box img {
+      transform: scale(1.04);
+    }
+    .showcase-thumb-fallback {
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+    }
+    .showcase-type-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+    .showcase-play-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .showcase-file-card:hover .showcase-play-overlay {
+      opacity: 1;
+    }
+
+    /* シネマ風メディアプレイヤーモーダル */
+    .mp-modal-shell {
+      width: 96vw;
+      max-width: 1240px;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      z-index: 50;
+    }
+    .mp-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1.25rem;
+      background: #1e293b;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .mp-body-grid {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      min-height: 62vh;
+    }
+    .mp-stage-area {
+      background: #020617;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      min-width: 0;
+    }
+    .mp-info-sidebar {
+      background: #1e293b;
+      border-left: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    @media screen and (max-width: 900px) {
+      .mp-body-grid {
+        grid-template-columns: 1fr;
+      }
+      .mp-info-sidebar {
+        border-left: none;
+        border-top: 1px solid rgba(148, 163, 184, 0.2);
+      }
+    }
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- トースト通知 -->
+  <div id="toast-container" style="position: fixed; bottom: 1rem; left: 1rem; z-index: 9999;"></div>
+
+  <!-- ナビゲーションバー -->
+  <nav class="navbar is-spaced has-shadow" role="navigation">
+    <div class="container">
+      <div class="navbar-brand" style="width: 100%; justify-content: space-between; align-items: center;">
+        <a class="navbar-item has-text-weight-bold is-size-4" href="/index.html">
+          <span class="icon is-medium has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
+          <span>情報技術部</span>
+        </a>
+        <div class="navbar-item">
+          <a class="button is-small is-light" href="/index.html">
+            <span class="icon"><i class="fa-solid fa-house"></i></span>
+            <span>トップページへ戻る</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 読み込み中 -->
+  <div id="showcase-loading-screen" class="section has-text-centered py-6">
+    <progress class="progress is-small is-info" style="max-width: 320px; margin: 0 auto;" max="100"></progress>
+    <p class="mt-3 has-text-grey">展示ギャラリーを読み込んでいます...</p>
+  </div>
+
+  <!-- 非公開期間中の画面 -->
+  <div id="showcase-closed-screen" class="section hidden">
+    <div class="container" style="max-width: 560px;">
+      <div class="box has-text-centered p-6">
+        <span class="icon is-large has-text-grey mb-3"><i class="fa-solid fa-lock fa-3x"></i></span>
+        <h1 class="title is-4 mb-2">現在、一般公開期間外です</h1>
+        <p id="showcase-closed-msg" class="has-text-grey mb-5">
+          作品展示ギャラリーは文化祭や学校説明会などの公開期間中のみ閲覧できます。
+        </p>
+        <a href="/index.html" class="button is-info">
+          <span class="icon"><i class="fa-solid fa-arrow-left"></i></span>
+          <span>公式トップページへ戻る</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 公開中メイン画面 -->
+  <div id="showcase-main-screen" class="hidden">
+    <section class="hero is-small showcase-hero">
+      <div class="hero-body">
+        <div class="container">
+          <span class="tag is-warning has-text-weight-bold mb-2">
+            <i class="fa-solid fa-display mr-1"></i>一般公開ギャラリー
+          </span>
+          <h1 id="showcase-header-title" class="title is-2 has-text-white mb-2">情報技術部 作品展示ギャラリー</h1>
+          <p id="showcase-header-desc" class="subtitle is-5 has-text-white" style="opacity: 0.92;">
+            フォルダや作品カードをクリックして、部員の制作作品をご覧ください。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section pt-5">
+      <div class="container">
+        <!-- Drive風ツールバー（パンくず・検索・フィルタ・グリッド/リスト切替） -->
+        <div class="box mb-5">
+          <div class="level mb-3">
+            <div class="level-left">
+              <nav class="breadcrumb mb-0" aria-label="breadcrumbs">
+                <ul id="showcase-breadcrumbs"></ul>
+              </nav>
+            </div>
+            <div class="level-right">
+              <div class="buttons has-addons mb-0">
+                <button id="btn-view-grid" type="button" class="button is-small is-info" onclick="setShowcaseViewMode('grid')" title="グリッド表示">
+                  <span class="icon"><i class="fa-solid fa-grip"></i></span>
+                  <span>グリッド</span>
+                </button>
+                <button id="btn-view-list" type="button" class="button is-small" onclick="setShowcaseViewMode('list')" title="リスト表示">
+                  <span class="icon"><i class="fa-solid fa-list"></i></span>
+                  <span>リスト</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="columns is-vcentered">
+            <div class="column is-5">
+              <div class="control has-icons-left">
+                <input
+                  id="showcase-search-input"
+                  class="input is-small"
+                  type="text"
+                  placeholder="フォルダ名・作品名・コメントを検索..."
+                  oninput="onShowcaseSearchInput(this.value)"
+                />
+                <span class="icon is-small is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
+              </div>
+            </div>
+            <div class="column is-7">
+              <div id="showcase-filter-tabs" class="buttons mb-0"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- フォルダ＆作品一覧描画エリア -->
+        <div id="showcase-content-area"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= 独自プラグイン式メディアプレイヤーモーダル ================= -->
+  <div id="media-player-modal" class="modal">
+    <div class="modal-background" onclick="closeMediaPlayer()"></div>
+    <div class="mp-modal-shell">
+      <div class="mp-topbar">
+        <div style="display: flex; align-items: center; gap: 0.65rem; min-width: 0; flex: 1 1 auto;">
+          <span id="mp-type-badge" class="tag has-text-white has-text-weight-bold" style="background: #0ea5e9;">メディア</span>
+          <strong id="mp-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">作品タイトル</strong>
+        </div>
+
+        <div class="buttons mb-0">
+          <button id="mp-prev-btn" type="button" class="button is-small is-dark" onclick="navigateMediaPlayer(-1)">
+            <span class="icon"><i class="fa-solid fa-chevron-left"></i></span>
+            <span>前へ</span>
+          </button>
+          <span id="mp-counter" class="tag is-dark">1 / 1</span>
+          <button id="mp-next-btn" type="button" class="button is-small is-dark" onclick="navigateMediaPlayer(1)">
+            <span>次へ</span>
+            <span class="icon"><i class="fa-solid fa-chevron-right"></i></span>
+          </button>
+          <button type="button" class="button is-small is-danger" onclick="closeMediaPlayer()">
+            <span class="icon"><i class="fa-solid fa-xmark"></i></span>
+            <span>閉じる</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mp-body-grid">
+        <div id="mp-stage" class="mp-stage-area"></div>
+
+        <aside class="mp-info-sidebar">
+          <div>
+            <p class="is-size-7 has-text-grey-light is-uppercase has-text-weight-bold mb-2">作品情報</p>
+            <p class="is-size-7 has-text-grey-light">ファイル名</p>
+            <p id="mp-meta-name" class="has-text-weight-semibold mb-3" style="overflow-wrap: anywhere;">-</p>
+
+            <p class="is-size-7 has-text-grey-light">メディア形式</p>
+            <p id="mp-meta-type" class="mb-3">-</p>
+
+            <p class="is-size-7 has-text-grey-light">サイズ / 更新日時</p>
+            <p class="is-size-7 mb-3"><span id="mp-meta-size">-</span> / <span id="mp-meta-date">-</span></p>
+
+            <p class="is-size-7 has-text-grey-light">制作者コメント・説明</p>
+            <div style="background: rgba(15, 23, 42, 0.6); padding: 0.75rem; border-radius: 8px; font-size: 0.85rem; line-height: 1.6;">
+              <p id="mp-meta-desc" style="white-space: pre-wrap; overflow-wrap: anywhere;">-</p>
+            </div>
+          </div>
+
+          <div>
+            <a id="mp-download-btn" href="#" class="button is-info is-fullwidth hidden">
+              <span class="icon"><i class="fa-solid fa-download"></i></span>
+              <span>作品をダウンロード</span>
+            </a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/media-player.js"></script>
+  <script src="/js/showcase.js"></script>
+</body>
+</html>

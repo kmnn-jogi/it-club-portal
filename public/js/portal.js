@@ -1,0 +1,648 @@
+// =============================================================
+// ポータル画面専用スクリプト（index.js）
+// =============================================================
+
+document.addEventListener('DOMContentLoaded', async () => {
+  updateAdminButtonState();
+  initPublicDropdowns();
+  await checkSiteAccess();
+});
+
+function initPublicDropdowns() {
+  renderCustomDropdown(
+    'dd-works-sort',
+    [
+      { value: 'date_desc', label: '作成日時（新しい順・降順）', icon: 'fa-solid fa-arrow-down-wide-short' },
+      { value: 'date_asc', label: '作成日時（古い順・昇順）', icon: 'fa-solid fa-arrow-up-short-wide' },
+      { value: 'attr_asc', label: '属性順（昇順 A→Z）', icon: 'fa-solid fa-tags' },
+      { value: 'attr_desc', label: '属性順（降順 Z→A）', icon: 'fa-solid fa-tags' },
+    ],
+    'date_desc',
+    () => renderWorks()
+  );
+}
+
+async function checkSiteAccess() {
+  try {
+    const res = await memberFetch('/api/site-status');
+    const status = await res.json();
+    if (status.authorized) {
+      if (status.token && !siteToken) {
+        siteToken = status.token;
+        sessionStorage.setItem('it_club_site_token', siteToken);
+      }
+      enterMainApp();
+    } else {
+      document.getElementById('site-lock-screen').classList.remove('hidden');
+    }
+  } catch (e) {
+    document.getElementById('site-lock-screen').classList.remove('hidden');
+  }
+}
+
+async function unlockSite() {
+  const password = document.getElementById('site-password-input').value;
+  const rememberMode = document.querySelector('input[name="remember-mode"]:checked')?.value || 'browser';
+
+  const res = await fetch('/api/site-login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password, rememberMode }),
+  });
+  const data = await res.json();
+
+  if (data.success) {
+    siteToken = data.token;
+    if (rememberMode === 'browser' || rememberMode === 'ip') {
+      localStorage.setItem('it_club_site_token', siteToken);
+    } else {
+      sessionStorage.setItem('it_club_site_token', siteToken);
+    }
+    document.getElementById('site-lock-error').classList.add('hidden');
+    enterMainApp();
+    showToast('ポータルに入室しました', 'success', 2500);
+  } else {
+    document.getElementById('site-lock-error').classList.remove('hidden');
+    showToast('部員用パスワードが正しくありません', 'error');
+  }
+}
+
+async function enterMainApp() {
+  document.getElementById('site-lock-screen').classList.add('hidden');
+  document.getElementById('main-app-container').classList.remove('hidden');
+  await loadPublicData();
+  await loadSchedule();
+  if (window.location.hash === '#works') {
+    showWorksView(false);
+  }
+}
+
+window.addEventListener('hashchange', () => {
+  if (window.location.hash === '#works') {
+    showWorksView(false);
+  } else {
+    showPublicView(false);
+  }
+});
+
+
+function formatRichContent(rawHtml) {
+  if (!rawHtml) return '詳細本文はありません。';
+  const template = document.createElement('template');
+  template.innerHTML = rawHtml;
+
+  const allowedTags = new Set([
+    'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE',
+    'BR', 'P', 'DIV', 'SPAN', 'FONT', 'UL', 'OL', 'LI', 'A', 'IFRAME', 'BLOCKQUOTE', 'CODE', 'PRE'
+  ]);
+
+  function sanitizeNode(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const text = node.textContent;
+      const urlRegex = /(https?:\/\/[^\s<>"'）)」』】]+)/g;
+      if (!urlRegex.test(text)) return;
+
+      const frag = document.createDocumentFragment();
+      let lastIdx = 0;
+      text.replace(urlRegex, (match, url, offset) => {
+        if (offset > lastIdx) {
+          frag.appendChild(document.createTextNode(text.slice(lastIdx, offset)));
+        }
+        const a = document.createElement('a');
+        a.href = url;
+        a.textContent = url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        frag.appendChild(a);
+        lastIdx = offset + match.length;
+      });
+      if (lastIdx < text.length) {
+        frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+      }
+      node.parentNode.replaceChild(frag, node);
+      return;
+    }
+
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      node.remove();
+      return;
+    }
+
+    const tag = node.tagName;
+    if (!allowedTags.has(tag)) {
+      const textNode = document.createTextNode(node.textContent);
+      node.parentNode.replaceChild(textNode, node);
+      return;
+    }
+
+    if (tag === 'IFRAME') {
+      const src = (node.getAttribute('src') || '').trim();
+      const width = node.getAttribute('width') || '100%';
+      const height = node.getAttribute('height') || '420';
+      while (node.attributes.length > 0) {
+        node.removeAttribute(node.attributes[0].name);
+      }
+      if (/^https:\/\//i.test(src)) {
+        node.setAttribute('src', src);
+        node.setAttribute('width', width);
+        node.setAttribute('height', height);
+        node.setAttribute('frameborder', '0');
+        node.setAttribute('allowfullscreen', 'true');
+        node.setAttribute('loading', 'lazy');
+      } else {
+        node.remove();
+      }
+      return;
+    }
+
+    const color = node.style ? node.style.color : '';
+    const fontColorAttr = tag === 'FONT' ? node.getAttribute('color') : '';
+    const hrefAttr = tag === 'A' ? node.getAttribute('href') : '';
+
+    while (node.attributes.length > 0) {
+      node.removeAttribute(node.attributes[0].name);
+    }
+
+    if (color) node.style.color = color;
+    if (fontColorAttr) node.style.color = fontColorAttr;
+
+    if (tag === 'A') {
+      if (hrefAttr && /^https?:\/\//i.test(hrefAttr.trim())) {
+        node.setAttribute('href', hrefAttr.trim());
+        node.setAttribute('target', '_blank');
+        node.setAttribute('rel', 'noopener noreferrer');
+      } else {
+        node.removeAttribute('href');
+      }
+      return;
+    }
+
+    Array.from(node.childNodes).forEach(sanitizeNode);
+  }
+
+  Array.from(template.content.childNodes).forEach(sanitizeNode);
+  return template.innerHTML;
+}
+
+
+
+
+
+
+function hideAllViews() {
+  document.getElementById('public-view').classList.add('hidden');
+  document.getElementById('works-view').classList.add('hidden');
+}
+
+function returnToHome(event) {
+  if (event) event.preventDefault();
+  showPublicView();
+}
+
+function showWorksView(updateHash = true) {
+  hideAllViews();
+  document.getElementById('works-view').classList.remove('hidden');
+  if (updateHash) history.pushState(null, '', '#works');
+  populateWorksFilterOptions();
+  renderWorks();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showPublicView(updateHash = true) {
+  hideAllViews();
+  document.getElementById('public-view').classList.remove('hidden');
+  if (updateHash && window.location.hash === '#works') {
+    history.pushState(null, '', window.location.pathname);
+  }
+  loadPublicData();
+  loadSchedule();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function applyHeroDesign(settings) {
+  const hero = document.getElementById('main-hero-section');
+  if (!hero) return;
+
+  const mode = settings.hero_bg_mode || 'default';
+  const color = settings.hero_bg_color || '#0ea5e9';
+  const image = settings.hero_bg_image || '';
+
+  hero.classList.remove('is-default-theme', 'has-bg-image');
+  hero.style.background = '';
+  hero.style.backgroundImage = '';
+
+  if (mode === 'color') {
+    hero.style.background = color;
+  } else if (mode === 'image' && image) {
+    hero.classList.add('has-bg-image');
+    hero.style.backgroundImage = `url("${image.replace(/"/g, '%22')}")`;
+  } else {
+    hero.classList.add('is-default-theme');
+  }
+}
+
+// 公開データ取得＆描画
+async function loadPublicData() {
+  try {
+    const res = await memberFetch('/api/public-data');
+    if (res.status === 401) return;
+    appData = await res.json();
+
+    const s = appData.settings || {};
+    document.getElementById('card-drive-link').href = s.drive_url || '#';
+    document.getElementById('works-count-badge').textContent = (appData.works || []).length;
+
+    applyHeroDesign(s);
+    renderAnnouncements();
+    renderSnsLinks();
+    populateWorksFilterOptions();
+    renderWorks();
+  } catch (e) {
+    console.error('データ取得エラー:', e);
+  }
+}
+
+// ホーム画面の登録済み外部リンク・SNS描画（スマホ・長文対応）
+function renderSnsLinks() {
+  const container = document.getElementById('sns-links-section');
+  const wrapper = document.getElementById('sns-links-wrapper');
+  if (!container) return;
+
+  const links = appData.snsLinks || [];
+  if (links.length === 0) {
+    container.innerHTML = '';
+    if (wrapper) wrapper.classList.add('hidden');
+    return;
+  }
+  if (wrapper) wrapper.classList.remove('hidden');
+
+  container.innerHTML = links
+    .map((item) => {
+      const meta = detectSnsIcon(item.name, item.url);
+      const safeUrl = ensureAbsoluteUrl(item.url);
+      return `
+        <div class="box sns-link-box mb-3" style="border-left-color: ${escapeHtml(meta.color)};">
+          <div class="columns is-vcentered">
+            <div class="column is-8">
+              <div style="display: flex; align-items: flex-start; gap: 0.85rem; min-width: 0;">
+                <span class="site-icon-wrapper ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
+                  ${renderSiteIconHtml(meta, 'fa-lg', false)}
+                </span>
+                <div style="min-width: 0; flex: 1 1 auto;">
+                  <h3 class="title is-4 mb-1">${escapeHtml(item.name)}</h3>
+                  <p class="is-size-7 has-text-grey">
+                    ${escapeHtml(item.url)}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div class="column is-4 has-text-right-tablet">
+              <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="button is-info is-outlined sns-open-btn">
+                <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                <span>リンクを開く</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+// 活動予定取得＆描画
+async function loadSchedule() {
+  const container = document.getElementById('schedule-list');
+  try {
+    const res = await memberFetch('/api/schedule');
+    const data = await res.json();
+
+    if (!data.schedules || data.schedules.length === 0) {
+      container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（またはスプレッドシート未設定です）。</div></div>`;
+      return;
+    }
+
+    container.innerHTML = data.schedules
+      .map(
+        (item, idx) => `
+      <div class="column is-4">
+        <div class="box schedule-card">
+          <span class="tag is-info is-light mb-2">${idx === 0 ? '次回活動' : `第${idx + 1}回`}</span>
+          <p class="title is-4 mb-1">${escapeHtml(item.date)}</p>
+          <p class="subtitle is-6 has-text-grey">
+            <span class="icon is-small mr-1"><i class="fa-regular fa-clock"></i></span>
+            ${escapeHtml(item.time)}
+          </p>
+        </div>
+      </div>`
+      )
+      .join('');
+  } catch (e) {
+    container.innerHTML = `<div class="column is-12"><div class="notification is-danger is-light">予定の読み込みに失敗しました。</div></div>`;
+  }
+}
+
+// お知らせ一覧描画
+function renderAnnouncements() {
+  const list = document.getElementById('announcement-list');
+  if (!appData.announcements || appData.announcements.length === 0) {
+    list.innerHTML = '<p class="has-text-grey">現在お知らせはありません。</p>';
+    return;
+  }
+
+  list.innerHTML = appData.announcements
+    .map(
+      (item) => `
+    <div id="news-card-${item.id}" class="box news-card ${item.is_pinned ? 'is-pinned' : ''} mb-3" onclick="toggleAnnouncement(event, ${item.id})">
+      <div class="level is-mobile mb-0">
+        <div class="level-left" style="flex-shrink: 1; min-width: 0;">
+          <div style="min-width: 0;">
+            <p class="is-size-7 has-text-grey mb-1">
+              ${
+                item.is_pinned
+                  ? '<span class="tag is-warning mr-2"><i class="fa-solid fa-thumbtack mr-1"></i>ピン留め</span>'
+                  : ''
+              }
+              <span>${escapeHtml(item.created_at)}</span>
+            </p>
+            ${
+              item.updated_at
+                ? `<p class="is-size-7 has-text-grey mb-1">（編集日: ${escapeHtml(item.updated_at)}）</p>`
+                : ''
+            }
+            <p class="title is-5 mb-1">${escapeHtml(item.title)}</p>
+            <p class="subtitle is-6 has-text-grey mb-0">${escapeHtml(item.subtitle || '')}</p>
+          </div>
+        </div>
+        <div class="level-right ml-3" style="flex-shrink: 0;">
+          <span class="icon has-text-info news-chevron">
+            <i class="fa-solid fa-chevron-down"></i>
+          </span>
+        </div>
+      </div>
+      <div class="news-detail-body" onclick="event.stopPropagation()">${formatRichContent(item.content)}</div>
+    </div>`
+    )
+    .join('');
+}
+
+function toggleAnnouncement(event, id) {
+  if (event && event.target && event.target.closest('a, iframe')) return;
+  const card = document.getElementById(`news-card-${id}`);
+  if (!card) return;
+  card.classList.toggle('is-expanded');
+}
+
+// 作品一覧ページのカスタムドロップダウン選択肢を更新
+function populateWorksFilterOptions() {
+  const attrs = appData.attributes || [];
+  const prevAttr = getCustomDropdownValue('dd-works-filter-attr');
+  const attrOptions = [{ value: '', label: 'すべての属性', icon: 'fa-solid fa-layer-group' }].concat(
+    attrs.map((a) => ({ value: String(a.id), label: a.name, color: a.color }))
+  );
+  renderCustomDropdown('dd-works-filter-attr', attrOptions, prevAttr, () => renderWorks());
+
+  const tagSet = new Set();
+  (appData.works || []).forEach((w) => {
+    (w.tags || '')
+      .split(/[,、]/)
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .forEach((t) => tagSet.add(t));
+  });
+  const prevTag = getCustomDropdownValue('dd-works-filter-tag');
+  const tagOptions = [{ value: '', label: 'すべてのタグ', icon: 'fa-solid fa-hashtag' }].concat(
+    Array.from(tagSet)
+      .sort()
+      .map((t) => ({ value: t, label: `#${t}`, icon: 'fa-solid fa-tag' }))
+  );
+  renderCustomDropdown('dd-works-filter-tag', tagOptions, prevTag, () => renderWorks());
+}
+
+// 作品一覧描画
+function renderWorks() {
+  const list = document.getElementById('works-list');
+  if (!list) return;
+
+  const query = (document.getElementById('works-search-input')?.value || '').trim().toLowerCase();
+  const filterAttrId = getCustomDropdownValue('dd-works-filter-attr');
+  const filterTag = getCustomDropdownValue('dd-works-filter-tag');
+  const sortMode = getCustomDropdownValue('dd-works-sort') || 'date_desc';
+
+  let filtered = (appData.works || []).filter((w) => {
+    const wTags = (w.tags || '')
+      .split(/[,、]/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    if (filterAttrId && String(w.attribute_id || '') !== filterAttrId) return false;
+    if (filterTag && !wTags.includes(filterTag)) return false;
+
+    if (!query) return true;
+    return (
+      (w.title || '').toLowerCase().includes(query) ||
+      (w.author || '').toLowerCase().includes(query) ||
+      (w.description || '').toLowerCase().includes(query) ||
+      (w.attribute_name || '').toLowerCase().includes(query) ||
+      wTags.some((t) => t.toLowerCase().includes(query))
+    );
+  });
+
+  filtered.sort((a, b) => {
+    if (sortMode === 'date_asc') {
+      return (a.id || 0) - (b.id || 0);
+    }
+    if (sortMode === 'attr_asc') {
+      const attrA = a.attribute_name || 'んんん';
+      const attrB = b.attribute_name || 'んんん';
+      const cmp = attrA.localeCompare(attrB, 'ja');
+      return cmp !== 0 ? cmp : (b.id || 0) - (a.id || 0);
+    }
+    if (sortMode === 'attr_desc') {
+      const attrA = a.attribute_name || '';
+      const attrB = b.attribute_name || '';
+      const cmp = attrB.localeCompare(attrA, 'ja');
+      return cmp !== 0 ? cmp : (b.id || 0) - (a.id || 0);
+    }
+    return (b.id || 0) - (a.id || 0);
+  });
+
+  if (filtered.length === 0) {
+    list.innerHTML =
+      '<div class="column is-12"><div class="notification is-info is-light">条件に一致する作品が見つかりませんでした。</div></div>';
+    return;
+  }
+
+  list.innerHTML = filtered
+    .map((w) => {
+      const wTags = (w.tags || '')
+        .split(/[,、]/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const borderColor = w.attribute_color || '#38bdf8';
+      return `
+      <div class="column is-12-mobile is-6-tablet is-4-desktop">
+        <div class="box work-card" style="border-top-color: ${escapeHtml(borderColor)};">
+          <div style="min-width: 0;">
+            <div class="tags mb-2">
+              ${
+                w.attribute_name
+                  ? `<span class="tag has-text-white has-text-weight-bold" style="background-color: ${escapeHtml(
+                      w.attribute_color || '#0ea5e9'
+                    )};">${escapeHtml(w.attribute_name)}</span>`
+                  : ''
+              }
+              <span class="tag is-dark">制作: ${escapeHtml(w.author)}</span>
+            </div>
+            <h4 class="title is-5 mb-2">${escapeHtml(w.title)}</h4>
+            <p class="is-size-6 mb-3">${escapeHtml(w.description || '部員制作の作品です')}</p>
+            ${
+              wTags.length > 0
+                ? `<div class="tags mb-3">${wTags
+                    .map((t) => `<span class="tag is-small is-info is-light">#${escapeHtml(t)}</span>`)
+                    .join('')}</div>`
+                : ''
+            }
+          </div>
+          <div>
+            <a href="${escapeHtml(ensureAbsoluteUrl(w.url))}" target="_blank" rel="noopener" class="button is-info is-outlined is-fullwidth" onclick="event.stopPropagation()">
+              <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+              <span>作品を開く</span>
+            </a>
+          </div>
+        </div>
+      </div>`;
+    })
+    .join('');
+}
+
+// ================= 部員からの作品登録申請モーダル =================
+function openWorkRequestModal() {
+  document.getElementById('req-work-title').value = '';
+  document.getElementById('req-work-author').value = '';
+  document.getElementById('req-work-tags').value = '';
+  document.getElementById('req-work-url').value = '';
+  document.getElementById('req-work-desc').value = '';
+
+  const attrs = appData.attributes || [];
+  const attrOptions = [{ value: '', label: '（属性なし）', icon: 'fa-regular fa-circle' }].concat(
+    attrs.map((a) => ({ value: String(a.id), label: a.name, color: a.color }))
+  );
+  renderCustomDropdown('dd-req-work-attr', attrOptions, '', null);
+
+  openModal('work-request-modal');
+}
+
+async function submitWorkRequest() {
+  const title = document.getElementById('req-work-title').value.trim();
+  const author = document.getElementById('req-work-author').value.trim();
+  const attribute_id = getCustomDropdownValue('dd-req-work-attr');
+  const tags = document.getElementById('req-work-tags').value.trim();
+
+  let url = document.getElementById('req-work-url').value.trim();
+  if (url && !/^https?:\/\//i.test(url)) {
+    url = 'https://' + url;
+  }
+
+  const description = document.getElementById('req-work-desc').value.trim();
+
+  if (!title || !author || !url) {
+    showToast('作品タイトル・制作者・URLは必須です', 'error');
+    return;
+  }
+
+  const res = await memberFetch('/api/work-request', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, author, attribute_id, tags, url, description }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok && data.success) {
+    closeModal('work-request-modal');
+    showToast('作品の登録申請を送信しました！幹部の承認後に一覧へ公開されます。', 'success', 4500);
+  } else {
+    showToast(data.message || '申請の送信に失敗しました', 'error');
+  }
+}
+
+// Drive権限申請モーダル＆Googleアカウント自動取得
+function openDriveModal() {
+  openModal('drive-modal');
+  initGoogleAutoFill();
+}
+
+function initGoogleAutoFill() {
+  const clientId = (appData.settings?.google_client_id || '').trim();
+  const box = document.getElementById('google-autofill-box');
+  const container = document.getElementById('google-signin-btn-container');
+
+  if (!clientId || typeof google === 'undefined' || !google.accounts) {
+    box.classList.add('hidden');
+    return;
+  }
+
+  box.classList.remove('hidden');
+  container.innerHTML = '';
+  google.accounts.id.initialize({
+    client_id: clientId,
+    callback: handleGoogleCredentialResponse,
+  });
+  google.accounts.id.renderButton(container, {
+    theme: 'outline',
+    size: 'medium',
+    text: 'continue_with',
+  });
+}
+
+function handleGoogleCredentialResponse(response) {
+  try {
+    const base64Url = response.credential.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    const profile = JSON.parse(jsonPayload);
+    if (profile.email) {
+      document.getElementById('req-email').value = profile.email;
+    }
+    if (profile.name && !document.getElementById('req-note').value) {
+      document.getElementById('req-note').value = profile.name;
+    }
+    showToast('Googleアカウントの情報を自動入力しました', 'info');
+  } catch (e) {
+    showToast('Googleアカウント情報の取得に失敗しました', 'error');
+  }
+}
+
+async function submitDriveRequest() {
+  const email = document.getElementById('req-email').value.trim();
+  const note = document.getElementById('req-note').value.trim();
+  if (!email) {
+    showToast('メールアドレスを入力してください', 'error');
+    return;
+  }
+
+  const res = await memberFetch('/api/drive-request', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, note }),
+  });
+  const data = await res.json();
+  if (data.success) {
+    showToast('申請を受け付けました！確認次第、共有権限を付与します。', 'success', 4500);
+    document.getElementById('req-email').value = '';
+    document.getElementById('req-note').value = '';
+    closeModal('drive-modal');
+  } else {
+    showToast(data.message || '申請の送信に失敗しました', 'error');
+  }
+}
+
+
+
+function updateAdminButtonState() {
+  const label = document.getElementById('nav-admin-label');
+  if (label) label.textContent = adminToken ? '管理画面へ' : '幹部ログイン';
+}

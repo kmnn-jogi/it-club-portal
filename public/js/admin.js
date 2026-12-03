@@ -1,0 +1,1311 @@
+// =============================================================
+// 幹部管理ダッシュボード専用スクリプト（admin.js）
+// =============================================================
+
+document.addEventListener('DOMContentLoaded', async () => {
+  initAdminDropdowns();
+  await initAdminPage();
+});
+
+function initAdminDropdowns() {
+  renderCustomDropdown(
+    'dd-hero-bg-mode',
+    [
+      { value: 'default', label: '標準（水色グラデーション）', icon: 'fa-solid fa-water' },
+      { value: 'color', label: 'カラー選択（好きな単色背景）', icon: 'fa-solid fa-fill-drip' },
+      { value: 'image', label: '写真化（画像URL または 写真アップロード）', icon: 'fa-solid fa-image' },
+    ],
+    'default',
+    () => updateHeroDesignInputs()
+  );
+
+  renderCustomDropdown(
+    'dd-sheet-filter-mode',
+    [
+      { value: 'exclude', label: '指定した文言を含む行を「除外」する', icon: 'fa-solid fa-ban' },
+      { value: 'include', label: '指定した文言を含む行「だけ表示」する', icon: 'fa-solid fa-filter' },
+    ],
+    'exclude',
+    null
+  );
+}
+
+async function initAdminPage() {
+  if (adminToken) {
+    // トークン有効性確認のため管理APIを試行
+    const testRes = await memberFetch('/api/admin/system-info');
+    if (testRes.ok) {
+      await enterAdminDashboard();
+      return;
+    }
+    adminToken = '';
+    sessionStorage.removeItem('it_club_token');
+  }
+  document.getElementById('admin-login-screen').classList.remove('hidden');
+}
+
+async function loginAdmin() {
+  const password = document.getElementById('admin-password-input').value;
+  const res = await fetch('/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  });
+  const data = await res.json();
+  if (data.success) {
+    adminToken = data.token;
+    sessionStorage.setItem('it_club_token', adminToken);
+    document.getElementById('admin-password-input').value = '';
+    document.getElementById('login-error').classList.add('hidden');
+    await enterAdminDashboard();
+    showToast('幹部ダッシュボードにログインしました', 'success');
+  } else {
+    document.getElementById('login-error').classList.remove('hidden');
+    showToast('幹部パスワードが正しくありません', 'error');
+  }
+}
+
+function logoutAdmin() {
+  adminToken = '';
+  sessionStorage.removeItem('it_club_token');
+  document.getElementById('main-app-container').classList.add('hidden');
+  document.getElementById('admin-login-screen').classList.remove('hidden');
+  showToast('ログアウトしました', 'info');
+}
+
+async function enterAdminDashboard() {
+  document.getElementById('admin-login-screen').classList.add('hidden');
+  document.getElementById('main-app-container').classList.remove('hidden');
+  await loadPublicData();
+  renderAdminLists();
+  loadWorkRequests();
+  loadDriveRequests();
+  loadHourlyViews();
+  loadSystemInfo();
+}
+
+async function loadPublicData() {
+  try {
+    const res = await memberFetch('/api/public-data');
+    if (!res.ok) return;
+    appData = await res.json();
+  } catch (e) {
+    console.error('データ取得エラー:', e);
+  }
+}
+
+
+
+function formatText(event, command) {
+  event.preventDefault();
+  document.getElementById('news-content-editor').focus();
+  document.execCommand(command, false, null);
+}
+
+function formatColor(event, hexColor) {
+  event.preventDefault();
+  const editor = document.getElementById('news-content-editor');
+  editor.focus();
+  document.execCommand('styleWithCSS', false, true);
+  document.execCommand('foreColor', false, hexColor);
+}
+
+function saveEditorSelection() {
+  const editor = document.getElementById('news-content-editor');
+  editor.focus();
+  const selection = window.getSelection();
+  if (selection && selection.rangeCount > 0) {
+    savedEditorRange = selection.getRangeAt(0).cloneRange();
+  } else {
+    savedEditorRange = null;
+  }
+  return selection;
+}
+
+function restoreEditorSelection() {
+  const editor = document.getElementById('news-content-editor');
+  editor.focus();
+  if (savedEditorRange) {
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(savedEditorRange);
+  }
+}
+
+function openInsertLinkModal(event) {
+  event.preventDefault();
+  const selection = saveEditorSelection();
+  const selectedText = selection ? selection.toString().trim() : '';
+  document.getElementById('link-modal-url').value = 'https://';
+  document.getElementById('link-modal-label').value = selectedText;
+  document.getElementById('link-modal-label-field').classList.toggle('hidden', Boolean(selectedText));
+  openModal('link-modal');
+  setTimeout(() => document.getElementById('link-modal-url').focus(), 50);
+}
+
+function confirmInsertLink() {
+  const url = document.getElementById('link-modal-url').value.trim();
+  const labelInput = document.getElementById('link-modal-label').value.trim();
+
+  if (!url || !/^https?:\/\//i.test(url)) {
+    showToast('http:// または https:// で始まるURLを入力してください', 'error');
+    return;
+  }
+
+  closeModal('link-modal');
+  restoreEditorSelection();
+
+  const currentSelection = window.getSelection();
+  const selectedText = currentSelection ? currentSelection.toString().trim() : '';
+
+  if (selectedText) {
+    document.execCommand('createLink', false, url);
+  } else {
+    const label = labelInput || url;
+    const aHtml = `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`;
+    document.execCommand('insertHTML', false, aHtml);
+  }
+  savedEditorRange = null;
+}
+
+function openEmbedCodeModal(event) {
+  event.preventDefault();
+  saveEditorSelection();
+  document.getElementById('embed-code-textarea').value = '';
+  openModal('embed-modal');
+  setTimeout(() => document.getElementById('embed-code-textarea').focus(), 50);
+}
+
+function confirmInsertEmbedCode() {
+  const rawCode = document.getElementById('embed-code-textarea').value.trim();
+  if (!rawCode) {
+    showToast('埋め込みコードを入力してください', 'error');
+    return;
+  }
+  if (!/<iframe/i.test(rawCode)) {
+    showToast('現在は <iframe ...> 形式の埋め込みコードに対応しています', 'error');
+    return;
+  }
+
+  closeModal('embed-modal');
+  restoreEditorSelection();
+  document.execCommand('insertHTML', false, `<div class="my-2">${rawCode}</div><p><br></p>`);
+  savedEditorRange = null;
+  showToast('埋め込みコードを本文に挿入しました', 'info');
+}
+
+
+
+function toggleAdminSidebar() {
+  const sidebar = document.getElementById('admin-sidebar');
+  const backdrop = document.getElementById('admin-sidebar-backdrop');
+  if (!sidebar) return;
+  if (window.innerWidth <= 1023) {
+    const isOpen = sidebar.classList.toggle('is-open-mobile');
+    if (backdrop) backdrop.classList.toggle('is-active', isOpen);
+  } else {
+    sidebar.classList.toggle('is-collapsed-desktop');
+  }
+}
+
+function closeAdminSidebarMobile() {
+  const sidebar = document.getElementById('admin-sidebar');
+  const backdrop = document.getElementById('admin-sidebar-backdrop');
+  if (sidebar) sidebar.classList.remove('is-open-mobile');
+  if (backdrop) backdrop.classList.remove('is-active');
+}
+
+function switchAdminTab(tabId) {
+  let activeItem = null;
+  document.querySelectorAll('.admin-sidebar-item').forEach((btn) => {
+    const match = btn.dataset.tab === tabId;
+    btn.classList.toggle('is-active', match);
+    if (match) activeItem = btn;
+  });
+  document.querySelectorAll('.admin-tab-pane').forEach((pane) => {
+    pane.classList.toggle('hidden', pane.id !== tabId);
+  });
+
+  if (activeItem) {
+    const groupEl = document.getElementById('admin-breadcrumb-group');
+    const labelEl = document.getElementById('admin-breadcrumb-label');
+    const headingEl = document.getElementById('admin-section-heading');
+    if (groupEl) groupEl.textContent = activeItem.dataset.group || '';
+    if (labelEl) labelEl.textContent = activeItem.dataset.label || '';
+    if (headingEl) headingEl.textContent = activeItem.dataset.label || '';
+  }
+
+  closeAdminSidebarMobile();
+
+  if (tabId === 'tab-work-requests') {
+    loadWorkRequests();
+  } else if (tabId === 'tab-security') {
+    loadHourlyViews();
+    loadSystemInfo();
+  }
+}
+
+function renderAdminLists() {
+  // お知らせ一覧
+  document.getElementById('admin-news-list').innerHTML = appData.announcements
+    .map(
+      (a) => `
+    <div class="box level">
+      <div class="level-left">
+        <div style="min-width: 0;">
+          <p class="has-text-weight-bold">
+            ${a.is_pinned ? '<span class="tag is-warning mr-2">ピン留め中</span>' : ''}
+            ${escapeHtml(a.title)}
+          </p>
+          <p class="is-size-7 has-text-grey">
+            ${escapeHtml(a.created_at)}
+            ${a.updated_at ? `（編集日: ${escapeHtml(a.updated_at)}）` : ''}
+            / ${escapeHtml(a.subtitle || '')}
+          </p>
+        </div>
+      </div>
+      <div class="level-right">
+        <div class="buttons">
+          <button class="button is-small is-info is-light" onclick="startEditAnnouncement(${a.id})">
+            <span class="icon"><i class="fa-solid fa-pen"></i></span>
+            <span>編集</span>
+          </button>
+          <button class="button is-small ${a.is_pinned ? 'is-warning' : 'is-light'}" onclick="togglePinAnnouncement(${a.id}, ${a.is_pinned ? 0 : 1})">
+            <span class="icon"><i class="fa-solid fa-thumbtack"></i></span>
+            <span>${a.is_pinned ? 'ピン解除' : 'ピン留め'}</span>
+          </button>
+          <button class="button is-small is-danger" onclick="deleteItem('announcements', ${a.id})">削除</button>
+        </div>
+      </div>
+    </div>`
+    )
+    .join('');
+
+  // 属性一覧＆カスタムドロップダウン更新
+  const attrs = appData.attributes || [];
+  document.getElementById('admin-attributes-list').innerHTML =
+    attrs.length === 0
+      ? '<span class="is-size-7 has-text-grey">登録済みの属性はまだありません。</span>'
+      : attrs
+          .map(
+            (attr) => `
+          <span class="tag is-medium has-text-white" style="background-color: ${escapeHtml(attr.color)};">
+            ${escapeHtml(attr.name)}
+            <button class="delete is-small ml-2" onclick="deleteAttribute(${attr.id})"></button>
+          </span>`
+          )
+          .join('');
+
+  const prevAdminAttr = getCustomDropdownValue('dd-admin-work-attr');
+  const adminAttrOptions = [{ value: '', label: '（属性なし）', icon: 'fa-regular fa-circle' }].concat(
+    attrs.map((a) => ({ value: String(a.id), label: a.name, color: a.color }))
+  );
+  renderCustomDropdown('dd-admin-work-attr', adminAttrOptions, prevAdminAttr, null);
+
+  // 作品一覧
+  document.getElementById('admin-works-list').innerHTML = appData.works
+    .map(
+      (w) => `
+    <div class="box level">
+      <div class="level-left">
+        <div style="min-width: 0;">
+          <p class="has-text-weight-bold">
+            ${
+              w.attribute_name
+                ? `<span class="tag has-text-white mr-2" style="background-color: ${escapeHtml(
+                    w.attribute_color || '#0ea5e9'
+                  )};">${escapeHtml(w.attribute_name)}</span>`
+                : ''
+            }
+            ${escapeHtml(w.title)}（${escapeHtml(w.author)}）
+          </p>
+          <p class="is-size-7 has-text-grey">
+            <a href="${escapeHtml(ensureAbsoluteUrl(w.url))}" target="_blank">${escapeHtml(w.url)}</a>
+            ${w.tags ? ` / タグ: ${escapeHtml(w.tags)}` : ''}
+          </p>
+        </div>
+      </div>
+      <div class="level-right">
+        <div class="buttons">
+          <button class="button is-small is-info is-light" onclick="startEditWork(${w.id})">
+            <span class="icon"><i class="fa-solid fa-pen"></i></span>
+            <span>編集</span>
+          </button>
+          <button class="button is-small is-danger" onclick="deleteItem('works', ${w.id})">削除</button>
+        </div>
+      </div>
+    </div>`
+    )
+    .join('');
+
+  // 外部リンク・SNSリンク一覧（並び替え対応）
+  const snsList = appData.snsLinks || [];
+  document.getElementById('admin-sns-list').innerHTML =
+    snsList.length === 0
+      ? '<p class="has-text-grey">登録済みの外部リンク・SNSはまだありません。</p>'
+      : snsList
+          .map((sns, idx) => {
+            const meta = detectSnsIcon(sns.name, sns.url);
+            const isFirst = idx === 0;
+            const isLast = idx === snsList.length - 1;
+            return `
+          <div
+            class="box level sns-admin-card"
+            draggable="true"
+            data-sns-id="${sns.id}"
+            ondragstart="handleSnsDragStart(event, ${idx})"
+            ondragover="handleSnsDragOver(event)"
+            ondragleave="handleSnsDragLeave(event)"
+            ondrop="handleSnsDrop(event, ${idx})"
+            ondragend="handleSnsDragEnd(event)"
+          >
+            <div class="level-left">
+              <div style="display: flex; align-items: center; gap: 0.65rem; min-width: 0;">
+                <span class="sns-drag-handle" title="ドラッグして並び替え">
+                  <i class="fa-solid fa-grip-vertical"></i>
+                </span>
+                <span class="tag is-light is-rounded has-text-weight-semibold" style="flex-shrink: 0;">${idx + 1}</span>
+                <span class="site-icon-wrapper ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
+                  ${renderSiteIconHtml(meta, 'fa-lg', false)}
+                </span>
+                <div style="min-width: 0;">
+                  <p class="has-text-weight-bold">${escapeHtml(sns.name)}</p>
+                  <p class="is-size-7 has-text-grey">
+                    <a href="${escapeHtml(ensureAbsoluteUrl(sns.url))}" target="_blank" rel="noopener">${escapeHtml(sns.url)}</a>
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div class="level-right">
+              <div class="buttons">
+                <button
+                  type="button"
+                  class="button is-small is-light"
+                  title="上へ移動"
+                  ${isFirst ? 'disabled' : ''}
+                  onclick="moveSnsLink(${idx}, -1)"
+                >
+                  <span class="icon"><i class="fa-solid fa-arrow-up"></i></span>
+                </button>
+                <button
+                  type="button"
+                  class="button is-small is-light"
+                  title="下へ移動"
+                  ${isLast ? 'disabled' : ''}
+                  onclick="moveSnsLink(${idx}, 1)"
+                >
+                  <span class="icon"><i class="fa-solid fa-arrow-down"></i></span>
+                </button>
+                <button type="button" class="button is-small is-info is-light" onclick="startEditSnsLink(${sns.id})">
+                  <span class="icon"><i class="fa-solid fa-pen"></i></span>
+                  <span>編集</span>
+                </button>
+                <button type="button" class="button is-small is-danger" onclick="deleteSnsLink(${sns.id})">削除</button>
+              </div>
+            </div>
+          </div>`;
+          })
+          .join('');
+
+  // 設定フォームへの反映
+  const s = appData.settings || {};
+  document.getElementById('set-sheet-url').value = s.sheet_url || '';
+  document.getElementById('set-sheet-page').value = s.sheet_page || '';
+  document.getElementById('set-sheet-date-range').value = s.sheet_date_range || 'A2:A100';
+  document.getElementById('set-sheet-time-range').value = s.sheet_time_range || 'B2:B100';
+  setCustomDropdownValue('dd-sheet-filter-mode', s.sheet_filter_mode || 'exclude');
+  document.getElementById('set-sheet-filter-keywords').value = s.sheet_filter_keywords || '';
+  document.getElementById('set-drive-url').value = s.drive_url || '';
+
+  // デザイン設定フォーム
+  setCustomDropdownValue('dd-hero-bg-mode', s.hero_bg_mode || 'default');
+  document.getElementById('set-hero-bg-color').value = s.hero_bg_color || '#0ea5e9';
+  document.getElementById('set-hero-bg-color-text').value = s.hero_bg_color || '#0ea5e9';
+  document.getElementById('set-hero-bg-image').value = s.hero_bg_image || '';
+  updateHeroDesignInputs();
+
+  // 展示公開設定フォームへの反映
+  const elScEnabled = document.getElementById('set-showcase-enabled');
+  if (elScEnabled) {
+    elScEnabled.checked = s.showcase_enabled === '1' || s.showcase_enabled === 'true';
+    document.getElementById('set-showcase-drive-url').value = s.showcase_drive_url || '';
+    document.getElementById('set-showcase-title').value = s.showcase_title || '';
+    document.getElementById('set-showcase-description').value = s.showcase_description || '';
+    document.getElementById('set-showcase-allow-download').checked =
+      s.showcase_allow_download === '1' || s.showcase_allow_download === 'true';
+  }
+}
+
+// ================= 外部リンク・SNSリンクの追加・編集・削除 =================
+function updateSnsIconPreview() {
+  const name = document.getElementById('sns-name')?.value || '';
+  const url = document.getElementById('sns-url')?.value || '';
+  const preview = document.getElementById('sns-icon-preview');
+  if (!preview) return;
+
+  const meta = detectSnsIcon(name, url);
+  preview.innerHTML = `
+    <span class="icon mr-1 ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
+      ${renderSiteIconHtml(meta, '', true)}
+    </span>
+    <span>${escapeHtml(meta.label)}</span>
+  `;
+}
+
+function startEditSnsLink(id) {
+  const target = (appData.snsLinks || []).find((s) => s.id === id);
+  if (!target) return;
+
+  document.getElementById('sns-edit-id').value = target.id;
+  document.getElementById('sns-name').value = target.name || '';
+  document.getElementById('sns-url').value = target.url || '';
+  updateSnsIconPreview();
+
+  document.getElementById('sns-form-heading').textContent = 'リンクを編集中';
+  document.getElementById('sns-submit-label').textContent = '変更を保存する';
+  document.getElementById('sns-cancel-edit-btn').classList.remove('hidden');
+
+  document.getElementById('sns-form-box').scrollIntoView({ behavior: 'smooth' });
+  showToast('リンクの編集モードに切り替えました', 'info', 2500);
+}
+
+function cancelEditSnsLink() {
+  document.getElementById('sns-edit-id').value = '';
+  document.getElementById('sns-name').value = '';
+  document.getElementById('sns-url').value = '';
+  updateSnsIconPreview();
+
+  document.getElementById('sns-form-heading').textContent = '新規外部リンク・SNSの追加';
+  document.getElementById('sns-submit-label').textContent = 'リンクを追加する';
+  document.getElementById('sns-cancel-edit-btn').classList.add('hidden');
+}
+
+async function saveSnsLink() {
+  const editId = document.getElementById('sns-edit-id').value.trim();
+  const name = document.getElementById('sns-name').value.trim();
+  let url = document.getElementById('sns-url').value.trim();
+
+  if (!name || !url) {
+    showToast('サイト名とURLを入力してください', 'error');
+    return;
+  }
+
+  if (!/^(https?:\/\/|mailto:|tel:)/i.test(url)) {
+    url = 'https://' + url;
+  }
+
+  const endpoint = editId ? `/api/admin/sns-links/${editId}` : '/api/admin/sns-links';
+  const method = editId ? 'PUT' : 'POST';
+
+  const res = await memberFetch(endpoint, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, url }),
+  });
+
+  if (res.ok) {
+    cancelEditSnsLink();
+    await loadPublicData();
+    renderAdminLists();
+    showToast(editId ? 'リンクを更新しました' : 'リンクを追加しました', 'success');
+  } else {
+    showToast('リンクの保存に失敗しました', 'error');
+  }
+}
+
+async function deleteSnsLink(id) {
+  const confirmed = await showConfirmModal('本当にこのリンクを削除しますか？この操作は取り消せません。');
+  if (!confirmed) return;
+
+  const res = await memberFetch(`/api/admin/sns-links/${id}`, {
+    method: 'DELETE',
+  });
+  if (res.ok) {
+    await loadPublicData();
+    renderAdminLists();
+    showToast('リンクを削除しました', 'success');
+  } else {
+    showToast('削除に失敗しました', 'error');
+  }
+}
+
+let draggedSnsIndex = null;
+
+function handleSnsDragStart(event, index) {
+  draggedSnsIndex = index;
+  event.dataTransfer.effectAllowed = 'move';
+  event.currentTarget.classList.add('is-dragging');
+}
+
+function handleSnsDragOver(event) {
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'move';
+  event.currentTarget.classList.add('is-drag-over');
+}
+
+function handleSnsDragLeave(event) {
+  event.currentTarget.classList.remove('is-drag-over');
+}
+
+function handleSnsDragEnd(event) {
+  event.currentTarget.classList.remove('is-dragging');
+  document.querySelectorAll('.sns-admin-card').forEach((el) => el.classList.remove('is-drag-over', 'is-dragging'));
+  draggedSnsIndex = null;
+}
+
+async function handleSnsDrop(event, targetIndex) {
+  event.preventDefault();
+  event.currentTarget.classList.remove('is-drag-over');
+  if (draggedSnsIndex === null || draggedSnsIndex === targetIndex) return;
+
+  const list = [...(appData.snsLinks || [])];
+  const [moved] = list.splice(draggedSnsIndex, 1);
+  list.splice(targetIndex, 0, moved);
+  appData.snsLinks = list;
+  renderAdminLists();
+  await persistSnsOrder();
+}
+
+async function moveSnsLink(index, direction) {
+  const list = [...(appData.snsLinks || [])];
+  const newIndex = index + direction;
+  if (newIndex < 0 || newIndex >= list.length) return;
+  const temp = list[index];
+  list[index] = list[newIndex];
+  list[newIndex] = temp;
+  appData.snsLinks = list;
+  renderAdminLists();
+  await persistSnsOrder();
+}
+
+async function persistSnsOrder() {
+  const ids = (appData.snsLinks || []).map((item) => item.id);
+  const res = await memberFetch('/api/admin/sns-links/reorder', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids }),
+  });
+  if (res.ok) {
+    showToast('リンクの表示順を保存しました', 'success', 2000);
+  } else {
+    showToast('並び順の保存に失敗しました', 'error');
+    await loadPublicData();
+    renderAdminLists();
+  }
+}
+
+// ================= お知らせの新規作成＆編集 =================
+function startEditAnnouncement(id) {
+  const target = appData.announcements.find((a) => a.id === id);
+  if (!target) return;
+
+  document.getElementById('news-edit-id').value = target.id;
+  document.getElementById('news-title').value = target.title || '';
+  document.getElementById('news-subtitle').value = target.subtitle || '';
+  document.getElementById('news-pinned').checked = Boolean(target.is_pinned);
+  document.getElementById('news-content-editor').innerHTML = target.content || '';
+
+  document.getElementById('news-form-heading').textContent = 'お知らせを編集中';
+  document.getElementById('news-submit-label').textContent = '変更を保存する';
+  document.getElementById('news-cancel-edit-btn').classList.remove('hidden');
+
+  document.getElementById('news-form-box').scrollIntoView({ behavior: 'smooth' });
+  showToast('編集モードに切り替えました', 'info', 2500);
+}
+
+function cancelEditAnnouncement() {
+  document.getElementById('news-edit-id').value = '';
+  document.getElementById('news-title').value = '';
+  document.getElementById('news-subtitle').value = '';
+  document.getElementById('news-pinned').checked = false;
+  document.getElementById('news-content-editor').innerHTML = '';
+
+  document.getElementById('news-form-heading').textContent = '新規お知らせの投稿';
+  document.getElementById('news-submit-label').textContent = 'お知らせを公開する';
+  document.getElementById('news-cancel-edit-btn').classList.add('hidden');
+}
+
+async function saveAnnouncement() {
+  const editId = document.getElementById('news-edit-id').value.trim();
+  const title = document.getElementById('news-title').value.trim();
+  const subtitle = document.getElementById('news-subtitle').value.trim();
+  const is_pinned = document.getElementById('news-pinned').checked;
+  const editor = document.getElementById('news-content-editor');
+  const content = editor.innerHTML.trim();
+
+  if (!title) {
+    showToast('タイトルを入力してください', 'error');
+    return;
+  }
+
+  const endpoint = editId ? `/api/admin/announcements/${editId}` : '/api/admin/announcements';
+  const method = editId ? 'PUT' : 'POST';
+
+  const res = await memberFetch(endpoint, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, subtitle, content, is_pinned }),
+  });
+  if (res.ok) {
+    cancelEditAnnouncement();
+    await loadPublicData();
+    renderAdminLists();
+    showToast(editId ? 'お知らせを更新しました' : 'お知らせを公開しました', 'success');
+  } else {
+    showToast('保存に失敗しました', 'error');
+  }
+}
+
+async function togglePinAnnouncement(id, nextState) {
+  const res = await memberFetch(`/api/admin/announcements/${id}/pin`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ is_pinned: nextState }),
+  });
+  if (res.ok) {
+    await loadPublicData();
+    renderAdminLists();
+    showToast(nextState ? 'お知らせをピン留めしました' : 'ピン留めを解除しました', 'success');
+  } else {
+    showToast('ピン留めの切り替えに失敗しました', 'error');
+  }
+}
+
+// ================= 属性の追加・削除 =================
+async function addWorkAttribute() {
+  const nameInput = document.getElementById('attr-name-input');
+  const colorInput = document.getElementById('attr-color-input');
+  const name = nameInput ? nameInput.value.trim() : '';
+  const color = colorInput ? colorInput.value : '#0ea5e9';
+
+  if (!name) {
+    showToast('属性名を入力してください', 'error');
+    return;
+  }
+
+  try {
+    const res = await memberFetch('/api/admin/attributes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, color }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+
+    if (res.ok && data.success) {
+      nameInput.value = '';
+      await loadPublicData();
+      renderAdminLists();
+      showToast(`属性「${name}」を追加しました`, 'success');
+    } else {
+      showToast(`属性の追加に失敗しました: ${data.error || data.message || res.status}`, 'error', 5000);
+    }
+  } catch (err) {
+    showToast(`通信エラーが発生しました: ${err.message}`, 'error', 5000);
+  }
+}
+
+async function deleteAttribute(id) {
+  const confirmed = await showConfirmModal('この属性を削除しますか？（設定済みの作品は「属性なし」になります）');
+  if (!confirmed) return;
+
+  const res = await memberFetch(`/api/admin/attributes/${id}`, {
+    method: 'DELETE',
+  });
+  if (res.ok) {
+    await loadPublicData();
+    renderAdminLists();
+    showToast('属性を削除しました', 'success');
+  } else {
+    showToast('属性の削除に失敗しました', 'error');
+  }
+}
+
+// ================= 作品の新規追加＆編集 =================
+function startEditWork(id) {
+  const target = appData.works.find((w) => w.id === id);
+  if (!target) return;
+
+  document.getElementById('work-edit-id').value = target.id;
+  document.getElementById('work-title').value = target.title || '';
+  document.getElementById('work-author').value = target.author || '';
+  setCustomDropdownValue('dd-admin-work-attr', target.attribute_id ? String(target.attribute_id) : '');
+  document.getElementById('work-tags').value = target.tags || '';
+  document.getElementById('work-url').value = target.url || '';
+  document.getElementById('work-desc').value = target.description || '';
+
+  document.getElementById('work-form-heading').textContent = '作品を編集中';
+  document.getElementById('work-submit-label').textContent = '変更を保存する';
+  document.getElementById('work-cancel-edit-btn').classList.remove('hidden');
+
+  document.getElementById('work-form-box').scrollIntoView({ behavior: 'smooth' });
+  showToast('作品の編集モードに切り替えました', 'info', 2500);
+}
+
+function cancelEditWork() {
+  document.getElementById('work-edit-id').value = '';
+  document.getElementById('work-title').value = '';
+  document.getElementById('work-author').value = '';
+  setCustomDropdownValue('dd-admin-work-attr', '');
+  document.getElementById('work-tags').value = '';
+  document.getElementById('work-url').value = '';
+  document.getElementById('work-desc').value = '';
+
+  document.getElementById('work-form-heading').textContent = '部員の作品を追加';
+  document.getElementById('work-submit-label').textContent = '作品を追加する';
+  document.getElementById('work-cancel-edit-btn').classList.add('hidden');
+}
+
+async function saveWork() {
+  const editId = document.getElementById('work-edit-id').value.trim();
+  const title = document.getElementById('work-title').value.trim();
+  const author = document.getElementById('work-author').value.trim();
+  const attribute_id = getCustomDropdownValue('dd-admin-work-attr');
+  const tags = document.getElementById('work-tags').value.trim();
+
+  let url = document.getElementById('work-url').value.trim();
+  if (url && !/^https?:\/\//i.test(url)) {
+    url = 'https://' + url;
+  }
+
+  const description = document.getElementById('work-desc').value.trim();
+
+  if (!title || !author || !url) {
+    showToast('タイトル・制作者・URLは必須です', 'error');
+    return;
+  }
+
+  const endpoint = editId ? `/api/admin/works/${editId}` : '/api/admin/works';
+  const method = editId ? 'PUT' : 'POST';
+
+  const res = await memberFetch(endpoint, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, author, attribute_id, tags, url, description }),
+  });
+  if (res.ok) {
+    cancelEditWork();
+    await loadPublicData();
+    renderAdminLists();
+    showToast(editId ? '作品を更新しました' : '作品を追加しました', 'success');
+  } else {
+    showToast('作品の保存に失敗しました', 'error');
+  }
+}
+
+async function deleteItem(type, id) {
+  const targetName = type === 'announcements' ? 'このお知らせ' : 'この作品';
+  const confirmed = await showConfirmModal(`本当に${targetName}を削除しますか？この操作は取り消せません。`);
+  if (!confirmed) return;
+
+  const res = await memberFetch(`/api/admin/${type}/${id}`, {
+    method: 'DELETE',
+  });
+  if (res.ok) {
+    await loadPublicData();
+    renderAdminLists();
+    showToast('削除しました', 'success');
+  } else {
+    showToast('削除に失敗しました', 'error');
+  }
+}
+
+// ================= 作品登録申請の管理（確認・承認追加・リスト削除） =================
+async function loadWorkRequests() {
+  const res = await memberFetch('/api/admin/work-requests');
+  if (!res.ok) return;
+  const data = await res.json();
+  const list = data.requests || [];
+  const container = document.getElementById('admin-work-requests-list');
+  const badge = document.getElementById('pending-work-req-badge');
+
+  const pendingCount = list.filter((r) => r.status !== '追加済み').length;
+  if (badge) {
+    badge.textContent = pendingCount;
+    badge.classList.toggle('hidden', pendingCount === 0);
+  }
+
+  if (list.length === 0) {
+    container.innerHTML = '<p class="has-text-grey">現在、部員からの作品登録申請はありません。</p>';
+    return;
+  }
+
+  container.innerHTML = list
+    .map(
+      (r) => `
+    <div class="box mb-3">
+      <div class="columns is-vcentered">
+        <div class="column is-8">
+          <div class="tags mb-2">
+            <span class="tag ${r.status === '追加済み' ? 'is-success' : 'is-warning'}">${escapeHtml(r.status)}</span>
+            ${
+              r.attribute_name
+                ? `<span class="tag has-text-white" style="background-color: ${escapeHtml(
+                    r.attribute_color || '#0ea5e9'
+                  )};">${escapeHtml(r.attribute_name)}</span>`
+                : '<span class="tag is-light">属性なし</span>'
+            }
+            <span class="tag is-dark">制作: ${escapeHtml(r.author)}</span>
+            <span class="is-size-7 has-text-grey ml-2">申請日時: ${escapeHtml(r.created_at)}</span>
+          </div>
+          <p class="title is-5 mb-1">${escapeHtml(r.title)}</p>
+          <p class="is-size-6 mb-1">${escapeHtml(r.description || '（説明なし）')}</p>
+          <p class="is-size-7 mb-1">
+            <strong>URL:</strong> <a href="${escapeHtml(ensureAbsoluteUrl(r.url))}" target="_blank" rel="noopener">${escapeHtml(r.url)}</a>
+          </p>
+          ${r.tags ? `<p class="is-size-7 has-text-grey"><strong>タグ:</strong> ${escapeHtml(r.tags)}</p>` : ''}
+        </div>
+        <div class="column is-4 has-text-right-tablet">
+          <div class="buttons is-right">
+            ${
+              r.status !== '追加済み'
+                ? `<button class="button is-small is-info" onclick="approveWorkRequest(${r.id})">
+                    <span class="icon is-small"><i class="fa-solid fa-check"></i></span>
+                    <span>承認して追加</span>
+                  </button>`
+                : ''
+            }
+            <button class="button is-small is-danger is-light" onclick="deleteWorkRequest(${r.id})">
+              <span class="icon is-small"><i class="fa-solid fa-trash"></i></span>
+              <span>削除</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>`
+    )
+    .join('');
+}
+
+async function approveWorkRequest(id) {
+  const res = await memberFetch(`/api/admin/work-requests/${id}/approve`, {
+    method: 'POST',
+  });
+  if (res.ok) {
+    await loadPublicData();
+    renderAdminLists();
+    await loadWorkRequests();
+    showToast('申請を承認し、作品一覧に追加しました！', 'success');
+  } else {
+    showToast('承認追加に失敗しました', 'error');
+  }
+}
+
+async function deleteWorkRequest(id) {
+  const confirmed = await showConfirmModal('この作品登録申請をリストから削除しますか？');
+  if (!confirmed) return;
+
+  const res = await memberFetch(`/api/admin/work-requests/${id}`, {
+    method: 'DELETE',
+  });
+  if (res.ok) {
+    await loadWorkRequests();
+    showToast('申請リストから削除しました', 'success');
+  } else {
+    showToast('削除に失敗しました', 'error');
+  }
+}
+
+// ================= Drive申請一覧・付与済み・削除 =================
+async function loadDriveRequests() {
+  const res = await memberFetch('/api/admin/drive-requests');
+  if (!res.ok) return;
+  const data = await res.json();
+  const tbody = document.getElementById('admin-drive-tbody');
+  const list = data.requests || [];
+
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="has-text-grey">現在申請はありません。</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = list
+    .map(
+      (r) => `
+    <tr>
+      <td>${escapeHtml(r.created_at)}</td>
+      <td><strong>${escapeHtml(r.email)}</strong></td>
+      <td>${escapeHtml(r.note || '-')}</td>
+      <td><span class="tag ${r.status === '付与済み' ? 'is-success' : 'is-warning'}">${escapeHtml(r.status)}</span></td>
+      <td class="has-text-right">
+        <div class="buttons is-right">
+          ${
+            r.status !== '付与済み'
+              ? `<button class="button is-small is-info" onclick="approveDrive(${r.id})">付与済みにする</button>`
+              : ''
+          }
+          <button class="button is-small is-danger is-light" onclick="deleteDriveRequest(${r.id})">
+            <span class="icon is-small"><i class="fa-solid fa-trash"></i></span>
+            <span>削除</span>
+          </button>
+        </div>
+      </td>
+    </tr>`
+    )
+    .join('');
+}
+
+async function approveDrive(id) {
+  const res = await memberFetch(`/api/admin/drive-requests/${id}`, {
+    method: 'PATCH',
+  });
+  if (res.ok) {
+    loadDriveRequests();
+    showToast('ステータスを「付与済み」に更新しました', 'success');
+  } else {
+    showToast('更新に失敗しました', 'error');
+  }
+}
+
+async function deleteDriveRequest(id) {
+  const confirmed = await showConfirmModal('このDrive申請履歴をリストから削除しますか？');
+  if (!confirmed) return;
+
+  const res = await memberFetch(`/api/admin/drive-requests/${id}`, {
+    method: 'DELETE',
+  });
+  if (res.ok) {
+    loadDriveRequests();
+    showToast('申請リストから削除しました', 'success');
+  } else {
+    showToast('削除に失敗しました', 'error');
+  }
+}
+
+// ================= サイトデザイン設定プレビュー＆ファイル圧縮 =================
+function updateHeroDesignInputs() {
+  const mode = getCustomDropdownValue('dd-hero-bg-mode') || 'default';
+  document.getElementById('hero-color-picker-field').classList.toggle('hidden', mode !== 'color');
+  document.getElementById('hero-image-picker-field').classList.toggle('hidden', mode !== 'image');
+  updateHeroPreview();
+}
+
+function syncHeroColorFromText(val) {
+  if (/^#[0-9A-Fa-f]{6}$/.test(val.trim())) {
+    document.getElementById('set-hero-bg-color').value = val.trim();
+    updateHeroPreview();
+  }
+}
+
+function updateHeroPreview() {
+  const preview = document.getElementById('hero-design-preview');
+  const mode = getCustomDropdownValue('dd-hero-bg-mode') || 'default';
+  const color = document.getElementById('set-hero-bg-color').value;
+  const image = document.getElementById('set-hero-bg-image').value.trim();
+
+  document.getElementById('set-hero-bg-color-text').value = color;
+  preview.classList.remove('has-img');
+  preview.style.background = '';
+  preview.style.backgroundImage = '';
+
+  if (mode === 'color') {
+    preview.style.background = color;
+  } else if (mode === 'image' && image) {
+    preview.classList.add('has-img');
+    preview.style.backgroundImage = `url("${image.replace(/"/g, '%22')}")`;
+  } else {
+    preview.style.background = 'linear-gradient(135deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%)';
+  }
+}
+
+function handleHeroImageFileUpload(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxWidth = 1400;
+      let width = img.width;
+      let height = img.height;
+      if (width > maxWidth) {
+        height = Math.round((height * maxWidth) / width);
+        width = maxWidth;
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+      document.getElementById('set-hero-bg-image').value = compressedDataUrl;
+      updateHeroPreview();
+      showToast('写真を読み込みました（「保存する」で反映されます）', 'info');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// タブ4（URL・日程・デザイン設定）の保存
+async function saveUrlAndSheetSettings() {
+  const payload = {
+    sheet_url: document.getElementById('set-sheet-url').value.trim(),
+    sheet_page: document.getElementById('set-sheet-page').value.trim(),
+    sheet_date_range: document.getElementById('set-sheet-date-range').value.trim() || 'A2:A100',
+    sheet_time_range: document.getElementById('set-sheet-time-range').value.trim() || 'B2:B100',
+    sheet_filter_mode: getCustomDropdownValue('dd-sheet-filter-mode') || 'exclude',
+    sheet_filter_keywords: document.getElementById('set-sheet-filter-keywords').value.trim(),
+    drive_url: document.getElementById('set-drive-url').value.trim(),
+    hero_bg_mode: getCustomDropdownValue('dd-hero-bg-mode') || 'default',
+    hero_bg_color: document.getElementById('set-hero-bg-color').value,
+    hero_bg_image: document.getElementById('set-hero-bg-image').value.trim(),
+  };
+  const res = await memberFetch('/api/admin/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (res.ok) {
+    await loadPublicData();
+    renderAdminLists();
+    showToast('URL・日程・デザイン設定を保存しました', 'success');
+  } else {
+    showToast('設定の保存に失敗しました', 'error');
+  }
+}
+
+
+
+// Google為替チャート風の滑らかな折れ線＆エリアグラフ描画（本日の閲覧数・時間帯ごと）
+async function loadHourlyViews() {
+  const container = document.getElementById('hourly-views-container');
+  const summary = document.getElementById('hourly-views-summary');
+  if (!container) return;
+  try {
+    const res = await memberFetch('/api/admin/hourly-views');
+    if (!res.ok) return;
+    const data = await res.json();
+    const hourly = data.hourly || [];
+    const counts = hourly.map((h) => h.count);
+    const maxVal = Math.max(...counts, 5);
+    const yMax = Math.ceil(maxVal / 5) * 5;
+
+    // ピーク時間帯と直近時間比較
+    let peakItem = { hour: 0, count: 0 };
+    hourly.forEach((h) => {
+      if (h.count > peakItem.count) peakItem = h;
+    });
+    const nowJstHour = new Date(Date.now() + 9 * 60 * 60 * 1000).getUTCHours();
+    const curCount = hourly[nowJstHour]?.count ?? 0;
+    const prevCount = nowJstHour > 0 ? (hourly[nowJstHour - 1]?.count ?? 0) : 0;
+    const diff = curCount - prevCount;
+    const diffSign = diff > 0 ? `+${diff}` : `${diff}`;
+    const diffColor = diff >= 0 ? '#16a34a' : '#dc2626';
+
+    if (summary) {
+      summary.innerHTML = `
+        対象日: <strong>${escapeHtml(data.date)}</strong>（JST） ／
+        本日の合計閲覧数: <strong class="has-text-info is-size-6">${data.total}</strong> 回 ／
+        ピーク: <strong>${String(peakItem.hour).padStart(2, '0')}:00台（${peakItem.count}回）</strong>
+      `;
+    }
+
+    // SVG座標計算
+    const W = 820;
+    const H = 260;
+    const padL = 44;
+    const padR = 20;
+    const padT = 24;
+    const padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const pts = hourly.map((h, idx) => {
+      const x = padL + (idx / 23) * plotW;
+      const y = padT + plotH - (h.count / yMax) * plotH;
+      return { x, y, hour: h.hour, count: h.count };
+    });
+
+    // 滑らかなベジェ曲線パス生成
+    let linePath = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i];
+      const p1 = pts[i + 1];
+      const cx = ((p0.x + p1.x) / 2).toFixed(1);
+      linePath += ` C ${cx} ${p0.y.toFixed(1)}, ${cx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+    }
+    const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+    // 横グリッド線（4段階）
+    const gridTicks = [0, 0.25, 0.5, 0.75, 1].map((r) => Math.round(yMax * r));
+    const gridLinesSvg = gridTicks
+      .map((val) => {
+        const y = (padT + plotH - (val / yMax) * plotH).toFixed(1);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1" />
+          <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" font-size="11" fill="#64748b">${val}</text>
+        `;
+      })
+      .join('');
+
+    // X軸ラベル（3時間おき）
+    const xLabelsSvg = pts
+      .filter((p) => p.hour % 3 === 0 || p.hour === 23)
+      .map(
+        (p) =>
+          `<text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#64748b">${String(p.hour).padStart(2, '0')}:00</text>`
+      )
+      .join('');
+
+    // 各データポイント（ホバー・タップ用透明ヒットエリア＋ドット）
+    const pointsSvg = pts
+      .map((p) => {
+        const label = `${String(p.hour).padStart(2, '0')}:00 〜 ${String(p.hour).padStart(2, '0')}:59`;
+        return `
+          <g class="chart-pt-group" data-hour="${p.hour}" data-count="${p.count}" data-x="${p.x.toFixed(1)}" data-y="${p.y.toFixed(1)}" style="cursor: pointer;">
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#ffffff" stroke="#0ea5e9" stroke-width="2.5" />
+            <rect x="${(p.x - plotW / 48).toFixed(1)}" y="${padT}" width="${(plotW / 24).toFixed(1)}" height="${plotH}" fill="transparent" />
+            <title>${label} : ${p.count} 回</title>
+          </g>
+        `;
+      })
+      .join('');
+
+    container.innerHTML = `
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.75rem;">
+          <div>
+            <span style="font-size: 1.75rem; font-weight: 800; color: #0f172a;">${data.total}</span>
+            <span class="is-size-7 has-text-grey ml-1">回（本日累計アクセス）</span>
+            <span style="font-size: 0.82rem; font-weight: 600; color: ${diffColor}; margin-left: 0.75rem;">
+              現在時間帯（${String(nowJstHour).padStart(2, '0')}時台）: ${curCount}回（前時間比 ${diffSign}）
+            </span>
+          </div>
+          <div id="chart-hover-readout" class="tag is-info is-light has-text-weight-semibold">
+            グラフ上の点にカーソルを合わせるかタップすると詳細を表示
+          </div>
+        </div>
+
+        <div style="position: relative; width: 100%; overflow-x: auto;">
+          <svg viewBox="0 0 ${W} ${H}" style="width: 100%; min-width: 520px; height: auto; display: block;">
+            <defs>
+              <linearGradient id="viewsAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.01" />
+              </linearGradient>
+            </defs>
+            ${gridLinesSvg}
+            ${xLabelsSvg}
+            <path d="${areaPath}" fill="url(#viewsAreaGrad)" />
+            <path d="${linePath}" fill="none" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round" />
+            <line id="chart-guide-line" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3" visibility="hidden" />
+            <circle id="chart-active-dot" cx="0" cy="0" r="6" fill="#0284c7" stroke="#ffffff" stroke-width="2.5" visibility="hidden" />
+            ${pointsSvg}
+          </svg>
+        </div>
+      </div>
+    `;
+
+    // インタラクティブなホバー＆タップガイド
+    const readout = document.getElementById('chart-hover-readout');
+    const guideLine = document.getElementById('chart-guide-line');
+    const activeDot = document.getElementById('chart-active-dot');
+    container.querySelectorAll('.chart-pt-group').forEach((g) => {
+      const activate = () => {
+        const h = String(g.dataset.hour).padStart(2, '0');
+        const c = g.dataset.count;
+        const x = g.dataset.x;
+        const y = g.dataset.y;
+        if (readout) readout.textContent = `${h}:00 〜 ${h}:59 の閲覧数：${c} 回`;
+        if (guideLine) {
+          guideLine.setAttribute('x1', x);
+          guideLine.setAttribute('x2', x);
+          guideLine.setAttribute('visibility', 'visible');
+        }
+        if (activeDot) {
+          activeDot.setAttribute('cx', x);
+          activeDot.setAttribute('cy', y);
+          activeDot.setAttribute('visibility', 'visible');
+        }
+      };
+      g.addEventListener('mouseenter', activate);
+      g.addEventListener('click', activate);
+    });
+  } catch (e) {
+    container.innerHTML = '<p class="has-text-danger">閲覧数の取得に失敗しました。</p>';
+  }
+}
+
+
+// Cloudflare Pages デプロイバージョン情報の取得と描画
+async function loadSystemInfo() {
+  const tbody = document.getElementById('system-info-tbody');
+  try {
+    const res = await memberFetch('/api/admin/system-info');
+    if (!res.ok) return;
+    const info = await res.json();
+
+    tbody.innerHTML = `
+      <tr>
+        <th style="width: 30%;">デプロイバージョン（Commit SHA）</th>
+        <td>
+          <code>${escapeHtml(info.cfPagesCommitSha)}</code>
+          ${info.cfPagesCommitShaFull ? `<span class="is-size-7 has-text-grey ml-2">(${escapeHtml(info.cfPagesCommitShaFull)})</span>` : ''}
+        </td>
+      </tr>
+      <tr>
+        <th>Commit メッセージ</th>
+        <td>
+          ${
+            info.cfPagesCommitMessage
+              ? `<strong>${escapeHtml(info.cfPagesCommitMessage)}</strong>`
+              : '<span class="has-text-grey">（環境変数未設定のためSHAのみ表示）</span>'
+          }
+        </td>
+      </tr>
+      <tr>
+        <th>デプロイ日時（JST）</th>
+        <td>
+          ${
+            info.cfPagesDeployedAt
+              ? `<strong>${escapeHtml(info.cfPagesDeployedAt)}</strong>`
+              : '<span class="has-text-grey">（日時情報なし）</span>'
+          }
+        </td>
+      </tr>
+      <tr>
+        <th>デプロイブランチ</th>
+        <td><code>${escapeHtml(info.cfPagesBranch)}</code></td>
+      </tr>
+      <tr>
+        <th>デプロイURL</th>
+        <td><a href="${escapeHtml(info.cfPagesUrl)}" target="_blank" rel="noopener">${escapeHtml(info.cfPagesUrl)}</a></td>
+      </tr>
+    `;
+  } catch (e) {
+    tbody.innerHTML = '<tr><td class="has-text-danger">デプロイ情報の取得に失敗しました。</td></tr>';
+  }
+}
+
+
+
+// ================= 一般公開・作品展示設定の保存 =================
+async function saveShowcaseSettings() {
+  const payload = {
+    showcase_enabled: document.getElementById('set-showcase-enabled').checked ? '1' : '0',
+    showcase_drive_url: document.getElementById('set-showcase-drive-url').value.trim(),
+    showcase_title: document.getElementById('set-showcase-title').value.trim(),
+    showcase_description: document.getElementById('set-showcase-description').value.trim(),
+    showcase_allow_download: document.getElementById('set-showcase-allow-download').checked ? '1' : '0',
+  };
+  const res = await memberFetch('/api/admin/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (res.ok) {
+    await loadPublicData();
+    renderAdminLists();
+    showToast(
+      payload.showcase_enabled === '1'
+        ? '作品展示ギャラリーを「一般公開ON」で保存しました'
+        : '作品展示ギャラリーを「非公開OFF」で保存しました',
+      'success'
+    );
+  } else {
+    showToast('展示設定の保存に失敗しました', 'error');
+  }
+}

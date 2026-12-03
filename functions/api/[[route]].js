@@ -133,6 +133,192 @@ export async function onRequest(context) {
   try {
     await ensureSchema(env.DB);
 
+    // 0-0. 一般公開トップページ用データ（パスワード不要・公開情報のみ）
+    if (path === '/landing-info' && method === 'GET') {
+      const settingsRes = await env.DB.prepare(
+        `SELECT key, value FROM settings
+         WHERE key IN ('hero_bg_mode', 'hero_bg_color', 'hero_bg_image', 'showcase_enabled', 'showcase_title', 'showcase_description')`
+      ).all();
+      const settings = {};
+      settingsRes.results.forEach((row) => (settings[row.key] = row.value));
+
+      const snsRes = await env.DB.prepare(
+        'SELECT id, name, url, sort_order FROM sns_links ORDER BY sort_order ASC, id ASC'
+      ).all();
+
+      return json({
+        settings,
+        snsLinks: snsRes.results || [],
+      });
+    }
+
+    // 0-1. 一般公開・作品展示ギャラリー（階層取得 & ストリーミング）
+    if (path === '/showcase/browse' && method === 'GET') {
+      const settingsRes = await env.DB.prepare(
+        `SELECT key, value FROM settings
+         WHERE key IN ('showcase_enabled', 'showcase_drive_url', 'showcase_title', 'showcase_description', 'showcase_allow_download')`
+      ).all();
+      const s = {};
+      settingsRes.results.forEach((r) => (s[r.key] = r.value));
+
+      if (s.showcase_enabled !== '1' && s.showcase_enabled !== 'true') {
+        return json({ enabled: false, closedMessage: '現在、作品展示ギャラリーは公開期間外です。' }, 403);
+      }
+
+      const apiKey = (env.GOOGLE_DRIVE_API_KEY || '').trim();
+      const rootMatch = (s.showcase_drive_url || '').match(/[-\w]{25,}/);
+      if (!apiKey || !rootMatch) {
+        return json({ enabled: false, closedMessage: '展示用Google Driveがまだ設定されていません。' }, 400);
+      }
+
+      const rootFolderId = rootMatch[0];
+      const requestedFolderId = (url.searchParams.get('folderId') || rootFolderId).trim();
+
+      // セキュリティ検証：requestedFolderId が rootFolderId またはその子孫フォルダであることを確認
+      const isDescendantFolder = async (targetId, rootId) => {
+        if (targetId === rootId) return true;
+        let currentId = targetId;
+        for (let depth = 0; depth < 10; depth++) {
+          const metaRes = await fetch(
+            `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(currentId)}?fields=id,parents&key=${encodeURIComponent(apiKey)}`
+          );
+          if (!metaRes.ok) return false;
+          const meta = await metaRes.json();
+          const parents = meta.parents || [];
+          if (parents.includes(rootId)) return true;
+          if (parents.length === 0) return false;
+          currentId = parents[0];
+        }
+        return false;
+      };
+
+      if (!(await isDescendantFolder(requestedFolderId, rootFolderId))) {
+        return json({ enabled: false, error: '指定されたフォルダへのアクセスは許可されていません' }, 403);
+      }
+
+      const q = `'${requestedFolderId}' in parents and trashed = false`;
+      const fields = 'files(id,name,mimeType,size,modifiedTime,description,thumbnailLink)';
+      const listUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=${encodeURIComponent(fields)}&orderBy=folder,name&pageSize=200&key=${encodeURIComponent(apiKey)}`;
+
+      const driveRes = await fetch(listUrl);
+      if (!driveRes.ok) {
+        return json({ enabled: false, error: 'Google Drive APIからの取得に失敗しました' }, 502);
+      }
+      const driveData = await driveRes.json();
+      const items = driveData.files || [];
+
+      const folders = [];
+      const files = [];
+
+      for (const item of items) {
+        if (item.mimeType === 'application/vnd.google-apps.folder') {
+          folders.push({
+            id: item.id,
+            name: item.name,
+            description: item.description || '',
+          });
+        } else {
+          files.push({
+            id: item.id,
+            name: item.name,
+            mimeType: item.mimeType,
+            size: item.size || null,
+            modifiedTime: item.modifiedTime || null,
+            description: item.description || '',
+            thumbnailUrl: item.thumbnailLink ? item.thumbnailLink.replace(/=s\d+$/, '=s640') : '',
+            streamUrl: `/api/showcase/file?fileId=${encodeURIComponent(item.id)}`,
+          });
+        }
+      }
+
+      return json({
+        enabled: true,
+        rootFolderId,
+        currentFolderId: requestedFolderId,
+        config: {
+          title: s.showcase_title || '情報技術部 作品展示ギャラリー',
+          description: s.showcase_description || '',
+          allowDownload: s.showcase_allow_download === '1' || s.showcase_allow_download === 'true',
+        },
+        folders,
+        files,
+      });
+    }
+
+    // 0-2. 一般公開・作品ファイルプロキシ（APIキー隠蔽＋親フォルダ外ファイル遮断＋スライドPDF変換）
+    if (path === '/showcase/file' && method === 'GET') {
+      const settingsRes = await env.DB.prepare(
+        `SELECT key, value FROM settings WHERE key IN ('showcase_enabled', 'showcase_drive_url', 'showcase_allow_download')`
+      ).all();
+      const s = {};
+      settingsRes.results.forEach((r) => (s[r.key] = r.value));
+
+      if (s.showcase_enabled !== '1' && s.showcase_enabled !== 'true') {
+        return new Response('Forbidden', { status: 403 });
+      }
+
+      const apiKey = (env.GOOGLE_DRIVE_API_KEY || '').trim();
+      const rootMatch = (s.showcase_drive_url || '').match(/[-\w]{25,}/);
+      const fileId = (url.searchParams.get('fileId') || '').trim();
+      if (!apiKey || !rootMatch || !fileId) {
+        return new Response('Bad Request', { status: 400 });
+      }
+
+      const rootFolderId = rootMatch[0];
+      const metaRes = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,mimeType,parents&key=${encodeURIComponent(apiKey)}`
+      );
+      if (!metaRes.ok) return new Response('Not Found', { status: 404 });
+      const meta = await metaRes.json();
+
+      // 展示ルートフォルダ配下のファイルか検証
+      let allowed = false;
+      let parents = meta.parents || [];
+      for (let depth = 0; depth < 10 && parents.length > 0; depth++) {
+        if (parents.includes(rootFolderId)) {
+          allowed = true;
+          break;
+        }
+        const pRes = await fetch(
+          `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(parents[0])}?fields=parents&key=${encodeURIComponent(apiKey)}`
+        );
+        if (!pRes.ok) break;
+        const pData = await pRes.json();
+        parents = pData.parents || [];
+      }
+      if (!allowed) return new Response('Forbidden', { status: 403 });
+
+      const exportPdf = url.searchParams.get('exportPdf') === '1';
+      const isGoogleWorkspaceDoc = (meta.mimeType || '').startsWith('application/vnd.google-apps.');
+
+      let fetchTargetUrl = '';
+      if (isGoogleWorkspaceDoc || (exportPdf && meta.mimeType !== 'application/pdf')) {
+        fetchTargetUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}/export?mimeType=application/pdf&key=${encodeURIComponent(apiKey)}`;
+      } else {
+        fetchTargetUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&key=${encodeURIComponent(apiKey)}`;
+      }
+
+      const rangeHeader = request.headers.get('Range');
+      const fetchHeaders = {};
+      if (rangeHeader) fetchHeaders['Range'] = rangeHeader;
+
+      const mediaRes = await fetch(fetchTargetUrl, { headers: fetchHeaders });
+      const respHeaders = new Headers();
+      respHeaders.set('Content-Type', mediaRes.headers.get('Content-Type') || 'application/octet-stream');
+      if (mediaRes.headers.get('Content-Length')) respHeaders.set('Content-Length', mediaRes.headers.get('Content-Length'));
+      if (mediaRes.headers.get('Content-Range')) respHeaders.set('Content-Range', mediaRes.headers.get('Content-Range'));
+      if (mediaRes.headers.get('Accept-Ranges')) respHeaders.set('Accept-Ranges', mediaRes.headers.get('Accept-Ranges'));
+
+      if (url.searchParams.get('download') === '1' && (s.showcase_allow_download === '1' || s.showcase_allow_download === 'true')) {
+        respHeaders.set('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(meta.name)}`);
+      }
+
+      return new Response(mediaRes.body, {
+        status: mediaRes.status,
+        headers: respHeaders,
+      });
+    }
+
     // 0. サイトロック状態確認
     if (path === '/site-status' && method === 'GET') {
       const authorized = await isMemberAuthorized();
@@ -370,6 +556,11 @@ export async function onRequest(context) {
         'hero_bg_mode',
         'hero_bg_color',
         'hero_bg_image',
+        'showcase_enabled',
+        'showcase_drive_url',
+        'showcase_title',
+        'showcase_description',
+        'showcase_allow_download',
       ];
       for (const k of keys) {
         if (body[k] !== undefined) {
