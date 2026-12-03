@@ -6,6 +6,27 @@ let currentWorkAttrFilter = 'all';
 let currentWorkTagFilter = 'all';
 let currentWorkSearch = '';
 
+// common.js 側の変数名に依存しない安全ヘルパー
+function getStoredMemberToken() {
+  return (
+    (typeof window.siteMemberToken !== 'undefined' && window.siteMemberToken) ||
+    localStorage.getItem('it_club_site_token') ||
+    localStorage.getItem('site_member_token') ||
+    ''
+  );
+}
+
+function setStoredMemberToken(token) {
+  window.siteMemberToken = token || '';
+  if (token) {
+    localStorage.setItem('it_club_site_token', token);
+    localStorage.setItem('site_member_token', token);
+  } else {
+    localStorage.removeItem('it_club_site_token');
+    localStorage.removeItem('site_member_token');
+  }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   await checkSiteLockStatus();
 });
@@ -17,9 +38,8 @@ async function checkSiteLockStatus() {
     const data = await res.json();
 
     if (data.authorized) {
-      if (data.token && !siteMemberToken) {
-        siteMemberToken = data.token;
-        localStorage.setItem('it_club_site_token', siteMemberToken);
+      if (data.token && !getStoredMemberToken()) {
+        setStoredMemberToken(data.token);
       }
       await enterMemberPortal();
     } else {
@@ -50,8 +70,7 @@ async function unlockSite() {
     const data = await res.json();
 
     if (res.ok && data.success) {
-      siteMemberToken = data.token;
-      localStorage.setItem('it_club_site_token', siteMemberToken);
+      setStoredMemberToken(data.token);
       if (passwordInput) passwordInput.value = '';
       if (errEl) errEl.classList.add('hidden');
       await enterMemberPortal();
@@ -69,8 +88,7 @@ async function unlockSite() {
 }
 
 function lockSiteLogout() {
-  siteMemberToken = '';
-  localStorage.removeItem('it_club_site_token');
+  setStoredMemberToken('');
   document.getElementById('main-app-container')?.classList.add('hidden');
   document.getElementById('site-lock-screen')?.classList.remove('hidden');
   showToast('ポータルをロックしました', 'info');
@@ -92,13 +110,14 @@ async function loadPortalData() {
       }
       return;
     }
-    appData = await res.json();
-    applyPortalHeroDesign(appData.settings || {});
-    applyDriveUrl(appData.settings || {});
-    renderAnnouncements(appData.announcements || []);
-    renderSnsLinks(appData.snsLinks || []);
-    initWorkFilterControls(appData.attributes || [], appData.works || []);
-    renderWorks(appData.works || []);
+    const data = await res.json();
+    window.appData = data;
+    applyPortalHeroDesign(data.settings || {});
+    applyDriveUrl(data.settings || {});
+    renderAnnouncements(data.announcements || []);
+    renderSnsLinks(data.snsLinks || []);
+    initWorkFilterControls(data.attributes || [], data.works || []);
+    renderWorks(data.works || []);
   } catch (e) {
     console.error('ポータルデータ取得エラー:', e);
     showToast('データの読み込みに失敗しました', 'error');
@@ -204,7 +223,7 @@ function renderAnnouncements(list) {
 
   container.innerHTML = list
     .map((item) => {
-      const safeDetailHtml = sanitizeRichHtml(item.content || '');
+      const safeDetailHtml = typeof sanitizeRichHtml === 'function' ? sanitizeRichHtml(item.content || '') : item.content || '';
       return `
         <div class="box news-card ${item.is_pinned ? 'is-pinned' : ''} mb-3" onclick="toggleNewsCard(this, event)">
           <div class="is-flex is-justify-content-space-between is-align-items-flex-start" style="gap: 0.75rem;">
@@ -291,11 +310,10 @@ function initWorkFilterControls(attributes, works) {
     );
     renderCustomDropdown('dd-filter-work-attr', attrOptions, currentWorkAttrFilter, (val) => {
       currentWorkAttrFilter = val;
-      renderWorks(appData.works || []);
+      renderWorks((window.appData && window.appData.works) || []);
     });
   }
 
-  // 申請モーダル内の属性ドロップダウンも初期化
   const reqAttrDropdownEl = document.getElementById('dd-req-work-attr');
   if (reqAttrDropdownEl) {
     const reqAttrOptions = [{ value: '', label: '（属性なし）', icon: 'fa-regular fa-circle' }].concat(
@@ -319,14 +337,14 @@ function initWorkFilterControls(attributes, works) {
     );
     renderCustomDropdown('dd-filter-work-tag', tagOptions, currentWorkTagFilter, (val) => {
       currentWorkTagFilter = val;
-      renderWorks(appData.works || []);
+      renderWorks((window.appData && window.appData.works) || []);
     });
   }
 }
 
 function onWorkSearchInput(val) {
   currentWorkSearch = (val || '').trim().toLowerCase();
-  renderWorks(appData.works || []);
+  renderWorks((window.appData && window.appData.works) || []);
 }
 
 function renderWorks(works) {
