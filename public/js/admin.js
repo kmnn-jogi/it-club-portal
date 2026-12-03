@@ -287,14 +287,14 @@ function renderAdminLists() {
     attrs.length === 0
       ? '<span class="is-size-7 has-text-grey">登録済みの属性はまだありません。</span>'
       : attrs
-          .map(
-            (attr) => `
+        .map(
+          (attr) => `
           <span class="tag is-medium has-text-white" style="background-color: ${escapeHtml(attr.color)};">
             ${escapeHtml(attr.name)}
             <button class="delete is-small ml-2" onclick="deleteAttribute(${attr.id})"></button>
           </span>`
-          )
-          .join('');
+        )
+        .join('');
 
   const prevAdminAttr = getCustomDropdownValue('dd-admin-work-attr');
   const adminAttrOptions = [{ value: '', label: '（属性なし）', icon: 'fa-regular fa-circle' }].concat(
@@ -310,13 +310,12 @@ function renderAdminLists() {
       <div class="level-left">
         <div style="min-width: 0;">
           <p class="has-text-weight-bold">
-            ${
-              w.attribute_name
-                ? `<span class="tag has-text-white mr-2" style="background-color: ${escapeHtml(
-                    w.attribute_color || '#0ea5e9'
-                  )};">${escapeHtml(w.attribute_name)}</span>`
-                : ''
-            }
+            ${w.attribute_name
+          ? `<span class="tag has-text-white mr-2" style="background-color: ${escapeHtml(
+            w.attribute_color || '#0ea5e9'
+          )};">${escapeHtml(w.attribute_name)}</span>`
+          : ''
+        }
             ${escapeHtml(w.title)}（${escapeHtml(w.author)}）
           </p>
           <p class="is-size-7 has-text-grey">
@@ -344,11 +343,11 @@ function renderAdminLists() {
     snsList.length === 0
       ? '<p class="has-text-grey">登録済みの外部リンク・SNSはまだありません。</p>'
       : snsList
-          .map((sns, idx) => {
-            const meta = detectSnsIcon(sns.name, sns.url);
-            const isFirst = idx === 0;
-            const isLast = idx === snsList.length - 1;
-            return `
+        .map((sns, idx) => {
+          const meta = detectSnsIcon(sns.name, sns.url);
+          const isFirst = idx === 0;
+          const isLast = idx === snsList.length - 1;
+          return `
           <div
             class="box level sns-admin-card"
             draggable="true"
@@ -369,7 +368,13 @@ function renderAdminLists() {
                   ${renderSiteIconHtml(meta, 'fa-lg', false)}
                 </span>
                 <div style="min-width: 0;">
-                  <p class="has-text-weight-bold">${escapeHtml(sns.name)}</p>
+                  <p class="has-text-weight-bold">
+                    ${escapeHtml(sns.name)}
+                    ${Number(sns.show_on_index ?? 1) === 1
+              ? '<span class="tag is-info is-light is-small ml-2">トップ(index)公開中</span>'
+              : '<span class="tag is-light is-small ml-2">部員ポータルのみ</span>'
+            }
+                  </p>
                   <p class="is-size-7 has-text-grey">
                     <a href="${escapeHtml(ensureAbsoluteUrl(sns.url))}" target="_blank" rel="noopener">${escapeHtml(sns.url)}</a>
                   </p>
@@ -404,8 +409,8 @@ function renderAdminLists() {
               </div>
             </div>
           </div>`;
-          })
-          .join('');
+        })
+        .join('');
 
   // 設定フォームへの反映
   const s = appData.settings || {};
@@ -838,13 +843,12 @@ async function loadWorkRequests() {
         <div class="column is-8">
           <div class="tags mb-2">
             <span class="tag ${r.status === '追加済み' ? 'is-success' : 'is-warning'}">${escapeHtml(r.status)}</span>
-            ${
-              r.attribute_name
-                ? `<span class="tag has-text-white" style="background-color: ${escapeHtml(
-                    r.attribute_color || '#0ea5e9'
-                  )};">${escapeHtml(r.attribute_name)}</span>`
-                : '<span class="tag is-light">属性なし</span>'
-            }
+            ${r.attribute_name
+          ? `<span class="tag has-text-white" style="background-color: ${escapeHtml(
+            r.attribute_color || '#0ea5e9'
+          )};">${escapeHtml(r.attribute_name)}</span>`
+          : '<span class="tag is-light">属性なし</span>'
+        }
             <span class="tag is-dark">制作: ${escapeHtml(r.author)}</span>
             <span class="is-size-7 has-text-grey ml-2">申請日時: ${escapeHtml(r.created_at)}</span>
           </div>
@@ -857,14 +861,13 @@ async function loadWorkRequests() {
         </div>
         <div class="column is-4 has-text-right-tablet">
           <div class="buttons is-right">
-            ${
-              r.status !== '追加済み'
-                ? `<button class="button is-small is-info" onclick="approveWorkRequest(${r.id})">
+            ${r.status !== '追加済み'
+          ? `<button class="button is-small is-info" onclick="approveWorkRequest(${r.id})">
                     <span class="icon is-small"><i class="fa-solid fa-check"></i></span>
                     <span>承認して追加</span>
                   </button>`
-                : ''
-            }
+          : ''
+        }
             <button class="button is-small is-danger is-light" onclick="deleteWorkRequest(${r.id})">
               <span class="icon is-small"><i class="fa-solid fa-trash"></i></span>
               <span>削除</span>
@@ -929,11 +932,10 @@ async function loadDriveRequests() {
       <td><span class="tag ${r.status === '付与済み' ? 'is-success' : 'is-warning'}">${escapeHtml(r.status)}</span></td>
       <td class="has-text-right">
         <div class="buttons is-right">
-          ${
-            r.status !== '付与済み'
-              ? `<button class="button is-small is-info" onclick="approveDrive(${r.id})">付与済みにする</button>`
-              : ''
-          }
+          ${r.status !== '付与済み'
+          ? `<button class="button is-small is-info" onclick="approveDrive(${r.id})">付与済みにする</button>`
+          : ''
+        }
           <button class="button is-small is-danger is-light" onclick="deleteDriveRequest(${r.id})">
             <span class="icon is-small"><i class="fa-solid fa-trash"></i></span>
             <span>削除</span>
@@ -1249,21 +1251,19 @@ async function loadSystemInfo() {
       <tr>
         <th>Commit メッセージ</th>
         <td>
-          ${
-            info.cfPagesCommitMessage
-              ? `<strong>${escapeHtml(info.cfPagesCommitMessage)}</strong>`
-              : '<span class="has-text-grey">（環境変数未設定のためSHAのみ表示）</span>'
-          }
+          ${info.cfPagesCommitMessage
+        ? `<strong>${escapeHtml(info.cfPagesCommitMessage)}</strong>`
+        : '<span class="has-text-grey">（環境変数未設定のためSHAのみ表示）</span>'
+      }
         </td>
       </tr>
       <tr>
         <th>デプロイ日時（JST）</th>
         <td>
-          ${
-            info.cfPagesDeployedAt
-              ? `<strong>${escapeHtml(info.cfPagesDeployedAt)}</strong>`
-              : '<span class="has-text-grey">（日時情報なし）</span>'
-          }
+          ${info.cfPagesDeployedAt
+        ? `<strong>${escapeHtml(info.cfPagesDeployedAt)}</strong>`
+        : '<span class="has-text-grey">（日時情報なし）</span>'
+      }
         </td>
       </tr>
       <tr>
