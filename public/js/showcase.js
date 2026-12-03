@@ -7,10 +7,9 @@ const ShowcaseState = {
   breadcrumbs: [], // [{ id: 'root', name: '展示トップ' }, ...]
   folders: [],
   files: [],
-  portalWorks: [], // ポータル側で「一般公開」に設定されたWeb作品群
+  publicWorks: [],
   viewMode: 'grid', // 'grid' | 'list'
   activePluginFilter: 'all',
-  activeTag: '',
   searchQuery: '',
 };
 
@@ -43,70 +42,13 @@ function renderPluginFilterButtons() {
     })
     .join('');
 
-  const webWorksBtn = `
-    <button type="button" class="button is-small ${ShowcaseState.activePluginFilter === 'portal-web' ? 'is-info' : 'is-light'}" onclick="setShowcasePluginFilter('portal-web')">
-      <span class="icon is-small"><i class="fa-solid fa-globe"></i></span>
-      <span>Web・公開作品</span>
-    </button>
-  `;
-
-  container.innerHTML = allBtn + pluginBtns + webWorksBtn;
+  container.innerHTML = allBtn + pluginBtns;
 }
 
 function setShowcasePluginFilter(pluginId) {
   ShowcaseState.activePluginFilter = pluginId;
   renderPluginFilterButtons();
   renderShowcaseItems();
-}
-
-function setShowcaseTagFilter(tag) {
-  ShowcaseState.activeTag = ShowcaseState.activeTag === tag ? '' : tag;
-  renderShowcaseTagChips();
-  renderShowcaseItems();
-}
-
-function renderShowcaseTagChips() {
-  const container = document.getElementById('showcase-tag-filter-bar');
-  if (!container) return;
-
-  const tagSet = new Set();
-  (ShowcaseState.portalWorks || []).forEach((w) => {
-    (w.tags || []).forEach((t) => {
-      if (t) tagSet.add(t);
-    });
-  });
-
-  if (tagSet.size === 0) {
-    container.innerHTML = '';
-    return;
-  }
-
-  const allTagHtml = `
-    <span
-      class="tag is-rounded ${ShowcaseState.activeTag === '' ? 'is-info' : 'is-light'}"
-      style="cursor: pointer;"
-      onclick="setShowcaseTagFilter('')"
-    >
-      <i class="fa-solid fa-tags mr-1"></i>すべてのタグ
-    </span>
-  `;
-
-  const chipsHtml = Array.from(tagSet)
-    .map((tag) => {
-      const isSelected = ShowcaseState.activeTag === tag;
-      return `
-        <span
-          class="tag is-rounded ${isSelected ? 'is-info' : 'is-light'}"
-          style="cursor: pointer;"
-          onclick="setShowcaseTagFilter('${escapeHtml(tag)}')"
-        >
-          #${escapeHtml(tag)}
-        </span>
-      `;
-    })
-    .join('');
-
-  container.innerHTML = allTagHtml + chipsHtml;
 }
 
 function setShowcaseViewMode(mode) {
@@ -143,13 +85,12 @@ async function initShowcase() {
     ShowcaseState.breadcrumbs = [{ id: data.rootFolderId, name: '展示トップ' }];
     ShowcaseState.folders = data.folders || [];
     ShowcaseState.files = data.files || [];
-    ShowcaseState.portalWorks = data.portalWorks || [];
+    ShowcaseState.publicWorks = data.publicWorks || [];
 
     document.getElementById('showcase-loading-screen').classList.add('hidden');
     document.getElementById('showcase-main-screen').classList.remove('hidden');
 
     renderBreadcrumbs();
-    renderShowcaseTagChips();
     renderShowcaseItems();
   } catch (e) {
     document.getElementById('showcase-loading-screen').classList.add('hidden');
@@ -184,14 +125,11 @@ async function openShowcaseFolder(folderId, folderName, breadcrumbIndex = -1) {
 
     ShowcaseState.folders = data.folders || [];
     ShowcaseState.files = data.files || [];
-    ShowcaseState.portalWorks = data.portalWorks || [];
     ShowcaseState.searchQuery = '';
-    ShowcaseState.activeTag = '';
     const searchInput = document.getElementById('showcase-search-input');
     if (searchInput) searchInput.value = '';
 
     renderBreadcrumbs();
-    renderShowcaseTagChips();
     renderShowcaseItems();
   } catch (e) {
     showToast('通信エラーが発生しました', 'error');
@@ -214,59 +152,58 @@ function renderBreadcrumbs() {
 }
 
 function getFilteredShowcaseData() {
-  const rawQ = ShowcaseState.searchQuery;
-  const q = rawQ.replace(/^#/, '');
+  const q = ShowcaseState.searchQuery;
   const pFilter = ShowcaseState.activePluginFilter;
-  const selectedTag = ShowcaseState.activeTag.toLowerCase();
+  const isRootLevel = ShowcaseState.breadcrumbs.length <= 1;
 
   const folders = ShowcaseState.folders.filter((f) => {
-    if (pFilter !== 'all' || selectedTag) return false;
+    if (pFilter !== 'all') return false;
     if (!q) return true;
     return (f.name || '').toLowerCase().includes(q) || (f.description || '').toLowerCase().includes(q);
   });
 
   const files = ShowcaseState.files.filter((f) => {
-    if (pFilter === 'portal-web' || selectedTag) return false;
     const plugin = getMatchedPlugin(f);
     if (pFilter !== 'all' && (!plugin || plugin.id !== pFilter)) return false;
     if (!q) return true;
     return (f.name || '').toLowerCase().includes(q) || (f.description || '').toLowerCase().includes(q);
   });
 
-  const portalWorks = (ShowcaseState.portalWorks || []).filter((w) => {
-    if (pFilter !== 'all' && pFilter !== 'portal-web') return false;
-    const tagsLower = (w.tags || []).map((t) => t.toLowerCase());
-    if (selectedTag && !tagsLower.includes(selectedTag)) return false;
-    if (!q) return true;
-    return (
-      (w.title || '').toLowerCase().includes(q) ||
-      (w.author || '').toLowerCase().includes(q) ||
-      (w.description || '').toLowerCase().includes(q) ||
-      (w.attributeName || '').toLowerCase().includes(q) ||
-      tagsLower.some((t) => t.includes(q))
-    );
-  });
+  const publicWorks = isRootLevel
+    ? (ShowcaseState.publicWorks || []).filter((w) => {
+        if (pFilter !== 'all') return false;
+        if (!q) return true;
+        return (
+          (w.title || '').toLowerCase().includes(q) ||
+          (w.author || '').toLowerCase().includes(q) ||
+          (w.description || '').toLowerCase().includes(q) ||
+          (w.attribute_name || '').toLowerCase().includes(q) ||
+          (w.tags || '').toLowerCase().includes(q)
+        );
+      })
+    : [];
 
-  return { folders, files, portalWorks };
+  return { folders, files, publicWorks };
 }
 
 function renderShowcaseItems() {
   const container = document.getElementById('showcase-content-area');
   if (!container) return;
 
-  const { folders, files, portalWorks } = getFilteredShowcaseData();
+  const { folders, files, publicWorks } = getFilteredShowcaseData();
 
-  if (folders.length === 0 && files.length === 0 && portalWorks.length === 0) {
+  if (folders.length === 0 && files.length === 0 && publicWorks.length === 0) {
     container.innerHTML = `
       <div class="notification is-info is-light has-text-centered py-5">
         <span class="icon is-large has-text-info mb-2"><i class="fa-regular fa-folder-open fa-2x"></i></span>
         <p class="has-text-weight-semibold">表示できるフォルダや作品がありません</p>
-        <p class="is-size-7 has-text-grey mt-1">検索条件やタグ・フィルタをリセットしてお試しください。</p>
+        <p class="is-size-7 has-text-grey mt-1">検索条件やフィルタをリセットしてお試しください。</p>
       </div>
     `;
     return;
   }
 
+  // 一覧クリック時にプレイヤーへ渡すためグローバル参照保持
   window.__currentShowcaseFiles = files;
 
   if (ShowcaseState.viewMode === 'list') {
@@ -309,27 +246,24 @@ function renderShowcaseItems() {
       })
       .join('');
 
-    const portalRows = portalWorks
+    const workRows = publicWorks
       .map((w) => {
-        const absUrl = ensureAbsoluteUrl(w.url);
-        const tagBadges = (w.tags || [])
-          .map((t) => `<span class="tag is-info is-light is-small ml-1">#${escapeHtml(t)}</span>`)
-          .join('');
+        const safeUrl = escapeHtml(ensureAbsoluteUrl(w.url));
         return `
-          <tr>
+          <tr style="cursor: pointer;" onclick="window.open('${safeUrl}', '_blank', 'noopener,noreferrer')">
             <td>
               <span class="icon has-text-info mr-2"><i class="fa-solid fa-globe"></i></span>
-              <a href="${escapeHtml(absUrl)}" target="_blank" rel="noopener noreferrer" data-preview-url="${escapeHtml(absUrl)}" data-preview-title="${escapeHtml(w.title)}">
-                <strong>${escapeHtml(w.title)}</strong>
-              </a>
-              ${tagBadges}
+              <strong>${escapeHtml(w.title)}</strong>
+              <span class="is-size-7 has-text-grey ml-1">（${escapeHtml(w.author)}）</span>
             </td>
             <td>
-              <span class="tag has-text-white is-small" style="background-color: ${escapeHtml(w.attributeColor || '#0ea5e9')};">
-                ${escapeHtml(w.attributeName || 'Web作品')}
-              </span>
+              ${
+                w.attribute_name
+                  ? `<span class="tag has-text-white is-small" style="background-color: ${escapeHtml(w.attribute_color || '#0ea5e9')};">${escapeHtml(w.attribute_name)}</span>`
+                  : '<span class="tag is-info is-light is-small">外部作品</span>'
+              }
             </td>
-            <td class="is-size-7 has-text-grey">${escapeHtml(w.author || '-')}</td>
+            <td class="is-size-7 has-text-grey">Webリンク</td>
             <td class="is-size-7 has-text-grey">${escapeHtml(w.description || '')}</td>
           </tr>
         `;
@@ -344,14 +278,14 @@ function renderShowcaseItems() {
               <tr>
                 <th>名前</th>
                 <th style="width: 150px;">種類</th>
-                <th style="width: 130px;">サイズ / 制作者</th>
+                <th style="width: 110px;">サイズ</th>
                 <th>説明・メモ</th>
               </tr>
             </thead>
             <tbody>
               ${folderRows}
               ${fileRows}
-              ${portalRows}
+              ${workRows}
             </tbody>
           </table>
         </div>
@@ -360,7 +294,7 @@ function renderShowcaseItems() {
     return;
   }
 
-  // グリッド表示
+  // グリッド表示（フォルダ群 ＋ 作品カード群）
   let html = '';
 
   if (folders.length > 0) {
@@ -403,7 +337,7 @@ function renderShowcaseItems() {
         <span class="icon is-small mr-1"><i class="fa-solid fa-photo-film"></i></span>
         展示作品（${files.length}）
       </h3>
-      <div class="columns is-multiline mb-5">
+      <div class="columns is-multiline">
         ${files
           .map((file, idx) => {
             const plugin = getMatchedPlugin(file);
@@ -447,55 +381,49 @@ function renderShowcaseItems() {
     `;
   }
 
-  if (portalWorks.length > 0) {
+  if (publicWorks.length > 0) {
     html += `
-      <h3 class="title is-6 has-text-grey mb-3">
+      <h3 class="title is-6 has-text-grey ${folders.length > 0 || files.length > 0 ? 'mt-5' : ''} mb-3">
         <span class="icon is-small mr-1"><i class="fa-solid fa-globe"></i></span>
-        部員制作のWeb・公開作品（${portalWorks.length}）
+        部員の公開作品・外部リンク（${publicWorks.length}）
       </h3>
       <div class="columns is-multiline">
-        ${portalWorks
+        ${publicWorks
           .map((w) => {
-            const absUrl = ensureAbsoluteUrl(w.url);
-            const tagBadges = (w.tags || [])
-              .map(
-                (t) => `
-                  <span
-                    class="tag is-info is-light is-small"
-                    style="cursor: pointer;"
-                    onclick="event.stopPropagation(); setShowcaseTagFilter('${escapeHtml(t)}')"
-                  >#${escapeHtml(t)}</span>
-                `
-              )
-              .join('');
-
+            const wTags = (w.tags || '')
+              .split(/[,、]/)
+              .map((t) => t.trim())
+              .filter(Boolean);
+            const borderColor = w.attribute_color || '#0ea5e9';
+            const safeUrl = escapeHtml(ensureAbsoluteUrl(w.url));
             return `
               <div class="column is-12-mobile is-6-tablet is-4-desktop">
-                <div class="box showcase-file-card p-4">
-                  <div>
+                <div class="box" style="height: 100%; display: flex; flex-direction: column; justify-content: space-between; border-top: 4px solid ${escapeHtml(borderColor)}; border-radius: 12px;">
+                  <div style="min-width: 0;">
                     <div class="tags mb-2">
                       ${
-                        w.attributeName
-                          ? `<span class="tag has-text-white" style="background-color: ${escapeHtml(w.attributeColor || '#0ea5e9')};">${escapeHtml(w.attributeName)}</span>`
-                          : '<span class="tag is-info is-light">Web作品</span>'
+                        w.attribute_name
+                          ? `<span class="tag has-text-white has-text-weight-bold" style="background-color: ${escapeHtml(
+                              w.attribute_color || '#0ea5e9'
+                            )};">${escapeHtml(w.attribute_name)}</span>`
+                          : ''
                       }
-                      ${w.author ? `<span class="tag is-light">制作: ${escapeHtml(w.author)}</span>` : ''}
+                      <span class="tag is-dark">制作: ${escapeHtml(w.author)}</span>
                     </div>
-                    <p class="title is-5 mb-1" style="line-height: 1.35;">${escapeHtml(w.title)}</p>
-                    <p class="is-size-7 has-text-grey mb-3">${escapeHtml(w.description || '外部サイトで公開中の部員作品です。')}</p>
-                    ${tagBadges ? `<div class="tags mb-3">${tagBadges}</div>` : ''}
+                    <h4 class="title is-5 mb-2" style="line-height: 1.35;">${escapeHtml(w.title)}</h4>
+                    <p class="is-size-6 has-text-grey-dark mb-3">${escapeHtml(w.description || '部員制作の公開作品です。')}</p>
+                    ${
+                      wTags.length > 0
+                        ? `<div class="tags mb-3">${wTags
+                            .map((t) => `<span class="tag is-small is-info is-light">#${escapeHtml(t)}</span>`)
+                            .join('')}</div>`
+                        : ''
+                    }
                   </div>
-                  <div>
-                    <a
-                      href="${escapeHtml(absUrl)}"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="button is-info is-small is-fullwidth"
-                      data-preview-url="${escapeHtml(absUrl)}"
-                      data-preview-title="${escapeHtml(w.title)}"
-                    >
+                  <div class="pt-2">
+                    <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="button is-info is-outlined is-fullwidth">
                       <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-                      <span>作品サイトを開く</span>
+                      <span>作品を開く</span>
                     </a>
                   </div>
                 </div>

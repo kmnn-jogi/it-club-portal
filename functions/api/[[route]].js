@@ -87,9 +87,9 @@ async function ensureSchema(db) {
     'ALTER TABLE announcements ADD COLUMN updated_at TEXT',
     'ALTER TABLE works ADD COLUMN attribute_id INTEGER',
     "ALTER TABLE works ADD COLUMN tags TEXT DEFAULT ''",
-    'ALTER TABLE works ADD COLUMN is_public INTEGER DEFAULT 0',
     'ALTER TABLE sns_links ADD COLUMN sort_order INTEGER DEFAULT 0',
     'ALTER TABLE sns_links ADD COLUMN show_on_index INTEGER DEFAULT 1',
+    'ALTER TABLE works ADD COLUMN is_public INTEGER DEFAULT 0',
   ];
   for (const q of alterQueries) {
     try {
@@ -157,7 +157,7 @@ export async function onRequest(context) {
       });
     }
 
-    // 0-1. 一般公開・作品展示ギャラリー（階層取得 & 共有ドライブ・ショートカット・ポータル公開作品統合対応）
+    // 0-1. 一般公開・作品展示ギャラリー（階層取得 & 共有ドライブ・ショートカット対応）
     if (path === '/showcase/browse' && method === 'GET') {
       const settingsRes = await env.DB.prepare(
         `SELECT key, value FROM settings
@@ -170,10 +170,36 @@ export async function onRequest(context) {
         return json({ enabled: false, closedMessage: '現在、作品展示ギャラリーは公開期間外です。' }, 403);
       }
 
+      // ポータル登録作品のうち「一般公開(is_public = 1)」のものを取得
+      const publicWorksRes = await env.DB.prepare(
+        `SELECT w.id, w.title, w.author, w.description, w.url, w.attribute_id, w.tags, w.created_at,
+                a.name AS attribute_name, a.color AS attribute_color
+         FROM works w
+         LEFT JOIN work_attributes a ON w.attribute_id = a.id
+         WHERE COALESCE(w.is_public, 0) = 1
+         ORDER BY w.id DESC`
+      ).all();
+      const publicWorks = publicWorksRes.results || [];
+
       const apiKey = (env.GOOGLE_DRIVE_API_KEY || '').trim();
       const rawUrl = (s.showcase_drive_url || '').trim();
       const rootMatch = rawUrl.match(/\/folders\/([-\w]{15,})/) || rawUrl.match(/[-\w]{25,}/);
       if (!apiKey || !rootMatch) {
+        if (publicWorks.length > 0) {
+          return json({
+            enabled: true,
+            rootFolderId: 'root',
+            currentFolderId: 'root',
+            config: {
+              title: s.showcase_title || '情報技術部 作品展示ギャラリー',
+              description: s.showcase_description || '',
+              allowDownload: s.showcase_allow_download === '1' || s.showcase_allow_download === 'true',
+            },
+            folders: [],
+            files: [],
+            publicWorks,
+          });
+        }
         return json({ enabled: false, closedMessage: '展示用Google Driveがまだ設定されていません。' }, 400);
       }
 
@@ -249,38 +275,6 @@ export async function onRequest(context) {
         }
       }
 
-      // トップ階層ではポータル側の一般公開作品（is_public = 1）も統合して返却
-      let portalWorks = [];
-      if (requestedFolderId === rootFolderId) {
-        const portalRes = await env.DB.prepare(
-          `SELECT w.id, w.title, w.author, w.description, w.url, w.tags, w.created_at,
-                  a.name AS attribute_name, a.color AS attribute_color
-           FROM works w
-           LEFT JOIN work_attributes a ON w.attribute_id = a.id
-           WHERE COALESCE(w.is_public, 0) = 1
-           ORDER BY w.id DESC`
-        ).all();
-
-        portalWorks = (portalRes.results || []).map((w) => ({
-          id: `portal-${w.id}`,
-          rawId: w.id,
-          source: 'portal',
-          name: w.title,
-          title: w.title,
-          author: w.author || '',
-          description: w.description || '',
-          url: w.url,
-          attributeName: w.attribute_name || '',
-          attributeColor: w.attribute_color || '#0ea5e9',
-          tags: (w.tags || '')
-            .split(/[,、]/)
-            .map((t) => t.trim())
-            .filter(Boolean),
-          modifiedTime: w.created_at || null,
-          mimeType: 'text/x-portal-work',
-        }));
-      }
-
       return json({
         enabled: true,
         rootFolderId,
@@ -292,11 +286,11 @@ export async function onRequest(context) {
         },
         folders,
         files,
-        portalWorks,
+        publicWorks,
       });
     }
 
-    // 0-2. 一般公開・作品ファイルプロキシ（APIキー隠蔽＋共有ドライブ対応＋スライドPDF変換＋ダウンロード禁止制御）
+    // 0-2. 一般公開・作品ファイルプロキシ（APIキー隠蔽＋共有ドライブ対応＋スライドPDF変換）
     if (path === '/showcase/file' && method === 'GET') {
       const settingsRes = await env.DB.prepare(
         `SELECT key, value FROM settings WHERE key IN ('showcase_enabled', 'showcase_drive_url', 'showcase_allow_download')`
@@ -306,11 +300,6 @@ export async function onRequest(context) {
 
       if (s.showcase_enabled !== '1' && s.showcase_enabled !== 'true') {
         return new Response('Forbidden', { status: 403 });
-      }
-
-      const allowDownload = s.showcase_allow_download === '1' || s.showcase_allow_download === 'true';
-      if (url.searchParams.get('download') === '1' && !allowDownload) {
-        return new Response('Public download is disabled.', { status: 403 });
       }
 
       const apiKey = (env.GOOGLE_DRIVE_API_KEY || '').trim();
@@ -363,11 +352,11 @@ export async function onRequest(context) {
       if (mediaRes.headers.get('Content-Range')) respHeaders.set('Content-Range', mediaRes.headers.get('Content-Range'));
       if (mediaRes.headers.get('Accept-Ranges')) respHeaders.set('Accept-Ranges', mediaRes.headers.get('Accept-Ranges'));
 
-      if (url.searchParams.get('download') === '1' && allowDownload) {
+      if (
+        url.searchParams.get('download') === '1' &&
+        (s.showcase_allow_download === '1' || s.showcase_allow_download === 'true')
+      ) {
         respHeaders.set('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(meta.name)}`);
-      } else if (!allowDownload) {
-        respHeaders.set('Content-Disposition', 'inline');
-        respHeaders.set('X-Content-Type-Options', 'nosniff');
       }
 
       return new Response(mediaRes.body, {
@@ -691,11 +680,11 @@ export async function onRequest(context) {
     if (path === '/admin/works' && method === 'POST') {
       const { title, author, description, url: workUrl, attribute_id, tags, is_public } = await request.json();
       const attrVal = attribute_id ? parseInt(attribute_id, 10) : null;
-      const isPublicVal = Number(is_public) === 1 || is_public === true ? 1 : 0;
+      const pubVal = Number(is_public) === 1 ? 1 : 0;
       await env.DB.prepare(
         'INSERT INTO works (title, author, description, url, attribute_id, tags, is_public) VALUES (?, ?, ?, ?, ?, ?, ?)'
       )
-        .bind(title, author, description || '', workUrl, attrVal, tags || '', isPublicVal)
+        .bind(title, author, description || '', workUrl, attrVal, tags || '', pubVal)
         .run();
       return json({ success: true });
     }
@@ -703,21 +692,19 @@ export async function onRequest(context) {
       const parts = path.split('/');
       const id = parts[parts.length - 2];
       const { is_public } = await request.json();
-      const isPublicVal = Number(is_public) === 1 || is_public === true ? 1 : 0;
-      await env.DB.prepare('UPDATE works SET is_public = ? WHERE id = ?')
-        .bind(isPublicVal, id)
-        .run();
+      const pubVal = Number(is_public) === 1 ? 1 : 0;
+      await env.DB.prepare('UPDATE works SET is_public = ? WHERE id = ?').bind(pubVal, id).run();
       return json({ success: true });
     }
     if (path.startsWith('/admin/works/') && method === 'PUT') {
       const id = path.split('/').pop();
       const { title, author, description, url: workUrl, attribute_id, tags, is_public } = await request.json();
       const attrVal = attribute_id ? parseInt(attribute_id, 10) : null;
-      const isPublicVal = Number(is_public) === 1 || is_public === true ? 1 : 0;
+      const pubVal = Number(is_public) === 1 ? 1 : 0;
       await env.DB.prepare(
         'UPDATE works SET title = ?, author = ?, description = ?, url = ?, attribute_id = ?, tags = ?, is_public = ? WHERE id = ?'
       )
-        .bind(title, author, description || '', workUrl, attrVal, tags || '', isPublicVal, id)
+        .bind(title, author, description || '', workUrl, attrVal, tags || '', pubVal, id)
         .run();
       return json({ success: true });
     }
@@ -745,7 +732,7 @@ export async function onRequest(context) {
       if (!reqRow) return json({ success: false, message: '申請が見つかりません' }, 404);
 
       await env.DB.prepare(
-        'INSERT INTO works (title, author, description, url, attribute_id, tags, is_public) VALUES (?, ?, ?, ?, ?, ?, 0)'
+        'INSERT INTO works (title, author, description, url, attribute_id, tags) VALUES (?, ?, ?, ?, ?, ?)'
       )
         .bind(reqRow.title, reqRow.author, reqRow.description || '', reqRow.url, reqRow.attribute_id, reqRow.tags || '')
         .run();
