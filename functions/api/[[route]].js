@@ -88,6 +88,7 @@ async function ensureSchema(db) {
     'ALTER TABLE works ADD COLUMN attribute_id INTEGER',
     "ALTER TABLE works ADD COLUMN tags TEXT DEFAULT ''",
     'ALTER TABLE sns_links ADD COLUMN sort_order INTEGER DEFAULT 0',
+    'ALTER TABLE sns_links ADD COLUMN show_on_index INTEGER DEFAULT 1',
   ];
   for (const q of alterQueries) {
     try {
@@ -142,7 +143,7 @@ export async function onRequest(context) {
       settingsRes.results.forEach((row) => (settings[row.key] = row.value));
 
       const snsRes = await env.DB.prepare(
-        'SELECT id, name, url, sort_order FROM sns_links ORDER BY sort_order ASC, id ASC'
+        'SELECT id, name, url, sort_order FROM sns_links WHERE COALESCE(show_on_index, 1) = 1 ORDER BY sort_order ASC, id ASC'
       ).all();
 
       return json({
@@ -408,7 +409,7 @@ export async function onRequest(context) {
       ).all();
 
       const snsRes = await env.DB.prepare(
-        'SELECT id, name, url, sort_order, created_at FROM sns_links ORDER BY sort_order ASC, id ASC'
+        'SELECT id, name, url, sort_order, COALESCE(show_on_index, 1) AS show_on_index, created_at FROM sns_links ORDER BY sort_order ASC, id ASC'
       ).all();
 
       return json({

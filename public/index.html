@@ -3,147 +3,57 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>情報技術部 | 公式ホームページ</title>
-  <!-- Bulma CSS v1.0.2（OSのダーク/ライトモードに自動追従） -->
+  <title>情報技術部</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
-  <!-- Font Awesome 6 -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <style>
     :root {
       --aqua-primary: #0ea5e9;
       --aqua-light: #38bdf8;
       --aqua-deep: #0284c7;
-      --card-hover-shadow: 0 12px 28px rgba(14, 165, 233, 0.16);
+      --card-hover-shadow: 0 10px 28px rgba(14, 165, 233, 0.18);
     }
-    html {
-      scroll-behavior: smooth;
+    html, body {
       overflow-x: hidden;
       max-width: 100%;
     }
-    body {
-      overflow-x: hidden;
-      max-width: 100%;
-    }
-
-    .container,
-    .section,
-    .columns,
-    .column,
-    .box {
-      max-width: 100%;
-      min-width: 0;
-    }
-
-    .box,
-    .title,
-    .subtitle,
-    p,
-    a {
-      overflow-wrap: anywhere;
-      word-wrap: break-word;
-    }
-
-    .button {
-      max-width: 100%;
-      height: auto;
-      min-height: 2.5em;
-      white-space: normal;
-      text-align: center;
-      line-height: 1.35;
-      padding-top: 0.45em;
-      padding-bottom: 0.45em;
-    }
-
-    /* ヒーローセクション（管理画面のデザイン設定と連動） */
-    .landing-hero {
-      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 52%, #0369a1 100%);
+    .hero-aqua {
+      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%);
       color: #ffffff;
       background-size: cover;
       background-position: center;
       position: relative;
-      overflow: hidden;
     }
     @media (prefers-color-scheme: dark) {
-      .landing-hero.is-default-theme {
-        background: linear-gradient(135deg, #0369a1 0%, #0f172a 100%);
+      .hero-aqua.is-default-theme {
+        background: linear-gradient(135deg, #0369a1 0%, #0c4a6e 100%);
       }
     }
-    .landing-hero.has-bg-image::before {
+    .hero-aqua.has-bg-image::before {
       content: "";
       position: absolute;
       inset: 0;
-      background: rgba(15, 23, 42, 0.48);
+      background: rgba(15, 23, 42, 0.45);
       pointer-events: none;
     }
-    .landing-hero .hero-body {
+    .hero-aqua .hero-body {
       position: relative;
       z-index: 1;
     }
-
-    /* 装飾用・淡いテックグリッド模様 */
-    .hero-grid-overlay {
-      position: absolute;
-      inset: 0;
-      background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px);
-      background-size: 24px 24px;
-      pointer-events: none;
-    }
-
-    /* 展示公開中バナー（第3段階で公開ON時に自動出現） */
-    .showcase-banner {
-      border-radius: 14px;
-      padding: 1.5rem 1.75rem;
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(99, 102, 241, 0.12));
-      border: 2px solid #0ea5e9;
-      box-shadow: 0 10px 26px rgba(14, 165, 233, 0.15);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .showcase-banner:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 14px 32px rgba(14, 165, 233, 0.22);
-    }
-
-    /* 活動内容カード */
-    .feature-card {
+    .portal-nav-card {
       height: 100%;
-      border-radius: 12px;
-      border-top: 4px solid var(--aqua-primary);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .feature-card:hover {
-      transform: translateY(-4px);
-      box-shadow: var(--card-hover-shadow);
-    }
-    .feature-icon-circle {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(14, 165, 233, 0.12);
-      color: var(--aqua-primary);
-      margin-bottom: 1rem;
-    }
-
-    /* ポータル・展示への導線カード */
-    .gateway-card {
-      height: 100%;
-      border-radius: 14px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      border-top: 4px solid var(--aqua-primary);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .gateway-card:hover {
-      transform: translateY(-3px);
+    .portal-nav-card:hover {
+      transform: translateY(-4px);
       box-shadow: var(--card-hover-shadow);
     }
-
-    /* SNS・外部リンクカード */
     .sns-link-box {
       border-left: 5px solid var(--aqua-primary);
-      border-radius: 10px;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
     .sns-link-box:hover {
@@ -174,8 +84,6 @@
         background-color: rgba(148, 163, 184, 0.14);
       }
     }
-
-    /* Built with Gemini フッターバッジ */
     .gemini-badge {
       display: inline-flex;
       align-items: center;
@@ -184,7 +92,6 @@
       border-radius: 999px;
       font-size: 0.9rem;
       font-weight: 600;
-      letter-spacing: 0.02em;
       background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(139, 92, 246, 0.12));
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
@@ -193,30 +100,28 @@
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-
     .hidden {
       display: none !important;
     }
   </style>
 </head>
 <body>
-  <!-- ================= ナビゲーションバー ================= -->
+  <!-- ナビゲーションバー -->
   <nav class="navbar is-spaced has-shadow" role="navigation" aria-label="main navigation">
     <div class="container">
       <div class="navbar-brand" style="width: 100%; justify-content: space-between; align-items: center;">
-        <a class="navbar-item has-text-weight-bold is-size-4" href="/index.html">
+        <a class="navbar-item has-text-weight-bold is-size-4" href="/">
           <span class="icon is-medium has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
           <span>情報技術部</span>
         </a>
-
         <div class="navbar-item">
-          <div class="buttons mb-0">
-            <a id="nav-showcase-btn" class="button is-small is-warning has-text-weight-bold hidden" href="/showcase.html">
-              <span class="icon"><i class="fa-solid fa-display"></i></span>
-              <span>作品展示を見る</span>
+          <div class="buttons">
+            <a class="button is-small is-info is-light" href="/showcase.html">
+              <span class="icon"><i class="fa-solid fa-photo-film"></i></span>
+              <span>作品展示</span>
             </a>
             <a class="button is-small is-info" href="/portal.html">
-              <span class="icon"><i class="fa-solid fa-shield-halved"></i></span>
+              <span class="icon"><i class="fa-solid fa-lock"></i></span>
               <span>部員ポータル</span>
             </a>
           </div>
@@ -225,203 +130,160 @@
     </div>
   </nav>
 
-  <!-- ================= ヒーローセクション ================= -->
-  <section id="landing-hero-section" class="hero is-medium landing-hero is-default-theme">
-    <div class="hero-grid-overlay"></div>
+  <!-- ヒーローセクション（タイトルのみシンプル表示） -->
+  <section id="landing-hero" class="hero is-medium hero-aqua is-default-theme">
     <div class="hero-body">
-      <div class="container has-text-centered" style="max-width: 780px;">
-        <span class="tag is-white is-rounded has-text-info has-text-weight-bold mb-4 px-4">
-          <span class="icon is-small mr-1"><i class="fa-solid fa-terminal"></i></span>
-          <span>INFORMATION TECHNOLOGY CLUB</span>
-        </span>
-        <h1 class="title is-1 has-text-white mb-4" style="text-shadow: 0 2px 10px rgba(0,0,0,0.22);">
+      <div class="container has-text-centered">
+        <h1 class="title is-1 has-text-white mb-0" style="text-shadow: 0 2px 10px rgba(0,0,0,0.25);">
           情報技術部
         </h1>
-        <p class="subtitle is-4 has-text-white mb-5" style="opacity: 0.95; line-height: 1.7; text-shadow: 0 1px 6px rgba(0,0,0,0.2);">
-          プログラミング・ゲーム制作・Web開発・サウンドクリエイトなど、<br class="is-hidden-mobile" />
-          デジタルものづくりに挑戦する部活動です。
-        </p>
-
-        <div class="buttons is-centered mt-4">
-          <a id="hero-showcase-cta" href="/showcase.html" class="button is-warning is-medium has-text-weight-bold hidden">
-            <span class="icon"><i class="fa-solid fa-sparkles"></i></span>
-            <span id="hero-showcase-cta-label">作品展示ギャラリーを見る</span>
-          </a>
-          <a href="#about-club" class="button is-white is-medium has-text-info has-text-weight-bold">
-            <span class="icon"><i class="fa-solid fa-compass"></i></span>
-            <span>活動内容を見る</span>
-          </a>
-          <a href="/portal.html" class="button is-light is-outlined is-medium has-text-white">
-            <span class="icon"><i class="fa-solid fa-right-to-bracket"></i></span>
-            <span>部員専用ページ</span>
-          </a>
-        </div>
       </div>
     </div>
   </section>
 
-  <!-- ================= メインコンテンツ ================= -->
+  <!-- メインコンテンツ -->
   <section class="section">
-    <div class="container" style="max-width: 1040px;">
-
-      <!-- 作品展示公開中バナー（管理画面で公開ONのときのみ表示） -->
-      <div id="landing-showcase-banner" class="showcase-banner mb-6 hidden">
-        <div class="columns is-vcentered">
-          <div class="column is-8">
-            <span class="tag is-warning has-text-weight-bold mb-2">
-              <span class="icon is-small mr-1"><i class="fa-solid fa-circle-dot"></i></span>
-              <span>一般公開中</span>
-            </span>
-            <h2 class="title is-4 mb-1" id="landing-showcase-title">情報技術部 作品展示ギャラリー</h2>
-            <p class="is-size-6" id="landing-showcase-desc">
-              部員が制作したゲーム・映像・音楽・スライド資料などを専用メディアプレイヤーで公開しています。
-            </p>
-          </div>
-          <div class="column is-4 has-text-right-tablet">
-            <a href="/showcase.html" class="button is-info is-medium is-fullwidth-mobile has-text-weight-bold">
-              <span class="icon"><i class="fa-solid fa-play"></i></span>
-              <span>展示会場へ入る</span>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <!-- 1. 活動紹介（About） -->
-      <div id="about-club" class="mb-6">
-        <div class="has-text-centered mb-5">
-          <p class="has-text-info has-text-weight-bold is-size-7 is-uppercase mb-1" style="letter-spacing: 0.08em;">ACTIVITIES</p>
-          <h2 class="title is-3 mb-2">主な活動内容</h2>
-          <p class="subtitle is-6 has-text-grey">初心者から経験者まで、自分の興味に合わせて自由に制作・研究を行っています</p>
-        </div>
-
-        <div class="columns is-multiline">
-          <div class="column is-4">
-            <div class="box feature-card">
-              <div class="feature-icon-circle">
-                <i class="fa-solid fa-gamepad fa-lg"></i>
-              </div>
-              <h3 class="title is-5 mb-2">ゲーム・アプリ開発</h3>
-              <p class="is-size-6 has-text-grey">
-                UnityやPython、Web技術を使い、文化祭展示向けのオリジナルゲームや便利ツールを制作しています。
-              </p>
-            </div>
-          </div>
-
-          <div class="column is-4">
-            <div class="box feature-card">
-              <div class="feature-icon-circle">
-                <i class="fa-solid fa-globe fa-lg"></i>
-              </div>
-              <h3 class="title is-5 mb-2">Webデザイン・システム構築</h3>
-              <p class="is-size-6 has-text-grey">
-                HTML/CSS/JavaScriptやクラウド環境を活用し、このサイトのようなWebサービスや部内システムの設計・運用を行っています。
-              </p>
-            </div>
-          </div>
-
-          <div class="column is-4">
-            <div class="box feature-card">
-              <div class="feature-icon-circle">
-                <i class="fa-solid fa-wand-magic-sparkles fa-lg"></i>
-              </div>
-              <h3 class="title is-5 mb-2">DTM・映像・デジタル表現</h3>
-              <p class="is-size-6 has-text-grey">
-                オリジナルBGMの作曲、動画編集、スライド発表資料など、幅広いデジタルクリエイティブに挑戦しています。
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <hr class="my-6" />
-
-      <!-- 2. サイト内アクセス導線 -->
+    <div class="container">
+      <!-- ページへの案内（説明文なし・カードのみ） -->
       <div class="mb-6">
-        <div class="has-text-centered mb-5">
-          <p class="has-text-info has-text-weight-bold is-size-7 is-uppercase mb-1" style="letter-spacing: 0.08em;">PORTAL & GALLERY</p>
-          <h2 class="title is-3 mb-2">各ページへのご案内</h2>
-        </div>
-
         <div class="columns is-multiline">
-          <!-- 作品展示ギャラリーカード -->
-          <div class="column is-6">
-            <div class="box gateway-card" style="border-left: 5px solid #f59e0b;">
-              <div class="mb-4">
-                <div class="is-flex is-align-items-center is-justify-content-space-between mb-2">
-                  <span class="title is-4 mb-0">
-                    <span class="icon has-text-warning mr-1"><i class="fa-solid fa-display"></i></span>
-                    作品展示ギャラリー
-                  </span>
-                  <span id="gateway-showcase-status" class="tag is-light">公開期間外</span>
+          <div class="column is-12-tablet is-6-desktop">
+            <div class="box portal-nav-card">
+              <div>
+                <div class="is-flex is-align-items-center mb-3" style="gap: 0.6rem;">
+                  <span class="icon is-medium has-text-info"><i class="fa-solid fa-photo-film fa-lg"></i></span>
+                  <h2 class="title is-4 mb-0" id="landing-showcase-title">作品展示ギャラリー</h2>
+                  <span id="landing-showcase-badge" class="tag is-success is-light has-text-weight-bold hidden">公開中</span>
                 </div>
-                <p class="is-size-6 has-text-grey">
-                  文化祭や学校説明会などの公開期間中に、部員の制作作品（映像・音楽・スライド・HTML作品など）を専用プレイヤーで体験できます。
+                <p id="landing-showcase-desc" class="has-text-grey mb-4">
+                  部員が制作した作品・動画・ゲーム・資料を公開しています。
                 </p>
               </div>
-              <div>
-                <a id="gateway-showcase-btn" href="/showcase.html" class="button is-light is-fullwidth" aria-disabled="true">
-                  <span class="icon"><i class="fa-solid fa-clock"></i></span>
-                  <span id="gateway-showcase-btn-label">現在は公開期間外です</span>
-                </a>
-              </div>
+              <a href="/showcase.html" class="button is-info is-medium is-fullwidth">
+                <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                <span>作品展示を見る</span>
+              </a>
             </div>
           </div>
 
-          <!-- 部員専用ポータルカード -->
-          <div class="column is-6">
-            <div class="box gateway-card" style="border-left: 5px solid #0ea5e9;">
-              <div class="mb-4">
-                <div class="is-flex is-align-items-center is-justify-content-space-between mb-2">
-                  <span class="title is-4 mb-0">
-                    <span class="icon has-text-info mr-1"><i class="fa-solid fa-shield-halved"></i></span>
-                    部員専用ポータル
-                  </span>
-                  <span class="tag is-info is-light">部員限定</span>
+          <div class="column is-12-tablet is-6-desktop">
+            <div class="box portal-nav-card" style="border-top-color: #0284c7;">
+              <div>
+                <div class="is-flex is-align-items-center mb-3" style="gap: 0.6rem;">
+                  <span class="icon is-medium has-text-info"><i class="fa-solid fa-shield-halved fa-lg"></i></span>
+                  <h2 class="title is-4 mb-0">部員専用ポータル</h2>
+                  <span class="tag is-warning is-light has-text-weight-bold">部員限定</span>
                 </div>
-                <p class="is-size-6 has-text-grey">
-                  直近の活動スケジュール、部内お知らせ、共有Google Driveへのアクセス、作品アーカイブ一覧を確認できます（部員パスワードが必要です）。
+                <p class="has-text-grey mb-4">
+                  活動スケジュール・部内お知らせ・共有Google Drive・作品アーカイブはこちら。
                 </p>
               </div>
-              <div>
-                <a href="/portal.html" class="button is-info is-fullwidth">
-                  <span class="icon"><i class="fa-solid fa-right-to-bracket"></i></span>
-                  <span>部員専用ポータルへ入る</span>
-                </a>
-              </div>
+              <a href="/portal.html" class="button is-info is-outlined is-medium is-fullwidth">
+                <span class="icon"><i class="fa-solid fa-right-to-bracket"></i></span>
+                <span>部員ポータルへ進む</span>
+              </a>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 3. 公式SNS・外部リンク一覧（管理画面から登録したものを表示） -->
-      <div id="landing-sns-wrapper" class="hidden">
-        <hr class="my-6" />
-        <div class="mb-4">
-          <div class="has-text-centered mb-5">
-            <p class="has-text-info has-text-weight-bold is-size-7 is-uppercase mb-1" style="letter-spacing: 0.08em;">OFFICIAL LINKS</p>
-            <h2 class="title is-3 mb-2">公式SNS・関連リンク</h2>
-            <p class="subtitle is-6 has-text-grey">活動の様子や最新情報はこちらからもご覧いただけます</p>
-          </div>
-          <div id="landing-sns-list"></div>
-        </div>
+      <!-- 管理画面で設定した外部リンク・SNS一覧（登録がある場合のみ表示） -->
+      <div id="landing-sns-wrapper" class="mb-4 hidden">
+        <hr />
+        <h2 class="title is-3 mb-4">
+          <span class="icon has-text-info mr-2"><i class="fa-solid fa-link"></i></span>
+          リンク・SNS
+        </h2>
+        <div id="landing-sns-list"></div>
       </div>
-
     </div>
   </section>
 
-  <!-- ================= フッター ================= -->
+  <!-- フッター -->
   <footer class="footer py-5">
     <div class="content has-text-centered">
       <div class="gemini-badge mb-2">
         <span class="icon gemini-sparkle"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
         <span>Built with Gemini</span>
       </div>
-      <p class="is-size-7 has-text-grey mt-1">&copy; 情報技術部 公式ホームページ</p>
+      <p class="is-size-7 has-text-grey mt-1">&copy; 情報技術部</p>
     </div>
   </footer>
 
-  <!-- 共通ヘルパー＆公開トップ専用スクリプト -->
   <script src="/js/common.js"></script>
-  <script src="/js/landing.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const res = await fetch('/api/landing-info');
+        if (!res.ok) return;
+        const data = await res.json();
+        const s = data.settings || {};
+
+        // ヒーロー背景の反映
+        const hero = document.getElementById('landing-hero');
+        if (hero) {
+          hero.classList.remove('is-default-theme', 'has-bg-image');
+          if (s.hero_bg_mode === 'color' && s.hero_bg_color) {
+            hero.style.background = s.hero_bg_color;
+          } else if (s.hero_bg_mode === 'image' && s.hero_bg_image) {
+            hero.classList.add('has-bg-image');
+            hero.style.backgroundImage = `url("${s.hero_bg_image.replace(/"/g, '%22')}")`;
+          } else {
+            hero.classList.add('is-default-theme');
+          }
+        }
+
+        // 展示ギャラリー状態反映
+        if (s.showcase_title) {
+          document.getElementById('landing-showcase-title').textContent = s.showcase_title;
+        }
+        if (s.showcase_description) {
+          document.getElementById('landing-showcase-desc').textContent = s.showcase_description;
+        }
+        if (s.showcase_enabled === '1' || s.showcase_enabled === 'true') {
+          document.getElementById('landing-showcase-badge')?.classList.remove('hidden');
+        }
+
+        // 管理画面で「indexに表示」に設定されたリンクを描画
+        const links = data.snsLinks || [];
+        const wrapper = document.getElementById('landing-sns-wrapper');
+        const listEl = document.getElementById('landing-sns-list');
+        if (links.length > 0 && wrapper && listEl) {
+          wrapper.classList.remove('hidden');
+          listEl.innerHTML = links
+            .map((item) => {
+              const meta = detectSnsIcon(item.name, item.url);
+              const safeUrl = ensureAbsoluteUrl(item.url);
+              return `
+                <div class="box sns-link-box mb-3" style="border-left-color: ${escapeHtml(meta.color)};">
+                  <div class="columns is-vcentered">
+                    <div class="column is-8">
+                      <div style="display: flex; align-items: center; gap: 0.85rem; min-width: 0;">
+                        <span class="site-icon-wrapper ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
+                          ${renderSiteIconHtml(meta, 'fa-lg', false)}
+                        </span>
+                        <div style="min-width: 0; flex: 1 1 auto;">
+                          <h3 class="title is-5 mb-1">${escapeHtml(item.name)}</h3>
+                          <p class="is-size-7 has-text-grey">${escapeHtml(item.url)}</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="column is-4 has-text-right-tablet">
+                      <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="button is-info is-outlined is-fullwidth-mobile">
+                        <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                        <span>開く</span>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+        }
+      } catch (e) {
+        console.error('トップページ情報取得エラー:', e);
+      }
+    });
+  </script>
 </body>
 </html>
