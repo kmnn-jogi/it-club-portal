@@ -174,7 +174,7 @@ document.addEventListener('keydown', (e) => {
 // 標準プラグイン登録（映像 / オーディオ / 画像 / スライド・PDF / HTML / 汎用）
 // =============================================================
 
-// 1. 映像プラグイン
+// 1. 映像プラグイン（ループ再生ON/OFF切替対応）
 registerMediaPlugin({
   id: 'video',
   label: '映像',
@@ -183,16 +183,41 @@ registerMediaPlugin({
   match: (f) => (f.mimeType || '').startsWith('video/'),
   render: (file, container) => {
     container.innerHTML = `
-      <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000;">
+      <div style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #000; padding: 0.5rem;">
         <video
+          id="mp-video-el"
           src="${escapeHtml(file.streamUrl)}"
           controls
           autoplay
+          loop
           playsinline
-          style="max-width: 100%; max-height: 74vh; width: auto; height: auto; border-radius: 6px; outline: none;"
+          style="max-width: 100%; max-height: 68vh; width: auto; height: auto; border-radius: 6px; outline: none;"
         ></video>
+        <div style="margin-top: 0.6rem; display: flex; align-items: center; gap: 0.5rem;">
+          <button id="mp-video-loop-btn" type="button" class="button is-small is-info">
+            <span class="icon"><i class="fa-solid fa-repeat"></i></span>
+            <span>ループ再生: ON</span>
+          </button>
+        </div>
       </div>
     `;
+
+    const videoEl = document.getElementById('mp-video-el');
+    const loopBtn = document.getElementById('mp-video-loop-btn');
+    if (videoEl && loopBtn) {
+      loopBtn.addEventListener('click', () => {
+        videoEl.loop = !videoEl.loop;
+        if (videoEl.loop) {
+          loopBtn.classList.remove('is-dark');
+          loopBtn.classList.add('is-info');
+          loopBtn.innerHTML = `<span class="icon"><i class="fa-solid fa-repeat"></i></span><span>ループ再生: ON</span>`;
+        } else {
+          loopBtn.classList.remove('is-info');
+          loopBtn.classList.add('is-dark');
+          loopBtn.innerHTML = `<span class="icon"><i class="fa-solid fa-repeat"></i></span><span>ループ再生: OFF</span>`;
+        }
+      });
+    }
   },
 });
 
@@ -292,7 +317,7 @@ registerMediaPlugin({
   },
 });
 
-// 4. スライド・パワポ・PDF プラグイン（Drive枠線なしの独自PDFビューアで表示）
+// 4. スライド・パワポ・PDF プラグイン（本物のプレゼン形式プレイヤー）
 registerMediaPlugin({
   id: 'slides',
   label: 'スライド・資料',
@@ -313,8 +338,51 @@ registerMediaPlugin({
     );
   },
   render: (file, container) => {
-    // バックエンドがGoogleスライド/PPTXを自動的にPDF化して返す
-    const pdfUrl = `${file.streamUrl}&exportPdf=1#toolbar=0&navpanes=0&view=FitH`;
+    const mime = file.mimeType || '';
+    const nameLower = (file.name || '').toLowerCase();
+    const isGoogleSlides = mime === 'application/vnd.google-apps.presentation';
+    const isPptx =
+      mime.includes('presentationml') ||
+      mime.includes('ms-powerpoint') ||
+      nameLower.endsWith('.pptx') ||
+      nameLower.endsWith('.ppt');
+
+    // Google スライドは公式の埋め込みプレゼンプレイヤーを使用（アニメーション・スライドショー対応）
+    if (isGoogleSlides && file.id) {
+      const embedUrl = `https://docs.google.com/presentation/d/${encodeURIComponent(file.id)}/embed?start=false&loop=false&delayms=3000`;
+      container.innerHTML = `
+        <div style="width: 100%; height: 74vh; display: flex; flex-direction: column; background: #0f172a; border-radius: 8px; overflow: hidden;">
+          <iframe
+            src="${escapeHtml(embedUrl)}"
+            style="width: 100%; height: 100%; border: none; background: #000;"
+            allowfullscreen="true"
+            mozallowfullscreen="true"
+            webkitallowfullscreen="true"
+            title="${escapeHtml(file.name)}"
+          ></iframe>
+        </div>
+      `;
+      return;
+    }
+
+    // PowerPoint (.pptx / .ppt) は Google Drive プレビュー埋め込み（スライド送りUI付き）で表示
+    if (isPptx && file.id) {
+      const previewUrl = `https://drive.google.com/file/d/${encodeURIComponent(file.id)}/preview`;
+      container.innerHTML = `
+        <div style="width: 100%; height: 74vh; display: flex; flex-direction: column; background: #0f172a; border-radius: 8px; overflow: hidden;">
+          <iframe
+            src="${escapeHtml(previewUrl)}"
+            style="width: 100%; height: 100%; border: none; background: #1e293b;"
+            allowfullscreen="true"
+            title="${escapeHtml(file.name)}"
+          ></iframe>
+        </div>
+      `;
+      return;
+    }
+
+    // PDF資料もスライドのように1ページ全体表示（FitPage）で見やすく表示
+    const pdfUrl = `${file.streamUrl}&exportPdf=1#toolbar=0&navpanes=0&view=Fit`;
     container.innerHTML = `
       <div style="width: 100%; height: 74vh; display: flex; flex-direction: column; background: #0f172a; border-radius: 8px; overflow: hidden;">
         <iframe
