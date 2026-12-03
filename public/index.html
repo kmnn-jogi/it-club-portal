@@ -1546,6 +1546,106 @@
         .replace(/'/g, '&#039;');
     }
 
+    function formatRichContent(rawHtml) {
+      if (!rawHtml) return '詳細本文はありません。';
+      const template = document.createElement('template');
+      template.innerHTML = rawHtml;
+
+      const allowedTags = new Set([
+        'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE',
+        'BR', 'P', 'DIV', 'SPAN', 'FONT', 'UL', 'OL', 'LI', 'A', 'IFRAME', 'BLOCKQUOTE', 'CODE', 'PRE'
+      ]);
+
+      function sanitizeNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const text = node.textContent;
+          const urlRegex = /(https?:\/\/[^\s<>"'）)」』】]+)/g;
+          if (!urlRegex.test(text)) return;
+
+          const frag = document.createDocumentFragment();
+          let lastIdx = 0;
+          text.replace(urlRegex, (match, url, offset) => {
+            if (offset > lastIdx) {
+              frag.appendChild(document.createTextNode(text.slice(lastIdx, offset)));
+            }
+            const a = document.createElement('a');
+            a.href = url;
+            a.textContent = url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            frag.appendChild(a);
+            lastIdx = offset + match.length;
+          });
+          if (lastIdx < text.length) {
+            frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+          }
+          node.parentNode.replaceChild(frag, node);
+          return;
+        }
+
+        if (node.nodeType !== Node.ELEMENT_NODE) {
+          node.remove();
+          return;
+        }
+
+        const tag = node.tagName;
+        if (!allowedTags.has(tag)) {
+          const textNode = document.createTextNode(node.textContent);
+          node.parentNode.replaceChild(textNode, node);
+          return;
+        }
+
+        if (tag === 'IFRAME') {
+          const src = (node.getAttribute('src') || '').trim();
+          const width = node.getAttribute('width') || '100%';
+          const height = node.getAttribute('height') || '420';
+          while (node.attributes.length > 0) {
+            node.removeAttribute(node.attributes[0].name);
+          }
+          if (/^https:\/\//i.test(src)) {
+            node.setAttribute('src', src);
+            node.setAttribute('width', width);
+            node.setAttribute('height', height);
+            node.setAttribute('frameborder', '0');
+            node.setAttribute('allowfullscreen', 'true');
+            node.setAttribute('loading', 'lazy');
+          } else {
+            node.remove();
+          }
+          return;
+        }
+
+        const color = node.style ? node.style.color : '';
+        const fontColorAttr = tag === 'FONT' ? node.getAttribute('color') : '';
+        const hrefAttr = tag === 'A' ? node.getAttribute('href') : '';
+
+        while (node.attributes.length > 0) {
+          node.removeAttribute(node.attributes[0].name);
+        }
+
+        if (color) node.style.color = color;
+        if (fontColorAttr) node.style.color = fontColorAttr;
+
+        if (tag === 'A') {
+          if (hrefAttr && /^https?:\/\//i.test(hrefAttr.trim())) {
+            node.setAttribute('href', hrefAttr.trim());
+            node.setAttribute('target', '_blank');
+            node.setAttribute('rel', 'noopener noreferrer');
+          } else {
+            node.removeAttribute('href');
+          }
+          return;
+        }
+
+        Array.from(node.childNodes).forEach(sanitizeNode);
+      }
+
+      Array.from(template.content.childNodes).forEach(sanitizeNode);
+      return template.innerHTML;
+    }
+
+
+
 
 
     function openModal(id) {
