@@ -302,20 +302,27 @@ function renderAdminLists() {
   );
   renderCustomDropdown('dd-admin-work-attr', adminAttrOptions, prevAdminAttr, null);
 
-  // 作品一覧
+  // 作品一覧（renderAdminLists 内）
   document.getElementById('admin-works-list').innerHTML = appData.works
-    .map(
-      (w) => `
+    .map((w) => {
+      const isPublic = Number(w.is_public) === 1;
+      return `
     <div class="box level">
       <div class="level-left">
         <div style="min-width: 0;">
           <p class="has-text-weight-bold">
-            ${w.attribute_name
-          ? `<span class="tag has-text-white mr-2" style="background-color: ${escapeHtml(
-            w.attribute_color || '#0ea5e9'
-          )};">${escapeHtml(w.attribute_name)}</span>`
-          : ''
-        }
+            ${
+              w.attribute_name
+                ? `<span class="tag has-text-white mr-2" style="background-color: ${escapeHtml(
+                    w.attribute_color || '#0ea5e9'
+                  )};">${escapeHtml(w.attribute_name)}</span>`
+                : ''
+            }
+            ${
+              isPublic
+                ? '<span class="tag is-success mr-2"><i class="fa-solid fa-globe mr-1"></i>一般公開中</span>'
+                : '<span class="tag is-light mr-2">部内限定</span>'
+            }
             ${escapeHtml(w.title)}（${escapeHtml(w.author)}）
           </p>
           <p class="is-size-7 has-text-grey">
@@ -326,6 +333,14 @@ function renderAdminLists() {
       </div>
       <div class="level-right">
         <div class="buttons">
+          <button
+            type="button"
+            class="button is-small ${isPublic ? 'is-success is-light' : 'is-light'}"
+            onclick="toggleWorkPublic(${w.id}, ${isPublic ? 0 : 1})"
+          >
+            <span class="icon"><i class="fa-solid fa-globe"></i></span>
+            <span>${isPublic ? '非公開にする' : '一般公開する'}</span>
+          </button>
           <button class="button is-small is-info is-light" onclick="startEditWork(${w.id})">
             <span class="icon"><i class="fa-solid fa-pen"></i></span>
             <span>編集</span>
@@ -333,8 +348,8 @@ function renderAdminLists() {
           <button class="button is-small is-danger" onclick="deleteItem('works', ${w.id})">削除</button>
         </div>
       </div>
-    </div>`
-    )
+    </div>`;
+    })
     .join('');
 
   // 外部リンク・SNSリンク一覧（並び替え対応）
@@ -731,7 +746,7 @@ async function deleteAttribute(id) {
   }
 }
 
-// ================= 作品の新規追加＆編集 =================
+// ================= 作品の新規追加＆編集＆公開切替 =================
 function startEditWork(id) {
   const target = appData.works.find((w) => w.id === id);
   if (!target) return;
@@ -743,6 +758,8 @@ function startEditWork(id) {
   document.getElementById('work-tags').value = target.tags || '';
   document.getElementById('work-url').value = target.url || '';
   document.getElementById('work-desc').value = target.description || '';
+  const pubCb = document.getElementById('work-is-public');
+  if (pubCb) pubCb.checked = Number(target.is_public) === 1;
 
   document.getElementById('work-form-heading').textContent = '作品を編集中';
   document.getElementById('work-submit-label').textContent = '変更を保存する';
@@ -760,6 +777,8 @@ function cancelEditWork() {
   document.getElementById('work-tags').value = '';
   document.getElementById('work-url').value = '';
   document.getElementById('work-desc').value = '';
+  const pubCb = document.getElementById('work-is-public');
+  if (pubCb) pubCb.checked = false;
 
   document.getElementById('work-form-heading').textContent = '部員の作品を追加';
   document.getElementById('work-submit-label').textContent = '作品を追加する';
@@ -772,11 +791,52 @@ async function saveWork() {
   const author = document.getElementById('work-author').value.trim();
   const attribute_id = getCustomDropdownValue('dd-admin-work-attr');
   const tags = document.getElementById('work-tags').value.trim();
+  const is_public = document.getElementById('work-is-public')?.checked ? 1 : 0;
 
   let url = document.getElementById('work-url').value.trim();
   if (url && !/^https?:\/\//i.test(url)) {
     url = 'https://' + url;
   }
+
+  const description = document.getElementById('work-desc').value.trim();
+
+  if (!title || !author || !url) {
+    showToast('タイトル・制作者・URLは必須です', 'error');
+    return;
+  }
+
+  const endpoint = editId ? `/api/admin/works/${editId}` : '/api/admin/works';
+  const method = editId ? 'PUT' : 'POST';
+
+  const res = await memberFetch(endpoint, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, author, attribute_id, tags, url, description, is_public }),
+  });
+  if (res.ok) {
+    cancelEditWork();
+    await loadPublicData();
+    renderAdminLists();
+    showToast(editId ? '作品を更新しました' : '作品を追加しました', 'success');
+  } else {
+    showToast('作品の保存に失敗しました', 'error');
+  }
+}
+
+async function toggleWorkPublic(id, nextState) {
+  const res = await memberFetch(`/api/admin/works/${id}/public`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ is_public: nextState }),
+  });
+  if (res.ok) {
+    await loadPublicData();
+    renderAdminLists();
+    showToast(nextState ? '作品を一般公開に設定しました' : '作品を部内限定に変更しました', 'success');
+  } else {
+    showToast('公開状態の切り替えに失敗しました', 'error');
+  }
+}
 
   const description = document.getElementById('work-desc').value.trim();
 

@@ -386,3 +386,217 @@ function memberFetch(url, options = {}) {
   if (adminToken) headers['Authorization'] = `Bearer ${adminToken}`;
   return fetch(url, Object.assign({}, options, { headers }));
 }
+
+// =============================================================
+// 外部リンク小窓プレビュー（PC: ホバー / スマホ: 1回目タップで小窓・2回目で遷移）
+// =============================================================
+(function initLinkPreviewPopover() {
+  const POPOVER_ID = 'jougi-link-preview-popover';
+  let hoverTimer = null;
+  let armedTarget = null;
+
+  function ensurePopover() {
+    let el = document.getElementById(POPOVER_ID);
+    if (el) return el;
+
+    const style = document.createElement('style');
+    style.textContent = `
+      #${POPOVER_ID} {
+        position: fixed;
+        z-index: 9999;
+        width: 330px;
+        max-width: calc(100vw - 24px);
+        background: #0f172a;
+        color: #f8fafc;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        border-radius: 12px;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+        overflow: hidden;
+        display: none;
+        font-size: 0.85rem;
+      }
+      #${POPOVER_ID}.is-open {
+        display: block;
+      }
+      #${POPOVER_ID} .jlp-frame-wrap {
+        position: relative;
+        width: 100%;
+        height: 175px;
+        background: #1e293b;
+        overflow: hidden;
+      }
+      #${POPOVER_ID} iframe {
+        width: 200%;
+        height: 200%;
+        border: 0;
+        transform: scale(0.5);
+        transform-origin: 0 0;
+        pointer-events: none;
+        background: #ffffff;
+      }
+      #${POPOVER_ID} .jlp-fallback {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-size: cover;
+        background-position: center;
+        color: #94a3b8;
+        font-size: 0.78rem;
+        pointer-events: none;
+      }
+      #${POPOVER_ID} .jlp-body {
+        padding: 0.65rem 0.85rem;
+      }
+      #${POPOVER_ID} .jlp-title {
+        font-weight: 700;
+        margin-bottom: 0.2rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #${POPOVER_ID} .jlp-url {
+        color: #94a3b8;
+        font-size: 0.75rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-bottom: 0.55rem;
+      }
+      #${POPOVER_ID} .jlp-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+      }
+    `;
+    document.head.appendChild(style);
+
+    el = document.createElement('div');
+    el.id = POPOVER_ID;
+    el.innerHTML = `
+      <div class="jlp-frame-wrap">
+        <div class="jlp-fallback">サイトプレビュー</div>
+        <iframe sandbox="allow-scripts allow-same-origin" loading="lazy" referrerpolicy="no-referrer"></iframe>
+      </div>
+      <div class="jlp-body">
+        <div class="jlp-title"></div>
+        <div class="jlp-url"></div>
+        <div class="jlp-actions">
+          <button type="button" class="button is-small is-dark jlp-close-btn">閉じる</button>
+          <a class="button is-small is-info jlp-open-btn" target="_blank" rel="noopener noreferrer">
+            <span>サイトを開く</span>
+            <span class="icon is-small"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+          </a>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(el);
+
+    el.querySelector('.jlp-close-btn').addEventListener('click', hidePopover);
+    el.addEventListener('mouseenter', () => clearTimeout(hoverTimer));
+    el.addEventListener('mouseleave', () => {
+      hoverTimer = setTimeout(hidePopover, 260);
+    });
+    return el;
+  }
+
+  function showPopover(target) {
+    const rawUrl = target.dataset.previewUrl || target.getAttribute('href') || '';
+    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return;
+
+    const pop = ensurePopover();
+    let hostname = '';
+    try {
+      hostname = new URL(rawUrl).hostname;
+    } catch (_) {}
+
+    const title = target.dataset.previewTitle || target.textContent.trim() || hostname || rawUrl;
+    const thumb = target.dataset.previewThumb || '';
+
+    pop.querySelector('.jlp-title').textContent = title;
+    pop.querySelector('.jlp-url').textContent = rawUrl;
+    const openBtn = pop.querySelector('.jlp-open-btn');
+    openBtn.href = rawUrl;
+
+    const fallback = pop.querySelector('.jlp-fallback');
+    fallback.style.backgroundImage = thumb ? `url("${thumb}")` : 'none';
+    fallback.textContent = thumb ? '' : 'プレビュー読込中...';
+
+    const iframe = pop.querySelector('iframe');
+    if (iframe.src !== rawUrl) {
+      iframe.src = rawUrl;
+    }
+
+    const rect = target.getBoundingClientRect();
+    const popW = 330;
+    const popH = 265;
+    const left = Math.min(Math.max(12, rect.left), window.innerWidth - popW - 12);
+    const top =
+      rect.bottom + popH + 12 <= window.innerHeight
+        ? rect.bottom + 8
+        : Math.max(12, rect.top - popH - 8);
+
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+    pop.classList.add('is-open');
+  }
+
+  function hidePopover() {
+    const pop = document.getElementById(POPOVER_ID);
+    if (pop) pop.classList.remove('is-open');
+    armedTarget = null;
+  }
+
+  function findPreviewTarget(el) {
+    if (!el || !el.closest) return null;
+    if (el.closest(`#${POPOVER_ID}`)) return null;
+    return el.closest('[data-preview-url], a[href^="http"]');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // PC: カーソルを合わせると小窓プレビュー表示
+    document.addEventListener('mouseover', (e) => {
+      if (window.matchMedia('(pointer: coarse)').matches) return;
+      const target = findPreviewTarget(e.target);
+      if (!target) return;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => showPopover(target), 320);
+    });
+
+    document.addEventListener('mouseout', (e) => {
+      if (window.matchMedia('(pointer: coarse)').matches) return;
+      if (findPreviewTarget(e.target)) {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(hidePopover, 260);
+      }
+    });
+
+    // スマホ・タブレット: 1回目タップでプレビュー小窓、2回目タップで遷移
+    document.addEventListener(
+      'click',
+      (e) => {
+        const pop = document.getElementById(POPOVER_ID);
+        if (pop && pop.contains(e.target)) return;
+
+        const target = findPreviewTarget(e.target);
+        if (!target) {
+          hidePopover();
+          return;
+        }
+
+        const isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+        if (isTouch && armedTarget !== target) {
+          e.preventDefault();
+          e.stopPropagation();
+          armedTarget = target;
+          showPopover(target);
+        } else {
+          hidePopover();
+        }
+      },
+      true
+    );
+  });
+})();

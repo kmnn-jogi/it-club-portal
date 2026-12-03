@@ -209,7 +209,7 @@
 
     <section class="section pt-5">
       <div class="container">
-        <!-- Drive風ツールバー（パンくず・検索・フィルタ・グリッド/リスト切替） -->
+        <!-- Drive風ツールバー（パンくず・検索・フィルタ・タグ検索・グリッド/リスト切替） -->
         <div class="box mb-5">
           <div class="level mb-3">
             <div class="level-left">
@@ -231,14 +231,14 @@
             </div>
           </div>
 
-          <div class="columns is-vcentered">
+          <div class="columns is-vcentered mb-1">
             <div class="column is-5">
               <div class="control has-icons-left">
                 <input
                   id="showcase-search-input"
                   class="input is-small"
                   type="text"
-                  placeholder="フォルダ名・作品名・コメントを検索..."
+                  placeholder="フォルダ名・作品名・制作者・#タグを検索..."
                   oninput="onShowcaseSearchInput(this.value)"
                 />
                 <span class="icon is-small is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
@@ -248,6 +248,9 @@
               <div id="showcase-filter-tabs" class="buttons mb-0"></div>
             </div>
           </div>
+
+          <!-- タグ絞り込みチップ一覧 -->
+          <div id="showcase-tag-filter-bar" class="tags mb-0 mt-2"></div>
         </div>
 
         <!-- フォルダ＆作品一覧描画エリア -->

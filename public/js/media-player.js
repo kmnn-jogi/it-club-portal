@@ -11,16 +11,6 @@ const MediaPlayerRegistry = {
   activeAudioCtx: null,
 };
 
-/**
- * 新しいメディア形式プラグインを登録する
- * @param {Object} plugin
- * @param {string} plugin.id - 一意のID（例: 'video', 'audio'）
- * @param {string} plugin.label - フィルタボタン表示名（例: '映像'）
- * @param {string} plugin.icon - Font Awesomeクラス（例: 'fa-solid fa-film'）
- * @param {string} plugin.color - バッジカラー
- * @param {function(Object): boolean} plugin.match - ファイル判定関数
- * @param {function(Object, HTMLElement, Object): (void|Promise<void>)} plugin.render - プレイヤー描画関数
- */
 function registerMediaPlugin(plugin) {
   MediaPlayerRegistry.plugins.push(plugin);
 }
@@ -172,7 +162,7 @@ document.addEventListener('keydown', (e) => {
 // 標準プラグイン登録（映像 / オーディオ / 画像 / スライド・PDF / HTML / 汎用）
 // =============================================================
 
-// 1. 映像プラグイン（ループ再生ON/OFF切替対応）
+// 1. 映像プラグイン（ループ再生ON/OFF切替 ＋ ダウンロード禁止時は保存操作ブロック）
 registerMediaPlugin({
   id: 'video',
   label: '映像',
@@ -180,8 +170,13 @@ registerMediaPlugin({
   color: '#0ea5e9',
   match: (f) => (f.mimeType || '').startsWith('video/'),
   render: (file, container) => {
+    const canDownload = Boolean(MediaPlayerRegistry.allowDownload);
+    const guardAttrs = canDownload
+      ? ''
+      : 'controlslist="nodownload noplaybackrate" disablepictureinpicture oncontextmenu="return false;"';
+
     container.innerHTML = `
-      <div style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #000; padding: 0.5rem;">
+      <div id="mp-video-wrapper" style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #000; padding: 0.5rem;">
         <video
           id="mp-video-el"
           src="${escapeHtml(file.streamUrl)}"
@@ -189,6 +184,7 @@ registerMediaPlugin({
           autoplay
           loop
           playsinline
+          ${guardAttrs}
           style="max-width: 100%; max-height: 68vh; width: auto; height: auto; border-radius: 6px; outline: none;"
         ></video>
         <div style="margin-top: 0.6rem; display: flex; align-items: center; gap: 0.5rem;">
@@ -201,6 +197,23 @@ registerMediaPlugin({
     `;
 
     const videoEl = document.getElementById('mp-video-el');
+    const wrapperEl = document.getElementById('mp-video-wrapper');
+    if (videoEl && !canDownload) {
+      videoEl.disablePictureInPicture = true;
+      const blockSave = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      };
+      videoEl.addEventListener('contextmenu', blockSave);
+      if (wrapperEl) wrapperEl.addEventListener('contextmenu', blockSave);
+      videoEl.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+        }
+      });
+    }
+
     const loopBtn = document.getElementById('mp-video-loop-btn');
     if (videoEl && loopBtn) {
       loopBtn.addEventListener('click', () => {
@@ -227,6 +240,9 @@ registerMediaPlugin({
   color: '#8b5cf6',
   match: (f) => (f.mimeType || '').startsWith('audio/'),
   render: (file, container, ctxHelper) => {
+    const guardAttrs = MediaPlayerRegistry.allowDownload
+      ? ''
+      : 'controlslist="nodownload" oncontextmenu="return false;"';
     container.innerHTML = `
       <div style="width: 100%; max-width: 560px; padding: 2rem 1.5rem; text-align: center;">
         <div style="width: 110px; height: 110px; margin: 0 auto 1.25rem; border-radius: 24px; background: linear-gradient(135deg, #8b5cf6, #0ea5e9); display: flex; align-items: center; justify-content: center; box-shadow: 0 14px 32px rgba(139, 92, 246, 0.35);">
@@ -234,7 +250,7 @@ registerMediaPlugin({
         </div>
         <h3 class="title is-5 has-text-white mb-4">${escapeHtml(file.name)}</h3>
         <canvas id="mp-audio-visualizer" width="480" height="96" style="width: 100%; height: 96px; border-radius: 10px; background: rgba(15, 23, 42, 0.65); margin-bottom: 1.25rem; display: block;"></canvas>
-        <audio id="mp-audio-el" src="${escapeHtml(file.streamUrl)}" crossorigin="anonymous" controls autoplay style="width: 100%;"></audio>
+        <audio id="mp-audio-el" src="${escapeHtml(file.streamUrl)}" crossorigin="anonymous" controls autoplay ${guardAttrs} style="width: 100%;"></audio>
       </div>
     `;
 
@@ -315,7 +331,7 @@ registerMediaPlugin({
   },
 });
 
-// 4. スライド・パワポ・PDF プラグイン（本物のプレゼン形式プレイヤー）
+// 4. スライド・パワポ・PDF プラグイン
 registerMediaPlugin({
   id: 'slides',
   label: 'スライド・資料',
@@ -345,7 +361,6 @@ registerMediaPlugin({
       nameLower.endsWith('.pptx') ||
       nameLower.endsWith('.ppt');
 
-    // Google スライドは公式の埋め込みプレゼンプレイヤーを使用（アニメーション・スライドショー対応）
     if (isGoogleSlides && file.id) {
       const embedUrl = `https://docs.google.com/presentation/d/${encodeURIComponent(file.id)}/embed?start=false&loop=false&delayms=3000`;
       container.innerHTML = `
@@ -363,7 +378,6 @@ registerMediaPlugin({
       return;
     }
 
-    // PowerPoint (.pptx / .ppt) は Google Drive プレビュー埋め込み（スライド送りUI付き）で表示
     if (isPptx && file.id) {
       const previewUrl = `https://drive.google.com/file/d/${encodeURIComponent(file.id)}/preview`;
       container.innerHTML = `
@@ -379,7 +393,6 @@ registerMediaPlugin({
       return;
     }
 
-    // PDF資料もスライドのように1ページ全体表示（FitPage）で見やすく表示
     const pdfUrl = `${file.streamUrl}&exportPdf=1#toolbar=0&navpanes=0&view=Fit`;
     container.innerHTML = `
       <div style="width: 100%; height: 74vh; display: flex; flex-direction: column; background: #0f172a; border-radius: 8px; overflow: hidden;">
@@ -432,7 +445,7 @@ registerMediaPlugin({
   },
 });
 
-// 6. フォールバック汎用プラグイン（上記以外のファイル形式）
+// 6. フォールバック汎用プラグイン
 registerMediaPlugin({
   id: 'other',
   label: 'その他ファイル',
