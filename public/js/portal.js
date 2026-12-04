@@ -72,17 +72,23 @@ async function enterMainApp() {
   document.getElementById('main-app-container').classList.remove('hidden');
   await loadPublicData();
   await loadSchedule();
-  if (window.location.hash === '#works') {
-    showWorksView(false);
+  handlePortalHashRoute(false);
+}
+
+function handlePortalHashRoute(updateHash = false) {
+  const hash = window.location.hash || '';
+  const workMatch = hash.match(/^#work\/(\d+)$/);
+  if (workMatch) {
+    showWorkDetailView(Number(workMatch[1]), updateHash);
+  } else if (hash === '#works') {
+    showWorksView(updateHash);
+  } else {
+    showPublicView(updateHash);
   }
 }
 
 window.addEventListener('hashchange', () => {
-  if (window.location.hash === '#works') {
-    showWorksView(false);
-  } else {
-    showPublicView(false);
-  }
+  handlePortalHashRoute(false);
 });
 
 
@@ -93,7 +99,10 @@ function formatRichContent(rawHtml) {
 
   const allowedTags = new Set([
     'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE',
-    'BR', 'P', 'DIV', 'SPAN', 'FONT', 'UL', 'OL', 'LI', 'A', 'IFRAME', 'BLOCKQUOTE', 'CODE', 'PRE'
+    'H2', 'H3', 'H4', 'HR',
+    'BR', 'P', 'DIV', 'SPAN', 'FONT', 'UL', 'OL', 'LI',
+    'A', 'IMG', 'IFRAME', 'BLOCKQUOTE', 'CODE', 'PRE',
+    'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD'
   ]);
 
   function sanitizeNode(node) {
@@ -155,6 +164,22 @@ function formatRichContent(rawHtml) {
       return;
     }
 
+    if (tag === 'IMG') {
+      const src = (node.getAttribute('src') || '').trim();
+      const alt = (node.getAttribute('alt') || '作品画像').trim();
+      while (node.attributes.length > 0) {
+        node.removeAttribute(node.attributes[0].name);
+      }
+      if (/^(https:\/\/|data:image\/(png|jpeg|jpg|webp|gif);base64,)/i.test(src)) {
+        node.setAttribute('src', src);
+        node.setAttribute('alt', alt);
+        node.setAttribute('loading', 'lazy');
+      } else {
+        node.remove();
+      }
+      return;
+    }
+
     const color = node.style ? node.style.color : '';
     const fontColorAttr = tag === 'FONT' ? node.getAttribute('color') : '';
     const hrefAttr = tag === 'A' ? node.getAttribute('href') : '';
@@ -184,14 +209,10 @@ function formatRichContent(rawHtml) {
   return template.innerHTML;
 }
 
-
-
-
-
-
 function hideAllViews() {
-  document.getElementById('public-view').classList.add('hidden');
-  document.getElementById('works-view').classList.add('hidden');
+  document.getElementById('public-view')?.classList.add('hidden');
+  document.getElementById('works-view')?.classList.add('hidden');
+  document.getElementById('work-detail-view')?.classList.add('hidden');
 }
 
 function returnToHome(event) {
@@ -211,7 +232,7 @@ function showWorksView(updateHash = true) {
 function showPublicView(updateHash = true) {
   hideAllViews();
   document.getElementById('public-view').classList.remove('hidden');
-  if (updateHash && window.location.hash === '#works') {
+  if (updateHash && (window.location.hash === '#works' || window.location.hash.startsWith('#work/'))) {
     history.pushState(null, '', window.location.pathname);
   }
   loadPublicData();
@@ -480,39 +501,121 @@ function renderWorks() {
         .filter(Boolean);
       const borderColor = w.attribute_color || '#38bdf8';
       return `
-      <div class="column is-12-mobile is-6-tablet is-4-desktop">
-        <div class="box work-card" style="border-top-color: ${escapeHtml(borderColor)};">
-          <div style="min-width: 0;">
-            <div class="tags mb-2">
-              ${
-                w.attribute_name
-                  ? `<span class="tag has-text-white has-text-weight-bold" style="background-color: ${escapeHtml(
-                      w.attribute_color || '#0ea5e9'
-                    )};">${escapeHtml(w.attribute_name)}</span>`
-                  : ''
-              }
-              <span class="tag is-dark">制作: ${escapeHtml(w.author)}</span>
-            </div>
-            <h4 class="title is-5 mb-2">${escapeHtml(w.title)}</h4>
-            <p class="is-size-6 mb-3">${escapeHtml(w.description || '部員制作の作品です')}</p>
+      <div class="buttons are-small mb-0" style="display: flex; gap: 0.5rem;">
+            <button
+              type="button"
+              class="button is-info"
+              style="flex: 1 1 0;"
+              onclick="showWorkDetailView(${w.id})"
+            >
+              <span class="icon"><i class="fa-solid fa-file-lines"></i></span>
+              <span>詳細を見る</span>
+            </button>
             ${
-              wTags.length > 0
-                ? `<div class="tags mb-3">${wTags
-                    .map((t) => `<span class="tag is-small is-info is-light">#${escapeHtml(t)}</span>`)
-                    .join('')}</div>`
+              w.url && w.url.trim()
+                ? `<a
+                    href="${escapeHtml(ensureAbsoluteUrl(w.url))}"
+                    target="_blank"
+                    rel="noopener"
+                    class="button is-info is-outlined"
+                    style="flex: 1 1 0;"
+                    onclick="event.stopPropagation()"
+                  >
+                    <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    <span>作品を開く</span>
+                  </a>`
                 : ''
             }
-          </div>
-          <div>
-            <a href="${escapeHtml(ensureAbsoluteUrl(w.url))}" target="_blank" rel="noopener" class="button is-info is-outlined is-fullwidth" onclick="event.stopPropagation()">
-              <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-              <span>作品を開く</span>
-            </a>
-          </div>
-        </div>
-      </div>`;
+          </div>`;
     })
     .join('');
+}
+
+// 作品詳細ページ表示
+function showWorkDetailView(workId, updateHash = true) {
+  const work = (appData.works || []).find((item) => Number(item.id) === Number(workId));
+  if (!work) {
+    showToast('指定された作品が見つかりませんでした', 'error');
+    showWorksView(updateHash);
+    return;
+  }
+
+  hideAllViews();
+  const detailView = document.getElementById('work-detail-view');
+  detailView.classList.remove('hidden');
+  if (updateHash) {
+    history.pushState(null, '', `#work/${work.id}`);
+  }
+
+  // テンプレートに応じたヒーロー装飾
+  const hero = document.getElementById('work-detail-hero');
+  hero.classList.remove('is-tpl-standard', 'is-tpl-game', 'is-tpl-web', 'is-tpl-tech', 'is-tpl-simple');
+  const tpl = work.page_template || 'standard';
+  hero.classList.add(`is-tpl-${tpl}`);
+
+  // バッジ類
+  const badgesEl = document.getElementById('work-detail-badges');
+  badgesEl.innerHTML = `
+    ${
+      work.attribute_name
+        ? `<span class="tag is-medium has-text-white has-text-weight-bold" style="background-color: ${escapeHtml(
+            work.attribute_color || '#0ea5e9'
+          )};">${escapeHtml(work.attribute_name)}</span>`
+        : ''
+    }
+    <span class="tag is-medium is-dark">制作: ${escapeHtml(work.author)}</span>
+  `;
+
+  document.getElementById('work-detail-title').textContent = work.title || '無題の作品';
+  document.getElementById('work-detail-subtitle').textContent = work.description || '部員制作の作品ページ';
+
+  // サイドバー情報
+  document.getElementById('work-detail-author').textContent = work.author || '-';
+  document.getElementById('work-detail-attr').textContent = work.attribute_name || '未設定';
+  document.getElementById('work-detail-date').textContent = work.created_at || '-';
+
+  const wTags = (work.tags || '')
+    .split(/[,、]/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  document.getElementById('work-detail-tags').innerHTML = wTags
+    .map((t) => `<span class="tag is-info is-light">#${escapeHtml(t)}</span>`)
+    .join('');
+
+  const linkArea = document.getElementById('work-detail-link-area');
+  if (work.url && work.url.trim()) {
+    linkArea.innerHTML = `
+      <a href="${escapeHtml(ensureAbsoluteUrl(work.url))}" target="_blank" rel="noopener noreferrer" class="button is-info is-fullwidth">
+        <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+        <span>作品ページ・配布先を開く</span>
+      </a>
+    `;
+  } else {
+    linkArea.innerHTML = '<p class="is-size-7 has-text-grey">外部URLは設定されていません。</p>';
+  }
+
+  // 本文描画（カスタムページ本文が未作成の場合は概要を自動表示）
+  const bodyEl = document.getElementById('work-detail-content');
+  if (work.page_content && work.page_content.trim()) {
+    bodyEl.innerHTML = formatRichContent(work.page_content);
+  } else {
+    bodyEl.innerHTML = `
+      <h2>作品概要</h2>
+      <p>${escapeHtml(work.description || 'この作品の詳細ページはまだ作成されていません。')}</p>
+      ${
+        work.url && work.url.trim()
+          ? `<p class="mt-4"><a href="${escapeHtml(
+              ensureAbsoluteUrl(work.url)
+            )}" target="_blank" rel="noopener noreferrer" class="button is-info is-outlined">
+              <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+              <span>外部リンクで作品を見る</span>
+            </a></p>`
+          : ''
+      }
+    `;
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 // ================= 部員からの作品登録申請モーダル =================

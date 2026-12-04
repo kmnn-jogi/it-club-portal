@@ -90,6 +90,8 @@ async function ensureSchema(db) {
     'ALTER TABLE sns_links ADD COLUMN sort_order INTEGER DEFAULT 0',
     'ALTER TABLE sns_links ADD COLUMN show_on_index INTEGER DEFAULT 1',
     'ALTER TABLE works ADD COLUMN is_public INTEGER DEFAULT 0',
+    "ALTER TABLE works ADD COLUMN page_template TEXT DEFAULT 'standard'",
+    "ALTER TABLE works ADD COLUMN page_content TEXT DEFAULT ''",
   ];
   for (const q of alterQueries) {
     try {
@@ -170,15 +172,18 @@ export async function onRequest(context) {
         return json({ enabled: false, closedMessage: '現在、作品展示ギャラリーは公開期間外です。' }, 403);
       }
 
-      // ポータル登録作品のうち「一般公開(is_public = 1)」のものを取得
-      const publicWorksRes = await env.DB.prepare(
-        `SELECT w.id, w.title, w.author, w.description, w.url, w.attribute_id, w.tags, w.created_at,
+      const worksRes = await env.DB.prepare(
+        `SELECT w.id, w.title, w.author, w.description, w.url, w.attribute_id, w.tags,
+                COALESCE(w.is_public, 0) AS is_public,
+                COALESCE(w.page_template, 'standard') AS page_template,
+                COALESCE(w.page_content, '') AS page_content,
+                w.created_at,
                 a.name AS attribute_name, a.color AS attribute_color
          FROM works w
          LEFT JOIN work_attributes a ON w.attribute_id = a.id
-         WHERE COALESCE(w.is_public, 0) = 1
          ORDER BY w.id DESC`
       ).all();
+
       const publicWorks = publicWorksRes.results || [];
 
       const apiKey = (env.GOOGLE_DRIVE_API_KEY || '').trim();
@@ -677,14 +682,28 @@ export async function onRequest(context) {
     }
 
     // 8. 作品URLの追加・編集・公開切替・削除
+    // 8. 作品URL・詳細ページの追加・編集・公開切替・削除
     if (path === '/admin/works' && method === 'POST') {
-      const { title, author, description, url: workUrl, attribute_id, tags, is_public } = await request.json();
+      const {
+        title,
+        author,
+        description,
+        url: workUrl,
+        attribute_id,
+        tags,
+        is_public,
+        page_template,
+        page_content,
+      } = await request.json();
       const attrVal = attribute_id ? parseInt(attribute_id, 10) : null;
       const pubVal = Number(is_public) === 1 ? 1 : 0;
+      const tplVal = (page_template || 'standard').trim();
+      const contentVal = page_content || '';
       await env.DB.prepare(
-        'INSERT INTO works (title, author, description, url, attribute_id, tags, is_public) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        `INSERT INTO works (title, author, description, url, attribute_id, tags, is_public, page_template, page_content)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-        .bind(title, author, description || '', workUrl, attrVal, tags || '', pubVal)
+        .bind(title, author, description || '', workUrl || '', attrVal, tags || '', pubVal, tplVal, contentVal)
         .run();
       return json({ success: true });
     }
@@ -698,19 +717,28 @@ export async function onRequest(context) {
     }
     if (path.startsWith('/admin/works/') && method === 'PUT') {
       const id = path.split('/').pop();
-      const { title, author, description, url: workUrl, attribute_id, tags, is_public } = await request.json();
+      const {
+        title,
+        author,
+        description,
+        url: workUrl,
+        attribute_id,
+        tags,
+        is_public,
+        page_template,
+        page_content,
+      } = await request.json();
       const attrVal = attribute_id ? parseInt(attribute_id, 10) : null;
       const pubVal = Number(is_public) === 1 ? 1 : 0;
+      const tplVal = (page_template || 'standard').trim();
+      const contentVal = page_content || '';
       await env.DB.prepare(
-        'UPDATE works SET title = ?, author = ?, description = ?, url = ?, attribute_id = ?, tags = ?, is_public = ? WHERE id = ?'
+        `UPDATE works
+         SET title = ?, author = ?, description = ?, url = ?, attribute_id = ?, tags = ?, is_public = ?, page_template = ?, page_content = ?
+         WHERE id = ?`
       )
-        .bind(title, author, description || '', workUrl, attrVal, tags || '', pubVal, id)
+        .bind(title, author, description || '', workUrl || '', attrVal, tags || '', pubVal, tplVal, contentVal, id)
         .run();
-      return json({ success: true });
-    }
-    if (path.startsWith('/admin/works/') && method === 'DELETE') {
-      const id = path.split('/').pop();
-      await env.DB.prepare('DELETE FROM works WHERE id = ?').bind(id).run();
       return json({ success: true });
     }
 

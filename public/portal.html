@@ -687,6 +687,102 @@
     .hidden {
       display: none !important;
     }
+
+    /* ================= 作品詳細ページ（テンプレート別デザイン対応） ================= */
+    .work-detail-hero {
+      background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 55%, #38bdf8 100%);
+      color: #ffffff;
+    }
+    .work-detail-hero.is-tpl-game {
+      background: linear-gradient(135deg, #312e81 0%, #4f46e5 55%, #7c3aed 100%);
+    }
+    .work-detail-hero.is-tpl-web {
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #14b8a6 100%);
+    }
+    .work-detail-hero.is-tpl-tech {
+      background: linear-gradient(135deg, #1e293b 0%, #334155 55%, #0284c7 100%);
+    }
+    .work-detail-hero.is-tpl-simple {
+      background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
+    }
+    .work-detail-body {
+      line-height: 1.85;
+      font-size: 1.02rem;
+      overflow-wrap: anywhere;
+    }
+    .work-detail-body h2 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-top: 1.75rem;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 2px solid rgba(14, 165, 233, 0.35);
+    }
+    .work-detail-body h2:first-child {
+      margin-top: 0;
+    }
+    .work-detail-body h3 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-top: 1.35rem;
+      margin-bottom: 0.5rem;
+    }
+    .work-detail-body p {
+      margin-bottom: 0.9rem;
+    }
+    .work-detail-body ul {
+      list-style: disc;
+      margin-left: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .work-detail-body ol {
+      list-style: decimal;
+      margin-left: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .work-detail-body blockquote {
+      border-left: 4px solid var(--aqua-primary);
+      background: rgba(14, 165, 233, 0.08);
+      padding: 0.85rem 1.1rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1rem 0;
+    }
+    .work-detail-body pre {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 1rem 0;
+    }
+    .work-detail-body img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      margin: 0.75rem 0;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    }
+    .work-detail-body iframe {
+      max-width: 100%;
+      border-radius: 10px;
+      margin: 0.75rem 0;
+    }
+    .work-detail-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+    }
+    .work-detail-body th,
+    .work-detail-body td {
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 0.6rem 0.85rem;
+      text-align: left;
+    }
+    .work-detail-body th {
+      background: rgba(14, 165, 233, 0.12);
+      font-weight: 700;
+    }
+
   </style>
 </head>
 <body>
@@ -923,6 +1019,65 @@
           </div>
         </div>
       </section>
+
+      <!-- ================= 3. 作品詳細ページビュー ================= -->
+    <div id="work-detail-view" class="hidden">
+      <section id="work-detail-hero" class="hero is-small work-detail-hero">
+        <div class="hero-body">
+          <div class="container">
+            <div class="mb-3">
+              <button class="button is-small is-white is-outlined has-text-weight-bold" onclick="showWorksView()">
+                <span class="icon"><i class="fa-solid fa-arrow-left"></i></span>
+                <span>作品一覧へ戻る</span>
+              </button>
+            </div>
+            <div id="work-detail-badges" class="tags mb-2"></div>
+            <h1 id="work-detail-title" class="title is-2 has-text-white mb-2">作品タイトル</h1>
+            <p id="work-detail-subtitle" class="subtitle is-5 has-text-white mb-0" style="opacity: 0.92;">
+              作品の概要
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="columns is-variable is-5">
+            <!-- メインコンテンツ領域 -->
+            <div class="column is-12-tablet is-8-desktop">
+              <div class="box p-5">
+                <div id="work-detail-content" class="work-detail-body"></div>
+              </div>
+            </div>
+
+            <!-- サイド情報カード -->
+            <div class="column is-12-tablet is-4-desktop">
+              <div class="box p-4 mb-4">
+                <h3 class="title is-5 mb-3">
+                  <span class="icon has-text-info mr-1"><i class="fa-solid fa-circle-info"></i></span>
+                  作品情報
+                </h3>
+                <div class="content is-small">
+                  <p class="mb-2"><strong>制作者：</strong><span id="work-detail-author">-</span></p>
+                  <p class="mb-2"><strong>カテゴリ・属性：</strong><span id="work-detail-attr">-</span></p>
+                  <p class="mb-3"><strong>登録日：</strong><span id="work-detail-date">-</span></p>
+                  <div id="work-detail-tags" class="tags"></div>
+                </div>
+
+                <div id="work-detail-link-area" class="mt-4"></div>
+              </div>
+
+              <div class="buttons">
+                <button class="button is-light is-fullwidth" onclick="showWorksView()">
+                  <span class="icon"><i class="fa-solid fa-list"></i></span>
+                  <span>作品一覧に戻る</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
 
       <section class="section">
         <div class="container">
