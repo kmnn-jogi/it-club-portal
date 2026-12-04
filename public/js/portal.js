@@ -500,33 +500,67 @@ function renderWorks() {
         .map((t) => t.trim())
         .filter(Boolean);
       const borderColor = w.attribute_color || '#38bdf8';
+      const hasUrl = Boolean(w.url && w.url.trim());
       return `
-      <div class="buttons are-small mb-0" style="display: flex; gap: 0.5rem;">
-            <button
-              type="button"
-              class="button is-info"
-              style="flex: 1 1 0;"
-              onclick="showWorkDetailView(${w.id})"
-            >
-              <span class="icon"><i class="fa-solid fa-file-lines"></i></span>
-              <span>詳細を見る</span>
-            </button>
+      <div class="column is-12-tablet is-6-desktop is-4-desktop">
+        <div class="box work-card" style="border-top-color: ${escapeHtml(borderColor)};">
+          <div style="min-width: 0;">
+            <div class="tags mb-2">
+              ${
+                w.attribute_name
+                  ? `<span class="tag has-text-white has-text-weight-bold" style="background-color: ${escapeHtml(
+                      w.attribute_color || '#0ea5e9'
+                    )};">${escapeHtml(w.attribute_name)}</span>`
+                  : ''
+              }
+              <span class="tag is-dark">制作: ${escapeHtml(w.author)}</span>
+            </div>
+            <h3 class="title is-5 mb-2" style="line-height: 1.4;">
+              <a href="#work/${w.id}" onclick="event.preventDefault(); showWorkDetailView(${w.id});" style="color: inherit;">
+                ${escapeHtml(w.title)}
+              </a>
+            </h3>
+            <p class="is-size-6 has-text-grey-dark mb-3">
+              ${escapeHtml(w.description || '部員制作の作品です。')}
+            </p>
             ${
-              w.url && w.url.trim()
-                ? `<a
-                    href="${escapeHtml(ensureAbsoluteUrl(w.url))}"
-                    target="_blank"
-                    rel="noopener"
-                    class="button is-info is-outlined"
-                    style="flex: 1 1 0;"
-                    onclick="event.stopPropagation()"
-                  >
-                    <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-                    <span>作品を開く</span>
-                  </a>`
+              wTags.length > 0
+                ? `<div class="tags mb-3">${wTags
+                    .map((t) => `<span class="tag is-small is-info is-light">#${escapeHtml(t)}</span>`)
+                    .join('')}</div>`
                 : ''
             }
-          </div>`;
+          </div>
+          <div class="pt-2">
+            <div class="buttons are-small mb-0" style="display: flex; gap: 0.5rem;">
+              <button
+                type="button"
+                class="button is-info"
+                style="flex: 1 1 0;"
+                onclick="showWorkDetailView(${w.id})"
+              >
+                <span class="icon"><i class="fa-solid fa-file-lines"></i></span>
+                <span>詳細を見る</span>
+              </button>
+              ${
+                hasUrl
+                  ? `<a
+                      href="${escapeHtml(ensureAbsoluteUrl(w.url))}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="button is-info is-outlined"
+                      style="flex: 1 1 0;"
+                      onclick="event.stopPropagation()"
+                    >
+                      <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                      <span>作品を開く</span>
+                    </a>`
+                  : ''
+              }
+            </div>
+          </div>
+        </div>
+      </div>`;
     })
     .join('');
 }

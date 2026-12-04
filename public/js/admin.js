@@ -28,6 +28,8 @@ function initAdminDropdowns() {
     'exclude',
     null
   );
+
+  initWorkPageBuilder('standard', '');
 }
 
 async function initAdminPage() {
@@ -323,10 +325,19 @@ function renderAdminLists() {
                 ? '<span class="tag is-success mr-2"><i class="fa-solid fa-globe mr-1"></i>一般公開中</span>'
                 : '<span class="tag is-light mr-2">部内限定</span>'
             }
+            ${
+              w.page_content && w.page_content.trim()
+                ? '<span class="tag is-info is-light mr-2"><i class="fa-solid fa-file-lines mr-1"></i>詳細ページあり</span>'
+                : ''
+            }
             ${escapeHtml(w.title)}（${escapeHtml(w.author)}）
           </p>
           <p class="is-size-7 has-text-grey">
-            <a href="${escapeHtml(ensureAbsoluteUrl(w.url))}" target="_blank">${escapeHtml(w.url)}</a>
+            ${
+              w.url && w.url.trim()
+                ? `<a href="${escapeHtml(ensureAbsoluteUrl(w.url))}" target="_blank">${escapeHtml(w.url)}</a>`
+                : '<span>（外部URLなし・詳細ページのみ）</span>'
+            }
             ${w.tags ? ` / タグ: ${escapeHtml(w.tags)}` : ''}
           </p>
         </div>
@@ -761,6 +772,8 @@ function startEditWork(id) {
   const pubCb = document.getElementById('work-is-public');
   if (pubCb) pubCb.checked = Number(target.is_public) === 1;
 
+  initWorkPageBuilder(target.page_template || 'standard', target.page_content || '');
+
   document.getElementById('work-form-heading').textContent = '作品を編集中';
   document.getElementById('work-submit-label').textContent = '変更を保存する';
   document.getElementById('work-cancel-edit-btn').classList.remove('hidden');
@@ -780,6 +793,8 @@ function cancelEditWork() {
   const pubCb = document.getElementById('work-is-public');
   if (pubCb) pubCb.checked = false;
 
+  initWorkPageBuilder('standard', '');
+
   document.getElementById('work-form-heading').textContent = '部員の作品を追加';
   document.getElementById('work-submit-label').textContent = '作品を追加する';
   document.getElementById('work-cancel-edit-btn').classList.add('hidden');
@@ -792,6 +807,8 @@ async function saveWork() {
   const attribute_id = getCustomDropdownValue('dd-admin-work-attr');
   const tags = document.getElementById('work-tags').value.trim();
   const is_public = document.getElementById('work-is-public')?.checked ? 1 : 0;
+  const page_template = getCustomDropdownValue('dd-work-page-template') || 'standard';
+  const page_content = document.getElementById('work-page-rich-editor')?.innerHTML.trim() || '';
 
   let url = document.getElementById('work-url').value.trim();
   if (url && !/^https?:\/\//i.test(url)) {
@@ -800,8 +817,8 @@ async function saveWork() {
 
   const description = document.getElementById('work-desc').value.trim();
 
-  if (!title || !author || !url) {
-    showToast('タイトル・制作者・URLは必須です', 'error');
+  if (!title || !author) {
+    showToast('作品タイトルと制作者名は必須です', 'error');
     return;
   }
 
@@ -811,7 +828,7 @@ async function saveWork() {
   const res = await memberFetch(endpoint, {
     method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, author, attribute_id, tags, url, description, is_public }),
+    body: JSON.stringify({ title, author, attribute_id, tags, url, description, is_public, page_template, page_content }),
   });
   if (res.ok) {
     cancelEditWork();

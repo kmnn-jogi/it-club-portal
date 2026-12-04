@@ -849,6 +849,71 @@
     .sns-drag-handle:active {
       cursor: grabbing;
     }
+
+    /* 作品詳細ページエディタ＆プレビュー用スタイル */
+    .work-detail-body {
+      line-height: 1.85;
+      font-size: 1rem;
+      overflow-wrap: anywhere;
+    }
+    .work-detail-body h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 1.4rem;
+      margin-bottom: 0.65rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 2px solid rgba(14, 165, 233, 0.35);
+    }
+    .work-detail-body h2:first-child {
+      margin-top: 0;
+    }
+    .work-detail-body h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 1.15rem;
+      margin-bottom: 0.45rem;
+    }
+    .work-detail-body p {
+      margin-bottom: 0.85rem;
+    }
+    .work-detail-body ul {
+      list-style: disc;
+      margin-left: 1.5rem;
+      margin-bottom: 0.9rem;
+    }
+    .work-detail-body ol {
+      list-style: decimal;
+      margin-left: 1.5rem;
+      margin-bottom: 0.9rem;
+    }
+    .work-detail-body blockquote {
+      border-left: 4px solid var(--aqua-primary);
+      background: rgba(14, 165, 233, 0.08);
+      padding: 0.75rem 1rem;
+      border-radius: 0 8px 8px 0;
+      margin: 0.9rem 0;
+    }
+    .work-detail-body img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      margin: 0.65rem 0;
+    }
+    .work-detail-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.9rem 0;
+    }
+    .work-detail-body th,
+    .work-detail-body td {
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+    }
+    .work-detail-body th {
+      background: rgba(14, 165, 233, 0.12);
+      font-weight: 700;
+    }
   </style>
 
 
@@ -1243,15 +1308,15 @@
             </div>
 
             <div class="field">
-              <label class="label">作品URL（必須）</label>
+              <label class="label">作品URL（任意・外部公開先がある場合）</label>
               <div class="control">
-                <input id="work-url" class="input" type="url" placeholder="https://..." />
+                <input id="work-url" class="input" type="url" placeholder="https://...（詳細ページのみの場合は空欄可）" />
               </div>
             </div>
             <div class="field">
-              <label class="label">作品の説明（任意）</label>
+              <label class="label">作品の説明・一言概要（一覧カードに表示）</label>
               <div class="control">
-                <input id="work-desc" class="input" type="text" placeholder="使用言語や遊び方など" />
+                <input id="work-desc" class="input" type="text" placeholder="使用言語や遊び方などの短い紹介文" />
               </div>
             </div>
             <div class="field">
@@ -1261,6 +1326,118 @@
               </label>
               <p class="help">オンにすると、部員ポータルだけでなく一般公開ページの「作品展示ギャラリー」にも表示されます。</p>
             </div>
+
+            <!-- 作品詳細ページ作成・カスタマイズエリア -->
+            <div class="filter-settings-box mt-4 mb-4">
+              <div class="level mb-3">
+                <div class="level-left">
+                  <div>
+                    <h4 class="title is-5 mb-1">
+                      <span class="icon has-text-info mr-1"><i class="fa-solid fa-file-pen"></i></span>
+                      作品詳細ページの設定（ポータル内「詳細を見る」ページ）
+                    </h4>
+                    <p class="is-size-7 has-text-grey">
+                      テンプレートを選んで操作方法や技術解説、スクリーンショットなどを自由に作成できます。
+                    </p>
+                  </div>
+                </div>
+                <div class="level-right">
+                  <div class="buttons has-addons mb-0">
+                    <button id="btn-work-mode-edit" type="button" class="button is-small is-info" onclick="switchWorkPageEditorMode('edit')">
+                      <span class="icon is-small"><i class="fa-solid fa-pen-to-square"></i></span>
+                      <span>編集</span>
+                    </button>
+                    <button id="btn-work-mode-preview" type="button" class="button is-small" onclick="switchWorkPageEditorMode('preview')">
+                      <span class="icon is-small"><i class="fa-solid fa-eye"></i></span>
+                      <span>プレビュー</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="columns is-vcentered mb-3">
+                <div class="column is-8">
+                  <label class="label is-small">ページデザイン＆構成テンプレート</label>
+                  <div id="dd-work-page-template" class="custom-dropdown"></div>
+                </div>
+                <div class="column is-4">
+                  <label class="label is-small">&nbsp;</label>
+                  <button type="button" class="button is-info is-light is-fullwidth" onclick="applyWorkPageTemplate()">
+                    <span class="icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                    <span>テンプレートを本文に挿入</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 編集ペイン -->
+              <div id="work-page-editor-pane">
+                <div class="rich-toolbar">
+                  <button type="button" class="button is-small" title="大見出し（H2）" onmousedown="event.preventDefault(); execWorkPageCmd('formatBlock', 'H2')">
+                    <strong>H2</strong>
+                  </button>
+                  <button type="button" class="button is-small" title="中見出し（H3）" onmousedown="event.preventDefault(); execWorkPageCmd('formatBlock', 'H3')">
+                    <strong>H3</strong>
+                  </button>
+                  <button type="button" class="button is-small" title="通常段落" onmousedown="event.preventDefault(); execWorkPageCmd('formatBlock', 'P')">
+                    <span>本文</span>
+                  </button>
+
+                  <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
+
+                  <button type="button" class="button is-small" title="太字" onmousedown="event.preventDefault(); execWorkPageCmd('bold')">
+                    <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
+                  </button>
+                  <button type="button" class="button is-small" title="斜体" onmousedown="event.preventDefault(); execWorkPageCmd('italic')">
+                    <span class="icon is-small"><i class="fa-solid fa-italic"></i></span>
+                  </button>
+                  <button type="button" class="button is-small" title="下線" onmousedown="event.preventDefault(); execWorkPageCmd('underline')">
+                    <span class="icon is-small"><i class="fa-solid fa-underline"></i></span>
+                  </button>
+                  <button type="button" class="button is-small" title="箇条書き" onmousedown="event.preventDefault(); execWorkPageCmd('insertUnorderedList')">
+                    <span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span>
+                  </button>
+                  <button type="button" class="button is-small" title="番号付きリスト" onmousedown="event.preventDefault(); execWorkPageCmd('insertOrderedList')">
+                    <span class="icon is-small"><i class="fa-solid fa-list-ol"></i></span>
+                  </button>
+                  <button type="button" class="button is-small" title="引用ブロック" onmousedown="event.preventDefault(); execWorkPageCmd('formatBlock', 'BLOCKQUOTE')">
+                    <span class="icon is-small"><i class="fa-solid fa-quote-left"></i></span>
+                  </button>
+
+                  <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
+
+                  <button type="button" class="button is-small is-info is-light" onclick="insertWorkPageTable()">
+                    <span class="icon is-small"><i class="fa-solid fa-table"></i></span>
+                    <span>表を挿入</span>
+                  </button>
+                  <button type="button" class="button is-small is-link is-light" onclick="insertWorkPageImage()">
+                    <span class="icon is-small"><i class="fa-regular fa-image"></i></span>
+                    <span>画像URL</span>
+                  </button>
+                  <button type="button" class="button is-small is-info is-light" onclick="insertWorkPageLink()">
+                    <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
+                    <span>リンク</span>
+                  </button>
+                  <button type="button" class="button is-small" title="書式リセット" onmousedown="event.preventDefault(); execWorkPageCmd('removeFormat')">
+                    <span class="icon is-small"><i class="fa-solid fa-eraser"></i></span>
+                  </button>
+                </div>
+                <div
+                  id="work-page-rich-editor"
+                  class="rich-editor work-detail-body"
+                  contenteditable="true"
+                  style="min-height: 220px; background-color: var(--bulma-scheme-main, #ffffff);"
+                  data-placeholder="「テンプレートを本文に挿入」を押すか、ここに作品の詳細説明・操作方法・こだわりポイントなどを自由に記入してください。"
+                ></div>
+              </div>
+
+              <!-- プレビューペイン -->
+              <div id="work-page-preview-pane" class="hidden">
+                <div class="box p-4" style="min-height: 220px;">
+                  <div id="work-page-preview-content" class="work-detail-body"></div>
+                </div>
+              </div>
+            </div>
+
             <button id="work-submit-btn" class="button is-info" onclick="saveWork()">
               <span class="icon"><i class="fa-solid fa-plus"></i></span>
               <span id="work-submit-label">作品を追加する</span>

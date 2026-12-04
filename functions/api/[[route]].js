@@ -172,7 +172,7 @@ export async function onRequest(context) {
         return json({ enabled: false, closedMessage: '現在、作品展示ギャラリーは公開期間外です。' }, 403);
       }
 
-      const worksRes = await env.DB.prepare(
+      const publicWorksRes = await env.DB.prepare(
         `SELECT w.id, w.title, w.author, w.description, w.url, w.attribute_id, w.tags,
                 COALESCE(w.is_public, 0) AS is_public,
                 COALESCE(w.page_template, 'standard') AS page_template,
@@ -181,6 +181,7 @@ export async function onRequest(context) {
                 a.name AS attribute_name, a.color AS attribute_color
          FROM works w
          LEFT JOIN work_attributes a ON w.attribute_id = a.id
+         WHERE COALESCE(w.is_public, 0) = 1
          ORDER BY w.id DESC`
       ).all();
 
@@ -439,7 +440,10 @@ export async function onRequest(context) {
 
       const worksRes = await env.DB.prepare(
         `SELECT w.id, w.title, w.author, w.description, w.url, w.attribute_id, w.tags,
-                COALESCE(w.is_public, 0) AS is_public, w.created_at,
+                COALESCE(w.is_public, 0) AS is_public,
+                COALESCE(w.page_template, 'standard') AS page_template,
+                COALESCE(w.page_content, '') AS page_content,
+                w.created_at,
                 a.name AS attribute_name, a.color AS attribute_color
          FROM works w
          LEFT JOIN work_attributes a ON w.attribute_id = a.id
@@ -739,6 +743,11 @@ export async function onRequest(context) {
       )
         .bind(title, author, description || '', workUrl || '', attrVal, tags || '', pubVal, tplVal, contentVal, id)
         .run();
+      return json({ success: true });
+    }
+    if (path.startsWith('/admin/works/') && method === 'DELETE') {
+      const id = path.split('/').pop();
+      await env.DB.prepare('DELETE FROM works WHERE id = ?').bind(id).run();
       return json({ success: true });
     }
 

@@ -1020,7 +1020,53 @@
         </div>
       </section>
 
-      <!-- ================= 3. 作品詳細ページビュー ================= -->
+
+      <section class="section">
+        <div class="container">
+          <!-- 検索・条件絞り込み・並び替えコントロール（カスタムドロップダウン使用） -->
+          <div class="box mb-5">
+            <div class="columns is-multiline">
+              <div class="column is-12-tablet is-4-desktop">
+                <label class="label is-small">キーワード・タグ検索</label>
+                <div class="control has-icons-left">
+                  <input
+                    id="works-search-input"
+                    class="input"
+                    type="text"
+                    placeholder="タイトル・制作者・タグ..."
+                    oninput="renderWorks()"
+                  />
+                  <span class="icon is-small is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
+                </div>
+              </div>
+
+              <div class="column is-6-tablet is-3-desktop">
+                <label class="label is-small">属性で絞り込み</label>
+                <div id="dd-works-filter-attr" class="custom-dropdown"></div>
+              </div>
+
+              <div class="column is-6-tablet is-2-desktop">
+                <label class="label is-small">タグで絞り込み</label>
+                <div id="dd-works-filter-tag" class="custom-dropdown"></div>
+              </div>
+
+              <div class="column is-12-tablet is-3-desktop">
+                <label class="label is-small">並び替え（属性順・作成日時順）</label>
+                <div id="dd-works-sort" class="custom-dropdown"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="works-list" class="columns is-multiline">
+            <div class="column is-12">
+              <p class="has-text-grey">読み込み中...</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= 3. 作品詳細ページビュー ================= -->
     <div id="work-detail-view" class="hidden">
       <section id="work-detail-hero" class="hero is-small work-detail-hero">
         <div class="hero-body">
@@ -1073,51 +1119,6 @@
                   <span>作品一覧に戻る</span>
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-
-      <section class="section">
-        <div class="container">
-          <!-- 検索・条件絞り込み・並び替えコントロール（カスタムドロップダウン使用） -->
-          <div class="box mb-5">
-            <div class="columns is-multiline">
-              <div class="column is-12-tablet is-4-desktop">
-                <label class="label is-small">キーワード・タグ検索</label>
-                <div class="control has-icons-left">
-                  <input
-                    id="works-search-input"
-                    class="input"
-                    type="text"
-                    placeholder="タイトル・制作者・タグ..."
-                    oninput="renderWorks()"
-                  />
-                  <span class="icon is-small is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
-                </div>
-              </div>
-
-              <div class="column is-6-tablet is-3-desktop">
-                <label class="label is-small">属性で絞り込み</label>
-                <div id="dd-works-filter-attr" class="custom-dropdown"></div>
-              </div>
-
-              <div class="column is-6-tablet is-2-desktop">
-                <label class="label is-small">タグで絞り込み</label>
-                <div id="dd-works-filter-tag" class="custom-dropdown"></div>
-              </div>
-
-              <div class="column is-12-tablet is-3-desktop">
-                <label class="label is-small">並び替え（属性順・作成日時順）</label>
-                <div id="dd-works-sort" class="custom-dropdown"></div>
-              </div>
-            </div>
-          </div>
-
-          <div id="works-list" class="columns is-multiline">
-            <div class="column is-12">
-              <p class="has-text-grey">読み込み中...</p>
             </div>
           </div>
         </div>
