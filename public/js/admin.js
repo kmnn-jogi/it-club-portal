@@ -270,6 +270,10 @@ function renderAdminLists() {
       </div>
       <div class="level-right">
         <div class="buttons">
+          <button type="button" class="button is-small is-link is-light" onclick="shareAnnouncement(${a.id})" title="OSの共有機能で共有">
+            <span class="icon"><i class="fa-solid fa-share-nodes"></i></span>
+            <span>共有</span>
+          </button>
           <button class="button is-small is-info is-light" onclick="startEditAnnouncement(${a.id})">
             <span class="icon"><i class="fa-solid fa-pen"></i></span>
             <span>編集</span>
@@ -438,6 +442,10 @@ function renderAdminLists() {
 
   // 設定フォームへの反映
   const s = appData.settings || {};
+  const elNewsNewDays = document.getElementById('set-news-new-days');
+  if (elNewsNewDays) {
+    elNewsNewDays.value = s.news_new_days !== undefined && s.news_new_days !== '' ? s.news_new_days : '3';
+  }
   document.getElementById('set-sheet-url').value = s.sheet_url || '';
   document.getElementById('set-sheet-page').value = s.sheet_page || '';
   document.getElementById('set-sheet-date-range').value = s.sheet_date_range || 'A2:A100';
@@ -707,6 +715,65 @@ async function togglePinAnnouncement(id, nextState) {
     showToast(nextState ? 'お知らせをピン留めしました' : 'ピン留めを解除しました', 'success');
   } else {
     showToast('ピン留めの切り替えに失敗しました', 'error');
+  }
+}
+
+// お知らせをOS標準の共有機能（Web Share API）で共有
+async function shareAnnouncement(id) {
+  const target = (appData.announcements || []).find((a) => Number(a.id) === Number(id));
+  if (!target) return;
+
+  const shareUrl = `${window.location.origin}/portal.html?news=${target.id}`;
+  const shareText = `新しいお知らせを投稿しました！\n【${target.title}】\n${shareUrl}`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: target.title,
+        text: shareText,
+      });
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        await copyAnnouncementShareText(shareText);
+      }
+    }
+  } else {
+    // OS共有機能に非対応のPCブラウザ等ではクリップボードへコピー
+    await copyAnnouncementShareText(shareText);
+  }
+}
+
+async function copyAnnouncementShareText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('共有用テキストとURLをクリップボードにコピーしました', 'success');
+  } catch (e) {
+    showToast('コピーに失敗しました', 'error');
+  }
+}
+
+// お知らせNEWバッジの表示日数を保存
+async function saveNewsDisplaySettings() {
+  const rawVal = document.getElementById('set-news-new-days')?.value ?? '3';
+  const days = Math.max(0, Math.min(365, parseInt(rawVal, 10) || 0));
+
+  const res = await memberFetch('/api/admin/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ news_new_days: String(days) }),
+  });
+
+  if (res.ok) {
+    await loadPublicData();
+    renderAdminLists();
+    showToast(
+      days > 0
+        ? `投稿日から「${days}日間」NEWバッジを表示するよう保存しました`
+        : 'NEWバッジを「非表示（0日）」に設定しました',
+      'success'
+    );
+  } else {
+    showToast('設定の保存に失敗しました', 'error');
   }
 }
 

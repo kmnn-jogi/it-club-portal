@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -17,11 +18,13 @@
       --aqua-deep: #0284c7;
       --card-hover-shadow: 0 8px 24px rgba(14, 165, 233, 0.16);
     }
+
     html {
       scroll-behavior: smooth;
       overflow-x: hidden;
       max-width: 100%;
     }
+
     body {
       overflow-x: hidden;
       max-width: 100%;
@@ -64,6 +67,7 @@
       max-width: 100%;
       gap: 0.75rem;
     }
+
     .level-left,
     .level-right,
     .level-item {
@@ -84,17 +88,21 @@
       padding-bottom: 0.45em;
       overflow-wrap: anywhere;
     }
+
     .button.is-small {
       min-height: 2em;
       padding-top: 0.35em;
       padding-bottom: 0.35em;
     }
+
     .button.is-medium {
       min-height: 2.75em;
     }
+
     .button .icon {
       flex-shrink: 0;
     }
+
     .buttons {
       max-width: 100%;
     }
@@ -110,6 +118,7 @@
       padding-bottom: 0.25em;
       overflow-wrap: anywhere;
     }
+
     .tags {
       max-width: 100%;
     }
@@ -121,6 +130,7 @@
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
     }
+
     .table td,
     .table th {
       overflow-wrap: anywhere;
@@ -131,6 +141,7 @@
       width: calc(100vw - 1.5rem);
       margin: 0 auto;
     }
+
     .modal-card-title {
       flex-shrink: 1;
       line-height: 1.35;
@@ -145,6 +156,7 @@
       align-items: center;
       gap: 0.25rem;
     }
+
     .navbar-item {
       min-width: 0;
       max-width: 100%;
@@ -154,55 +166,69 @@
       .section {
         padding: 2rem 1rem;
       }
+
       .hero.is-medium .hero-body {
         padding: 3rem 1.25rem;
       }
+
       .hero .title.is-1 {
         font-size: 2rem;
       }
+
       .hero .title.is-2 {
         font-size: 1.65rem;
       }
+
       .hero .subtitle.is-4,
       .hero .subtitle.is-5 {
         font-size: 1.05rem;
       }
+
       .title.is-2 {
         font-size: 1.6rem;
       }
+
       .title.is-3 {
         font-size: 1.35rem;
       }
+
       .title.is-4 {
         font-size: 1.15rem;
       }
+
       /* スマホ時は .level を縦積みにしてボタン押しやすさを確保 */
       .level:not(.is-mobile) {
         display: flex;
         flex-direction: column;
         align-items: stretch;
       }
-      .level:not(.is-mobile) .level-left + .level-right {
+
+      .level:not(.is-mobile) .level-left+.level-right {
         margin-top: 0.75rem;
       }
+
       .level:not(.is-mobile) .level-right .buttons {
         justify-content: flex-start;
         width: 100%;
       }
+
       .level:not(.is-mobile) .level-right .buttons .button {
         flex: 1 1 auto;
       }
+
       /* カード内アクションボタンのスマホ最適化 */
       .portal-link-box .buttons,
       .sns-link-box .buttons {
         width: 100%;
         justify-content: flex-start !important;
       }
+
       .portal-link-box .buttons .button,
       .sns-link-box .buttons .button,
       .sns-link-box .sns-open-btn {
         width: 100%;
       }
+
       /* 管理画面タブのスマホ見やすさ */
       .tabs.is-medium {
         font-size: 0.9rem;
@@ -218,11 +244,13 @@
       background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%);
       padding: 1rem;
     }
+
     @media (prefers-color-scheme: dark) {
       #site-lock-screen {
         background: linear-gradient(135deg, #0369a1 0%, #0f172a 100%);
       }
     }
+
     .lock-card {
       max-width: 460px;
       width: 100%;
@@ -239,12 +267,14 @@
       position: relative;
       transition: background 0.3s ease;
     }
+
     @media (prefers-color-scheme: dark) {
       .hero-aqua.is-default-theme {
         background: linear-gradient(135deg, #0369a1 0%, #0c4a6e 100%);
         color: #f0f9ff;
       }
     }
+
     .hero-aqua.has-bg-image::before {
       content: "";
       position: absolute;
@@ -252,6 +282,7 @@
       background: rgba(15, 23, 42, 0.45);
       pointer-events: none;
     }
+
     .hero-aqua .hero-body {
       position: relative;
       z-index: 1;
@@ -263,6 +294,7 @@
       width: 100%;
       min-width: 0;
     }
+
     .custom-dropdown-trigger {
       width: 100%;
       max-width: 100%;
@@ -282,13 +314,16 @@
       text-align: left;
       transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
+
     .custom-dropdown-trigger:hover {
       border-color: var(--aqua-primary);
     }
+
     .custom-dropdown.is-open .custom-dropdown-trigger {
       border-color: var(--aqua-primary);
       box-shadow: 0 0 0 0.15em rgba(14, 165, 233, 0.25);
     }
+
     .custom-dropdown-trigger-text {
       display: flex;
       align-items: center;
@@ -297,12 +332,14 @@
       flex: 1 1 auto;
       overflow: hidden;
     }
+
     .custom-dropdown-trigger-label {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       min-width: 0;
     }
+
     .custom-dropdown-menu {
       display: none;
       position: absolute;
@@ -319,9 +356,11 @@
       padding: 0.35rem;
       animation: fadeInDown 0.15s ease;
     }
+
     .custom-dropdown.is-open .custom-dropdown-menu {
       display: block;
     }
+
     .custom-dropdown-item {
       display: flex;
       align-items: center;
@@ -334,13 +373,16 @@
       overflow-wrap: anywhere;
       transition: background-color 0.12s ease;
     }
+
     .custom-dropdown-item:hover {
       background-color: rgba(14, 165, 233, 0.12);
     }
+
     .custom-dropdown-item.is-selected {
       background-color: rgba(14, 165, 233, 0.18);
       font-weight: 600;
     }
+
     .attr-color-pill {
       display: inline-block;
       width: 12px;
@@ -356,6 +398,7 @@
       height: 100%;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
+
     .schedule-card:hover {
       transform: translateY(-2px);
       box-shadow: var(--card-hover-shadow);
@@ -367,18 +410,22 @@
       transition: all 0.25s ease;
       border-left: 4px solid transparent;
     }
+
     .news-card.is-pinned {
       border-left: 5px solid #f59e0b;
       background-color: rgba(245, 158, 11, 0.05);
     }
+
     .news-card:hover {
       border-left-color: var(--aqua-light);
       box-shadow: var(--card-hover-shadow);
     }
+
     .news-card.is-expanded {
       border-left-color: var(--aqua-primary);
       box-shadow: 0 10px 28px rgba(14, 165, 233, 0.2);
     }
+
     .news-detail-body {
       display: none;
       margin-top: 1rem;
@@ -389,49 +436,79 @@
       word-break: break-word;
       cursor: text;
     }
+
     .news-detail-body a {
       color: #0284c7;
       text-decoration: underline;
       font-weight: 600;
     }
+
     @media (prefers-color-scheme: dark) {
       .news-detail-body a {
         color: #38bdf8;
       }
     }
+
     .news-detail-body ul {
       list-style: disc;
       margin-left: 1.5rem;
       margin-top: 0.4rem;
       margin-bottom: 0.4rem;
     }
+
     .news-detail-body ol {
       list-style: decimal;
       margin-left: 1.5rem;
       margin-top: 0.4rem;
       margin-bottom: 0.4rem;
     }
+
     .news-detail-body iframe {
       max-width: 100%;
       border-radius: 8px;
       margin-top: 0.5rem;
       margin-bottom: 0.5rem;
     }
+
     .news-card.is-expanded .news-detail-body {
       display: block;
       animation: fadeInDown 0.22s ease;
     }
+
     .news-chevron {
       transition: transform 0.25s ease;
     }
+
     .news-card.is-expanded .news-chevron {
       transform: rotate(180deg);
     }
+
+    /* NEWバッジ＆共有URL遷移時の強調表示 */
+    .news-new-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.12rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      background: linear-gradient(135deg, #ef4444, #f97316);
+      box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
+      vertical-align: middle;
+    }
+
+    .news-card.is-highlighted {
+      border-color: #0ea5e9;
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.35), 0 12px 28px rgba(14, 165, 233, 0.25);
+    }
+
     @keyframes fadeInDown {
       from {
         opacity: 0;
         transform: translateY(-6px);
       }
+
       to {
         opacity: 1;
         transform: translateY(0);
@@ -445,6 +522,7 @@
       border: 1px solid rgba(14, 165, 233, 0.4);
       background-color: rgba(14, 165, 233, 0.08);
     }
+
     @media (prefers-color-scheme: dark) {
       .filter-settings-box {
         background-color: rgba(14, 165, 233, 0.14);
@@ -464,6 +542,7 @@
       background-color: rgba(14, 165, 233, 0.08);
       align-items: center;
     }
+
     .rich-editor {
       min-height: 160px;
       max-height: 400px;
@@ -475,23 +554,28 @@
       outline: none;
       overflow-wrap: anywhere;
     }
+
     .rich-editor:focus {
       border-color: var(--aqua-primary);
       box-shadow: 0 0 0 0.125em rgba(14, 165, 233, 0.25);
     }
+
     .rich-editor:empty::before {
       content: attr(data-placeholder);
       color: #94a3b8;
       pointer-events: none;
     }
+
     .rich-editor ul {
       list-style: disc;
       margin-left: 1.5rem;
     }
+
     .rich-editor ol {
       list-style: decimal;
       margin-left: 1.5rem;
     }
+
     .color-dot {
       width: 14px;
       height: 14px;
@@ -505,18 +589,22 @@
       border-left: 5px solid var(--aqua-primary);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
+
     .portal-link-box:hover {
       transform: translateY(-2px);
       box-shadow: var(--card-hover-shadow);
     }
+
     .sns-link-box {
       border-left: 5px solid var(--aqua-primary);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
+
     .sns-link-box:hover {
       transform: translateY(-2px);
       box-shadow: var(--card-hover-shadow);
     }
+
     .site-icon-wrapper {
       width: 44px;
       height: 44px;
@@ -527,20 +615,24 @@
       background-color: rgba(14, 165, 233, 0.08);
       flex-shrink: 0;
     }
+
     .site-favicon-img {
       width: 28px;
       height: 28px;
       object-fit: contain;
       border-radius: 4px;
     }
+
     .site-favicon-img.is-small {
       width: 18px;
       height: 18px;
     }
+
     @media (prefers-color-scheme: dark) {
       .sns-brand-dark {
         color: #f8fafc !important;
       }
+
       .site-icon-wrapper {
         background-color: rgba(148, 163, 184, 0.14);
       }
@@ -554,6 +646,7 @@
       border-top: 4px solid var(--aqua-light);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
+
     .work-card:hover {
       transform: translateY(-3px);
       box-shadow: var(--card-hover-shadow);
@@ -572,6 +665,7 @@
       background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(139, 92, 246, 0.12));
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
+
     .gemini-sparkle {
       background: linear-gradient(135deg, #38bdf8, #818cf8, #c084fc);
       -webkit-background-clip: text;
@@ -591,6 +685,7 @@
       max-width: 380px;
       pointer-events: none;
     }
+
     .toast-popup {
       pointer-events: auto;
       display: flex;
@@ -607,21 +702,26 @@
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
       animation: toastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+
     .toast-popup.is-success {
       background-color: #16a34a;
       border-left: 5px solid #86efac;
     }
+
     .toast-popup.is-error {
       background-color: #dc2626;
       border-left: 5px solid #fca5a5;
     }
+
     .toast-popup.is-info {
       background-color: #0284c7;
       border-left: 5px solid #7dd3fc;
     }
+
     .toast-popup.is-hiding {
       animation: toastFadeOut 0.28s ease forwards;
     }
+
     .toast-close-btn {
       background: transparent;
       border: none;
@@ -632,24 +732,29 @@
       line-height: 1;
       flex-shrink: 0;
     }
+
     .toast-close-btn:hover {
       color: #ffffff;
     }
+
     @keyframes toastSlideIn {
       from {
         opacity: 0;
         transform: translateX(-24px) translateY(8px);
       }
+
       to {
         opacity: 1;
         transform: translateX(0) translateY(0);
       }
     }
+
     @keyframes toastFadeOut {
       from {
         opacity: 1;
         transform: translateY(0);
       }
+
       to {
         opacity: 0;
         transform: translateY(10px);
@@ -665,23 +770,29 @@
       background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 55%, #38bdf8 100%);
       color: #ffffff;
     }
+
     .work-detail-hero.is-tpl-game {
       background: linear-gradient(135deg, #312e81 0%, #4f46e5 55%, #7c3aed 100%);
     }
+
     .work-detail-hero.is-tpl-web {
       background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #14b8a6 100%);
     }
+
     .work-detail-hero.is-tpl-tech {
       background: linear-gradient(135deg, #1e293b 0%, #334155 55%, #0284c7 100%);
     }
+
     .work-detail-hero.is-tpl-simple {
       background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
     }
+
     .work-detail-body {
       line-height: 1.85;
       font-size: 1.02rem;
       overflow-wrap: anywhere;
     }
+
     .work-detail-body h2 {
       font-size: 1.45rem;
       font-weight: 700;
@@ -690,28 +801,34 @@
       padding-bottom: 0.4rem;
       border-bottom: 2px solid rgba(14, 165, 233, 0.35);
     }
+
     .work-detail-body h2:first-child {
       margin-top: 0;
     }
+
     .work-detail-body h3 {
       font-size: 1.2rem;
       font-weight: 700;
       margin-top: 1.35rem;
       margin-bottom: 0.5rem;
     }
+
     .work-detail-body p {
       margin-bottom: 0.9rem;
     }
+
     .work-detail-body ul {
       list-style: disc;
       margin-left: 1.5rem;
       margin-bottom: 1rem;
     }
+
     .work-detail-body ol {
       list-style: decimal;
       margin-left: 1.5rem;
       margin-bottom: 1rem;
     }
+
     .work-detail-body blockquote {
       border-left: 4px solid var(--aqua-primary);
       background: rgba(14, 165, 233, 0.08);
@@ -719,6 +836,7 @@
       border-radius: 0 8px 8px 0;
       margin: 1rem 0;
     }
+
     .work-detail-body pre {
       background: #0f172a;
       color: #f8fafc;
@@ -727,6 +845,7 @@
       overflow-x: auto;
       margin: 1rem 0;
     }
+
     .work-detail-body img {
       max-width: 100%;
       height: auto;
@@ -734,28 +853,33 @@
       margin: 0.75rem 0;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
     }
+
     .work-detail-body iframe {
       max-width: 100%;
       border-radius: 10px;
       margin: 0.75rem 0;
     }
+
     .work-detail-body table {
       width: 100%;
       border-collapse: collapse;
       margin: 1rem 0;
     }
+
     .work-detail-body th,
     .work-detail-body td {
       border: 1px solid rgba(148, 163, 184, 0.35);
       padding: 0.6rem 0.85rem;
       text-align: left;
     }
+
     .work-detail-body th {
       background: rgba(14, 165, 233, 0.12);
       font-weight: 700;
     }
   </style>
 </head>
+
 <body>
   <!-- 左下トースト通知コンテナ -->
   <div id="toast-container" aria-live="polite"></div>
@@ -774,13 +898,8 @@
       <div class="field">
         <label class="label is-small">部員用パスワード</label>
         <div class="control has-icons-left">
-          <input
-            id="site-password-input"
-            class="input"
-            type="password"
-            placeholder="パスワードを入力"
-            onkeydown="if(event.key==='Enter') unlockSite()"
-          />
+          <input id="site-password-input" class="input" type="password" placeholder="パスワードを入力"
+            onkeydown="if(event.key==='Enter') unlockSite()" />
           <span class="icon is-small is-left"><i class="fa-solid fa-lock"></i></span>
         </div>
       </div>
@@ -849,7 +968,8 @@
         <div class="hero-body">
           <div class="container has-text-centered">
             <h1 class="title is-1 has-text-white mb-3" style="text-shadow: 0 2px 8px rgba(0,0,0,0.25);">情報技術部</h1>
-            <p class="subtitle is-4 has-text-white mb-0" style="opacity: 0.95; text-shadow: 0 1px 6px rgba(0,0,0,0.25);">
+            <p class="subtitle is-4 has-text-white mb-0"
+              style="opacity: 0.95; text-shadow: 0 1px 6px rgba(0,0,0,0.25);">
               スケジュール・共有ドライブ・作品一覧
             </p>
           </div>
@@ -1000,13 +1120,8 @@
               <div class="column is-12-tablet is-4-desktop">
                 <label class="label is-small">キーワード・タグ検索</label>
                 <div class="control has-icons-left">
-                  <input
-                    id="works-search-input"
-                    class="input"
-                    type="text"
-                    placeholder="タイトル・制作者・タグ..."
-                    oninput="renderWorks()"
-                  />
+                  <input id="works-search-input" class="input" type="text" placeholder="タイトル・制作者・タグ..."
+                    oninput="renderWorks()" />
                   <span class="icon is-small is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
                 </div>
               </div>
@@ -1131,12 +1246,8 @@
               </p>
             </div>
             <div class="level-right">
-              <button
-                id="req-work-cancel-edit-btn"
-                type="button"
-                class="button is-small is-light hidden"
-                onclick="resetWorkRequestForm()"
-              >
+              <button id="req-work-cancel-edit-btn" type="button" class="button is-small is-light hidden"
+                onclick="resetWorkRequestForm()">
                 新規申請に戻る
               </button>
             </div>
@@ -1220,21 +1331,13 @@
             </div>
             <div class="level-right">
               <div class="buttons has-addons mb-0">
-                <button
-                  id="btn-req-work-mode-edit"
-                  type="button"
-                  class="button is-small is-info"
-                  onclick="switchReqWorkPageEditorMode('edit')"
-                >
+                <button id="btn-req-work-mode-edit" type="button" class="button is-small is-info"
+                  onclick="switchReqWorkPageEditorMode('edit')">
                   <span class="icon is-small"><i class="fa-solid fa-pen-to-square"></i></span>
                   <span>編集</span>
                 </button>
-                <button
-                  id="btn-req-work-mode-preview"
-                  type="button"
-                  class="button is-small"
-                  onclick="switchReqWorkPageEditorMode('preview')"
-                >
+                <button id="btn-req-work-mode-preview" type="button" class="button is-small"
+                  onclick="switchReqWorkPageEditorMode('preview')">
                   <span class="icon is-small"><i class="fa-solid fa-eye"></i></span>
                   <span>プレビュー</span>
                 </button>
@@ -1259,79 +1362,43 @@
           <!-- 編集ペイン -->
           <div id="req-work-page-editor-pane">
             <div class="rich-toolbar">
-              <button
-                type="button"
-                class="button is-small"
-                title="大見出し（H2）"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'H2')"
-              >
+              <button type="button" class="button is-small" title="大見出し（H2）"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'H2')">
                 <strong>H2</strong>
               </button>
-              <button
-                type="button"
-                class="button is-small"
-                title="中見出し（H3）"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'H3')"
-              >
+              <button type="button" class="button is-small" title="中見出し（H3）"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'H3')">
                 <strong>H3</strong>
               </button>
-              <button
-                type="button"
-                class="button is-small"
-                title="通常段落"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'P')"
-              >
+              <button type="button" class="button is-small" title="通常段落"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'P')">
                 <span>本文</span>
               </button>
 
               <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
 
-              <button
-                type="button"
-                class="button is-small"
-                title="太字"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('bold')"
-              >
+              <button type="button" class="button is-small" title="太字"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('bold')">
                 <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
               </button>
-              <button
-                type="button"
-                class="button is-small"
-                title="斜体"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('italic')"
-              >
+              <button type="button" class="button is-small" title="斜体"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('italic')">
                 <span class="icon is-small"><i class="fa-solid fa-italic"></i></span>
               </button>
-              <button
-                type="button"
-                class="button is-small"
-                title="下線"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('underline')"
-              >
+              <button type="button" class="button is-small" title="下線"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('underline')">
                 <span class="icon is-small"><i class="fa-solid fa-underline"></i></span>
               </button>
-              <button
-                type="button"
-                class="button is-small"
-                title="箇条書き"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('insertUnorderedList')"
-              >
+              <button type="button" class="button is-small" title="箇条書き"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('insertUnorderedList')">
                 <span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span>
               </button>
-              <button
-                type="button"
-                class="button is-small"
-                title="番号付きリスト"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('insertOrderedList')"
-              >
+              <button type="button" class="button is-small" title="番号付きリスト"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('insertOrderedList')">
                 <span class="icon is-small"><i class="fa-solid fa-list-ol"></i></span>
               </button>
-              <button
-                type="button"
-                class="button is-small"
-                title="引用ブロック"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'BLOCKQUOTE')"
-              >
+              <button type="button" class="button is-small" title="引用ブロック"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'BLOCKQUOTE')">
                 <span class="icon is-small"><i class="fa-solid fa-quote-left"></i></span>
               </button>
 
@@ -1349,22 +1416,14 @@
                 <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
                 <span>リンク</span>
               </button>
-              <button
-                type="button"
-                class="button is-small"
-                title="書式リセット"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('removeFormat')"
-              >
+              <button type="button" class="button is-small" title="書式リセット"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('removeFormat')">
                 <span class="icon is-small"><i class="fa-solid fa-eraser"></i></span>
               </button>
             </div>
-            <div
-              id="req-work-page-rich-editor"
-              class="rich-editor work-detail-body"
-              contenteditable="true"
+            <div id="req-work-page-rich-editor" class="rich-editor work-detail-body" contenteditable="true"
               style="min-height: 220px; background-color: var(--bulma-scheme-main, #ffffff);"
-              data-placeholder="「テンプレートを本文に挿入」を押すか、ここに作品の詳細説明・操作方法・こだわりポイントなどを自由に記入してください。"
-            ></div>
+              data-placeholder="「テンプレートを本文に挿入」を押すか、ここに作品の詳細説明・操作方法・こだわりポイントなどを自由に記入してください。"></div>
           </div>
 
           <!-- プレビューペイン -->
@@ -1426,4 +1485,5 @@
   <script src="/js/common.js"></script>
   <script src="/js/portal.js"></script>
 </body>
+
 </html>

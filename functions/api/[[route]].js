@@ -816,6 +816,7 @@ export async function onRequest(context) {
         'bio_qr_fg_color',
         'bio_qr_bg_color',
         'bio_qr_show_icon',
+        'news_new_days',
       ];
       for (const k of keys) {
         if (body[k] !== undefined) {

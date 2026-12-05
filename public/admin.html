@@ -1360,6 +1360,39 @@
               </button>
             </div>
 
+            <!-- NEWバッジ表示期間設定 -->
+            <div class="box mb-5">
+              <h3 class="title is-5 mb-2">
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-sparkles"></i></span>
+                ポータル「NEW」バッジ表示期間設定
+              </h3>
+              <p class="is-size-7 has-text-grey mb-3">
+                投稿日からここで設定した日数の期間内は、部員ポータルのお知らせ一覧に「NEW」バッジが表示されます（<code>0</code> にすると非表示になります）。
+              </p>
+              <div class="field has-addons">
+                <div class="control">
+                  <input
+                    id="set-news-new-days"
+                    class="input"
+                    type="number"
+                    min="0"
+                    max="365"
+                    value="3"
+                    style="width: 110px;"
+                  />
+                </div>
+                <div class="control">
+                  <span class="button is-static">日間表示する</span>
+                </div>
+                <div class="control">
+                  <button type="button" class="button is-info" onclick="saveNewsDisplaySettings()">
+                    <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
+                    <span>保存する</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <h3 class="title is-4">公開中のお知らせ一覧</h3>
             <div id="admin-news-list"></div>
           </div>

@@ -79,13 +79,18 @@ async function enterMainApp() {
 
 function handlePortalHashRoute(updateHash = false) {
   const hash = window.location.hash || '';
+  const params = new URLSearchParams(window.location.search);
+  const queryNewsId = params.get('news');
+  const hashNewsMatch = hash.match(/^#news\/(\d+)$/);
+  const targetNewsId = queryNewsId ? Number(queryNewsId) : hashNewsMatch ? Number(hashNewsMatch[1]) : null;
+
   const workMatch = hash.match(/^#work\/(\d+)$/);
   if (workMatch) {
     showWorkDetailView(Number(workMatch[1]), updateHash);
   } else if (hash === '#works') {
     showWorksView(updateHash);
   } else {
-    showPublicView(updateHash);
+    showPublicView(updateHash, targetNewsId);
   }
 }
 
@@ -230,15 +235,32 @@ function showWorksView(updateHash = true) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function showPublicView(updateHash = true) {
+async function showPublicView(updateHash = true, focusNewsId = null) {
   hideAllViews();
   document.getElementById('public-view').classList.remove('hidden');
   if (updateHash && (window.location.hash === '#works' || window.location.hash.startsWith('#work/'))) {
     history.pushState(null, '', window.location.pathname);
   }
-  loadPublicData();
+  await loadPublicData();
   loadSchedule();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (focusNewsId) {
+    focusAnnouncementCard(focusNewsId);
+  } else {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function focusAnnouncementCard(newsId) {
+  const card = document.getElementById(`news-card-${newsId}`);
+  if (!card) return;
+  card.classList.add('is-expanded', 'is-highlighted');
+  setTimeout(() => {
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 120);
+  setTimeout(() => {
+    card.classList.remove('is-highlighted');
+  }, 4000);
 }
 
 function applyHeroDesign(settings) {
@@ -364,6 +386,27 @@ async function loadSchedule() {
 }
 
 // お知らせ一覧描画
+// 投稿日から指定日数以内かどうかを判定
+function isAnnouncementNew(createdAtStr, newDays) {
+  if (!createdAtStr || newDays <= 0) return false;
+  const normalized = String(createdAtStr).trim().replace(/\//g, '-');
+  let createdDate = null;
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(normalized)) {
+    createdDate = new Date(`${normalized}T00:00:00+09:00`);
+  } else if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/.test(normalized)) {
+    createdDate = new Date(`${normalized.replace(' ', 'T')}+09:00`);
+  } else {
+    createdDate = new Date(createdAtStr);
+  }
+
+  if (!createdDate || isNaN(createdDate.getTime())) return false;
+  const diffMs = Date.now() - createdDate.getTime();
+  const maxMs = newDays * 24 * 60 * 60 * 1000;
+  return diffMs >= -3600000 && diffMs <= maxMs;
+}
+
+// お知らせ一覧描画
 function renderAnnouncements() {
   const list = document.getElementById('announcement-list');
   if (!appData.announcements || appData.announcements.length === 0) {
@@ -371,9 +414,13 @@ function renderAnnouncements() {
     return;
   }
 
+  const rawDays = appData.settings?.news_new_days;
+  const newDays = rawDays !== undefined && rawDays !== '' ? Math.max(0, parseInt(rawDays, 10) || 0) : 3;
+
   list.innerHTML = appData.announcements
-    .map(
-      (item) => `
+    .map((item) => {
+      const showNew = isAnnouncementNew(item.created_at, newDays);
+      return `
     <div id="news-card-${item.id}" class="box news-card ${item.is_pinned ? 'is-pinned' : ''} mb-3" onclick="toggleAnnouncement(event, ${item.id})">
       <div class="level is-mobile mb-0">
         <div class="level-left" style="flex-shrink: 1; min-width: 0;">
@@ -384,6 +431,7 @@ function renderAnnouncements() {
                   ? '<span class="tag is-warning mr-2"><i class="fa-solid fa-thumbtack mr-1"></i>ピン留め</span>'
                   : ''
               }
+              ${showNew ? '<span class="news-new-badge mr-2">NEW</span>' : ''}
               <span>${escapeHtml(item.created_at)}</span>
             </p>
             ${
@@ -402,8 +450,8 @@ function renderAnnouncements() {
         </div>
       </div>
       <div class="news-detail-body" onclick="event.stopPropagation()">${formatRichContent(item.content)}</div>
-    </div>`
-    )
+    </div>`;
+    })
     .join('');
 }
 
