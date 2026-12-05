@@ -84,17 +84,10 @@ async function loadFullSchedule() {
     const data = await res.json();
     allSchedules = Array.isArray(data.schedules) ? data.schedules : [];
 
-    // 予定がある場合、直近または先頭の予定年月に初期表示を合わせる
-    if (allSchedules.length > 0) {
-      const firstIso = normalizeIsoDate(allSchedules[0]);
-      if (firstIso) {
-        const [y, m] = firstIso.split('-').map(Number);
-        if (y && m) {
-          currentCalYear = y;
-          currentCalMonth = m - 1;
-        }
-      }
-    }
+    // 初期表示は必ず「今月」にする（過去の予定に引っ張られるのを防止）
+    const now = new Date();
+    currentCalYear = now.getFullYear();
+    currentCalMonth = now.getMonth();
 
     renderScheduleCalendar();
     renderScheduleList();
