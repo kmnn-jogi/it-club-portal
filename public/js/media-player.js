@@ -297,22 +297,38 @@ registerMediaPlugin({
       if (loadingOverlay) loadingOverlay.classList.add('hidden');
     };
 
-    const showVideoError = (statusMsg) => {
+    const showVideoError = (statusMsg, detailReason = '') => {
       if (!loadingOverlay) return;
+
+      // file.id がある場合はモーダル枠内で自動的にDrive公式プレビューへフォールバック再生
+      if (file.id && wrapperEl) {
+        wrapperEl.innerHTML = `
+          <div style="width: 100%; height: 100%; display: flex; flex-direction: column; background: #000;">
+            ${
+              detailReason
+                ? `<div style="background: #1e293b; color: #cbd5e1; font-size: 0.75rem; padding: 0.3rem 0.75rem; display: flex; justify-content: space-between; align-items: center;">
+                     <span><i class="fa-solid fa-circle-info has-text-warning mr-1"></i>代替プレイヤーで再生中（理由: ${escapeHtml(detailReason)}）</span>
+                   </div>`
+                : ''
+            }
+            <iframe
+              src="https://drive.google.com/file/d/${encodeURIComponent(file.id)}/preview"
+              style="width: 100%; flex: 1 1 auto; border: none; background: #000;"
+              allow="autoplay; fullscreen"
+              allowfullscreen
+            ></iframe>
+          </div>
+        `;
+        return;
+      }
+
       loadingOverlay.classList.remove('hidden');
-      const driveFallbackBtn = file.id
-        ? `<a href="https://drive.google.com/file/d/${encodeURIComponent(file.id)}/preview" target="_blank" rel="noopener noreferrer" class="button is-small is-info mt-3">
-             <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-             <span>別タブのDriveプレイヤーで開く</span>
-           </a>`
-        : '';
       loadingOverlay.innerHTML = `
         <span class="icon is-large has-text-warning mb-2"><i class="fa-solid fa-triangle-exclamation fa-2x"></i></span>
         <p class="has-text-white has-text-weight-bold mb-1">動画を読み込めませんでした（${escapeHtml(statusMsg)}）</p>
         <p class="is-size-7 has-text-grey-light" style="max-width: 420px;">
-          Google Driveの短時間アクセス上限に達しているか、共有権限が制限されている可能性があります。
+          ${escapeHtml(detailReason || 'Google Driveの共有設定またはアクセス上限を確認してください。')}
         </p>
-        ${driveFallbackBtn}
       `;
     };
 
@@ -475,7 +491,16 @@ registerMediaPlugin({
       try {
         const res = await fetch(file.streamUrl, { signal: abortController.signal });
         if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+          let detailReason = `HTTP ${res.status}`;
+          try {
+            const errJson = await res.json();
+            const reason = errJson?.error?.errors?.[0]?.reason;
+            const msg = errJson?.error?.message;
+            if (reason || msg) detailReason = `${reason || ''} ${msg || ''}`.trim();
+          } catch (_) {}
+          const err = new Error(`HTTP ${res.status}`);
+          err.detailReason = detailReason;
+          throw err;
         }
         const blob = await res.blob();
         if (isDisposed) return;
@@ -488,7 +513,7 @@ registerMediaPlugin({
         syncPlayIcon();
       } catch (err) {
         if (err.name === 'AbortError' || isDisposed) return;
-        showVideoError(err.message || '403 Forbidden');
+        showVideoError(err.message || '403 Forbidden', err.detailReason || '');
       }
     };
 

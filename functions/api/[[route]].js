@@ -360,6 +360,13 @@ export async function onRequest(context) {
       if (rangeHeader) fetchHeaders['Range'] = rangeHeader;
 
       const mediaRes = await fetch(fetchTargetUrl, { headers: fetchHeaders });
+      if (!mediaRes.ok) {
+        const errText = await mediaRes.text().catch(() => '');
+        return new Response(errText || `Drive API Error: ${mediaRes.status}`, {
+          status: mediaRes.status,
+          headers: { 'Content-Type': mediaRes.headers.get('Content-Type') || 'text/plain; charset=utf-8' },
+        });
+      }
       const respHeaders = new Headers();
       respHeaders.set('Content-Type', mediaRes.headers.get('Content-Type') || 'application/octet-stream');
       if (mediaRes.headers.get('Content-Length')) respHeaders.set('Content-Length', mediaRes.headers.get('Content-Length'));
