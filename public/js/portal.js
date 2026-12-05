@@ -297,11 +297,16 @@ async function loadPublicData() {
     document.getElementById('card-drive-link').href = s.drive_url || '#';
     document.getElementById('works-count-badge').textContent = (appData.works || []).length;
 
-    if (typeof applySiteBrandingAndTheme === 'function') {
-      localStorage.setItem(SITE_BRANDING_CACHE_KEY, JSON.stringify(s));
-      applySiteBrandingAndTheme(s);
-    }
     applyHeroDesign(s);
+    if (typeof applySiteBrandingAndTheme === 'function') {
+      applySiteBrandingAndTheme(s);
+      try {
+        if (typeof SITE_BRANDING_CACHE_KEY !== 'undefined') {
+          localStorage.setItem(SITE_BRANDING_CACHE_KEY, JSON.stringify(s));
+        }
+      } catch (_) {}
+    }
+
     renderAnnouncements();
     renderSnsLinks();
     populateWorksFilterOptions();
@@ -311,14 +316,22 @@ async function loadPublicData() {
   }
 }
 
-// ホーム画面の登録済み外部リンク・SNS描画
+// ホーム画面の登録済み外部リンク・SNS描画（スマホ・長文対応）
 function renderSnsLinks() {
   const container = document.getElementById('sns-links-section');
   const wrapper = document.getElementById('sns-links-wrapper');
   if (!container) return;
 
+  const s = appData.settings || {};
+  const showSnsSection =
+    s.portal_show_sns === undefined ||
+    s.portal_show_sns === null ||
+    s.portal_show_sns === '' ||
+    s.portal_show_sns === '1' ||
+    s.portal_show_sns === 'true';
+
   const links = appData.snsLinks || [];
-  if (links.length === 0) {
+  if (!showSnsSection || links.length === 0) {
     container.innerHTML = '';
     if (wrapper) wrapper.classList.add('hidden');
     return;

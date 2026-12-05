@@ -1094,10 +1094,9 @@
             title="メニューを開く/閉じる">
             <i class="fa-solid fa-bars fa-lg"></i>
           </button>
-          <a class="is-flex is-align-items-center has-text-weight-bold is-size-4" href="/portal.html"
-            style="color: inherit;">
-            <span class="icon is-medium has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
-            <span>情報技術部</span>
+          <a class="is-flex is-align-items-center has-text-weight-bold is-size-4" href="/portal.html" style="color: inherit;">
+            <span class="icon is-medium has-text-info mr-2" data-site-logo><i class="fa-solid fa-laptop-code"></i></span>
+            <span data-site-name>情報技術部</span>
           </a>
           <span class="tag is-info is-light has-text-weight-semibold ml-3 is-hidden-mobile">幹部管理ダッシュボード</span>
         </div>
@@ -1213,11 +1212,10 @@
           </div>
           <ul class="admin-sidebar-list">
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-site-general" data-group="サイト設定・分析"
-                data-label="サイト全体設定（名前・色・表示）" onclick="switchAdminTab('tab-site-general')">
+              <button type="button" class="admin-sidebar-item" data-tab="tab-site-general" data-group="サイト設定・分析" data-label="サイト全体・表示設定" onclick="switchAdminTab('tab-site-general')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-sliders"></i></span>
-                  <span>サイト全体設定</span>
+                  <span>サイト全体・表示設定</span>
                 </span>
               </button>
             </li>
@@ -2289,6 +2287,98 @@
               </button>
             </div>
           </div>
+
+          <!-- タブ: サイト全体・表示設定 -->
+        <div id="tab-site-general" class="admin-tab-pane hidden">
+          <div class="box mb-5">
+            <h3 class="title is-4 mb-2">
+              <span class="icon has-text-info mr-1"><i class="fa-solid fa-sliders"></i></span>
+              サイト名・ロゴ・メインカラー設定
+            </h3>
+            <div class="columns">
+              <div class="column is-6">
+                <div class="field">
+                  <label class="label">サイト名</label>
+                  <div class="control">
+                    <input id="set-site-name" class="input" type="text" placeholder="例：情報技術部" />
+                  </div>
+                </div>
+              </div>
+              <div class="column is-6">
+                <div class="field">
+                  <label class="label">サブタイトル（ポータル見出し下）</label>
+                  <div class="control">
+                    <input id="set-site-subtitle" class="input" type="text" placeholder="例：スケジュール・共有ドライブ・作品一覧" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="columns">
+              <div class="column is-4">
+                <div class="field">
+                  <label class="label">メインカラー</label>
+                  <div class="field has-addons">
+                    <div class="control">
+                      <input id="set-site-main-color" class="input" type="color" value="#0ea5e9" oninput="document.getElementById('set-site-main-color-text').value = this.value" style="width: 64px; height: 40px; padding: 4px;" />
+                    </div>
+                    <div class="control is-expanded">
+                      <input id="set-site-main-color-text" class="input" type="text" value="#0ea5e9" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value)) document.getElementById('set-site-main-color').value = this.value" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="column is-4">
+                <div class="field">
+                  <label class="label">ロゴ表示モード</label>
+                  <div id="dd-site-logo-mode" class="custom-dropdown"></div>
+                </div>
+              </div>
+              <div class="column is-4">
+                <div class="field" id="site-logo-icon-field">
+                  <label class="label">アイコンクラス（Font Awesome）</label>
+                  <div class="control">
+                    <input id="set-site-logo-icon" class="input" type="text" placeholder="fa-solid fa-laptop-code" />
+                  </div>
+                </div>
+                <div class="field hidden" id="site-logo-image-field">
+                  <label class="label">ロゴ画像URL</label>
+                  <div class="control">
+                    <input id="set-site-logo-image" class="input" type="text" placeholder="https://..." />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="box mb-5">
+            <h3 class="title is-4 mb-3">
+              <span class="icon has-text-info mr-1"><i class="fa-solid fa-eye"></i></span>
+              各ページの表示セクション切り替え
+            </h3>
+            <div class="columns">
+              <div class="column is-6">
+                <p class="has-text-weight-bold mb-2">部員専用ポータル（portal.html）</p>
+                <label class="checkbox is-block mb-2"><input id="chk-portal-schedule" type="checkbox" checked /> 直近の活動予定</label>
+                <label class="checkbox is-block mb-2"><input id="chk-portal-news" type="checkbox" checked /> 部内お知らせ</label>
+                <label class="checkbox is-block mb-2"><input id="chk-portal-works" type="checkbox" checked /> 部員の作品一覧カード</label>
+                <label class="checkbox is-block mb-2"><input id="chk-portal-drive" type="checkbox" checked /> 部員用 Google Drive カード</label>
+                <label class="checkbox is-block mb-2"><input id="chk-portal-sns" type="checkbox" checked /> 外部リンク・SNS一覧</label>
+              </div>
+              <div class="column is-6">
+                <p class="has-text-weight-bold mb-2">一般公開トップ（index.html）</p>
+                <label class="checkbox is-block mb-2"><input id="chk-index-showcase" type="checkbox" checked /> 作品展示ギャラリー案内</label>
+                <label class="checkbox is-block mb-2"><input id="chk-index-portal" type="checkbox" checked /> 部員専用ポータル案内</label>
+                <label class="checkbox is-block mb-2"><input id="chk-index-sns" type="checkbox" checked /> リンク・SNS一覧</label>
+              </div>
+            </div>
+
+            <button class="button is-info is-medium mt-3" onclick="saveSiteGeneralSettings()">
+              <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
+              <span>サイト全体設定を保存する</span>
+            </button>
+          </div>
+        </div>
 
           <!-- タブ: 一般公開・作品展示ギャラリー設定 -->
           <div id="tab-showcase" class="admin-tab-pane hidden">

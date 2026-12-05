@@ -130,7 +130,7 @@
   <section id="landing-hero" class="hero is-medium hero-aqua is-default-theme">
     <div class="hero-body">
       <div class="container has-text-centered">
-        <h1 class="title is-1 has-text-white mb-0" style="text-shadow: 0 2px 10px rgba(0,0,0,0.25);" data-site-name>
+        <h1 class="title is-1 has-text-white mb-0" data-site-name style="text-shadow: 0 2px 10px rgba(0,0,0,0.25);">
           情報技術部
         </h1>
       </div>
@@ -140,7 +140,7 @@
   <!-- メインコンテンツ -->
   <section class="section">
     <div class="container">
-      <!-- ページへの案内カード -->
+      <!-- ページへの案内 -->
       <div class="mb-6">
         <div class="columns is-multiline">
           <div class="column is-12-tablet is-6-desktop" data-index-section="showcase">
@@ -163,7 +163,7 @@
           </div>
 
           <div class="column is-12-tablet is-6-desktop" data-index-section="portal">
-            <div class="box portal-nav-card" style="border-top-color: var(--aqua-deep);">
+            <div class="box portal-nav-card" style="border-top-color: #0284c7;">
               <div>
                 <div class="is-flex is-align-items-center mb-3" style="gap: 0.6rem;">
                   <span class="icon is-medium has-text-info"><i class="fa-solid fa-shield-halved fa-lg"></i></span>
@@ -183,7 +183,7 @@
         </div>
       </div>
 
-      <!-- 管理画面で設定した外部リンク・SNS一覧（登録があり、かつ表示ONの場合のみ表示） -->
+      <!-- 管理画面で設定した外部リンク・SNS一覧 -->
       <div id="landing-sns-wrapper" class="mb-4 hidden" data-index-section="sns">
         <hr />
         <h2 class="title is-3 mb-4">
@@ -215,18 +215,10 @@
         const data = await res.json();
         const s = data.settings || {};
 
-        // サイト全体設定（メインカラー・サイト名・ロゴ・各セクション表示）を反映
-        if (typeof applySiteBrandingAndTheme === 'function') {
-          localStorage.setItem(SITE_BRANDING_CACHE_KEY, JSON.stringify(s));
-          applySiteBrandingAndTheme(s);
-        }
-
         // ヒーロー背景の反映
         const hero = document.getElementById('landing-hero');
         if (hero) {
           hero.classList.remove('is-default-theme', 'has-bg-image');
-          hero.style.background = '';
-          hero.style.backgroundImage = '';
           if (s.hero_bg_mode === 'color' && s.hero_bg_color) {
             hero.style.background = s.hero_bg_color;
           } else if (s.hero_bg_mode === 'image' && s.hero_bg_image) {
@@ -248,17 +240,18 @@
           document.getElementById('landing-showcase-badge')?.classList.remove('hidden');
         }
 
-        // 管理画面で「indexに表示」に設定されたリンクを描画
+        // 管理画面で「indexに表示」かつ「SNSセクション表示ON」のときのみ描画
         const links = data.snsLinks || [];
         const wrapper = document.getElementById('landing-sns-wrapper');
         const listEl = document.getElementById('landing-sns-list');
-        const showSns =
+        const showSnsSection =
           s.index_show_sns === undefined ||
+          s.index_show_sns === null ||
           s.index_show_sns === '' ||
           s.index_show_sns === '1' ||
           s.index_show_sns === 'true';
 
-        if (showSns && links.length > 0 && wrapper && listEl) {
+        if (links.length > 0 && showSnsSection && wrapper && listEl) {
           wrapper.classList.remove('hidden');
           listEl.innerHTML = links
             .map((item) => {
@@ -289,8 +282,11 @@
               `;
             })
             .join('');
-        } else if (wrapper) {
-          wrapper.classList.add('hidden');
+        }
+
+        // 最新設定で表示制御・サイト名・ロゴを再適用
+        if (typeof applySiteBrandingAndTheme === 'function') {
+          applySiteBrandingAndTheme(s);
         }
       } catch (e) {
         console.error('トップページ情報取得エラー:', e);

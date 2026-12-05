@@ -29,7 +29,23 @@ function initAdminDropdowns() {
     null
   );
 
+  renderCustomDropdown(
+    'dd-site-logo-mode',
+    [
+      { value: 'icon', label: 'アイコン（Font Awesome）', icon: 'fa-solid fa-icons' },
+      { value: 'image', label: 'カスタム画像URL', icon: 'fa-regular fa-image' },
+    ],
+    'icon',
+    () => updateSiteLogoModeInputs()
+  );
+
   initWorkPageBuilder('standard', '');
+}
+
+function updateSiteLogoModeInputs() {
+  const mode = getCustomDropdownValue('dd-site-logo-mode') || 'icon';
+  document.getElementById('site-logo-icon-field')?.classList.toggle('hidden', mode === 'image');
+  document.getElementById('site-logo-image-field')?.classList.toggle('hidden', mode !== 'image');
 }
 
 async function initAdminPage() {

@@ -941,8 +941,7 @@
       <div class="container">
         <div class="navbar-brand">
           <a class="navbar-item has-text-weight-bold is-size-4" href="#" onclick="returnToHome(event)">
-            <span class="icon is-medium has-text-info mr-2" data-site-logo><i
-                class="fa-solid fa-laptop-code"></i></span>
+            <span class="icon is-medium has-text-info mr-2" data-site-logo><i class="fa-solid fa-laptop-code"></i></span>
             <span data-site-name>情報技術部</span>
           </a>
 
@@ -961,17 +960,14 @@
         </div>
       </div>
     </nav>
-
     <!-- ================= 1. ホーム（トップページ）ビュー ================= -->
     <div id="public-view">
       <!-- ヒーローセクション -->
       <section id="main-hero-section" class="hero is-medium hero-aqua is-default-theme">
         <div class="hero-body">
           <div class="container has-text-centered">
-            <h1 class="title is-1 has-text-white mb-3" style="text-shadow: 0 2px 8px rgba(0,0,0,0.25);" data-site-name>
-              情報技術部</h1>
-            <p class="subtitle is-4 has-text-white mb-0" style="opacity: 0.95; text-shadow: 0 1px 6px rgba(0,0,0,0.25);"
-              data-site-subtitle>
+            <h1 class="title is-1 has-text-white mb-3" data-site-name style="text-shadow: 0 2px 8px rgba(0,0,0,0.25);">情報技術部</h1>
+            <p class="subtitle is-4 has-text-white mb-0" data-site-subtitle style="opacity: 0.95; text-shadow: 0 1px 6px rgba(0,0,0,0.25);">
               スケジュール・共有ドライブ・作品一覧
             </p>
           </div>
@@ -993,9 +989,8 @@
                 <progress class="progress is-small is-info" max="100">読み込み中...</progress>
               </div>
             </div>
+            <hr />
           </div>
-
-          <hr />
 
           <!-- 部内お知らせ -->
           <div class="mb-6" data-portal-section="news">
@@ -1007,9 +1002,8 @@
             <div id="announcement-list">
               <p class="has-text-grey">読み込み中...</p>
             </div>
+            <hr />
           </div>
-
-          <hr />
 
           <!-- 部員の作品一覧ページへの誘導カード -->
           <div class="mb-4" data-portal-section="works">
@@ -1065,10 +1059,9 @@
             </div>
           </div>
 
-          <hr />
-
           <!-- 登録済み SNS・外部サイトリンク一覧 -->
           <div id="sns-links-wrapper" class="mb-4" data-portal-section="sns">
+            <hr />
             <h2 class="title is-3 mb-2">
               <span class="icon has-text-info mr-2"><i class="fa-solid fa-link"></i></span>
               外部リンク・SNS一覧
@@ -1079,151 +1072,6 @@
         </div>
       </section>
     </div>
-
-    <!-- ================= 2. 作品一覧専用ページビュー ================= -->
-    <div id="works-view" class="hidden">
-      <section class="hero is-small hero-aqua is-default-theme">
-        <div class="hero-body">
-          <div class="container">
-            <div class="level">
-              <div class="level-left">
-                <div>
-                  <h1 class="title is-2 has-text-white mb-2">
-                    <span class="icon mr-2"><i class="fa-solid fa-code-branch"></i></span>
-                    部員の作品一覧
-                  </h1>
-                  <p class="subtitle is-5 has-text-white" style="opacity: 0.9;">
-                    部員が制作したWebアプリ・ゲーム・ツールアーカイブ
-                  </p>
-                </div>
-              </div>
-              <div class="level-right">
-                <div class="buttons">
-                  <button class="button is-warning has-text-weight-bold" onclick="openWorkRequestModal()">
-                    <span class="icon"><i class="fa-solid fa-paper-plane"></i></span>
-                    <span>作品を登録申請・編集する</span>
-                  </button>
-                  <button class="button is-white has-text-info has-text-weight-bold" onclick="showPublicView()">
-                    <span class="icon"><i class="fa-solid fa-arrow-left"></i></span>
-                    <span>ホームへ戻る</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="container">
-          <!-- 検索・条件絞り込み・並び替えコントロール -->
-          <div class="box mb-5">
-            <div class="columns is-multiline">
-              <div class="column is-12-tablet is-4-desktop">
-                <label class="label is-small">キーワード・タグ検索</label>
-                <div class="control has-icons-left">
-                  <input id="works-search-input" class="input" type="text" placeholder="タイトル・制作者・タグ..."
-                    oninput="renderWorks()" />
-                  <span class="icon is-small is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
-                </div>
-              </div>
-
-              <div class="column is-6-tablet is-3-desktop">
-                <label class="label is-small">属性で絞り込み</label>
-                <div id="dd-works-filter-attr" class="custom-dropdown"></div>
-              </div>
-
-              <div class="column is-6-tablet is-2-desktop">
-                <label class="label is-small">タグで絞り込み</label>
-                <div id="dd-works-filter-tag" class="custom-dropdown"></div>
-              </div>
-
-              <div class="column is-12-tablet is-3-desktop">
-                <label class="label is-small">並び替え（属性順・作成日時順）</label>
-                <div id="dd-works-sort" class="custom-dropdown"></div>
-              </div>
-            </div>
-          </div>
-
-          <div id="works-list" class="columns is-multiline">
-            <div class="column is-12">
-              <p class="has-text-grey">読み込み中...</p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- ================= 3. 作品詳細ページビュー ================= -->
-    <div id="work-detail-view" class="hidden">
-      <section id="work-detail-hero" class="hero is-small work-detail-hero">
-        <div class="hero-body">
-          <div class="container">
-            <div class="mb-3">
-              <button class="button is-small is-white is-outlined has-text-weight-bold" onclick="showWorksView()">
-                <span class="icon"><i class="fa-solid fa-arrow-left"></i></span>
-                <span>作品一覧へ戻る</span>
-              </button>
-            </div>
-            <div id="work-detail-badges" class="tags mb-2"></div>
-            <h1 id="work-detail-title" class="title is-2 has-text-white mb-2">作品タイトル</h1>
-            <p id="work-detail-subtitle" class="subtitle is-5 has-text-white mb-0" style="opacity: 0.92;">
-              作品の概要
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="container">
-          <div class="columns is-variable is-5">
-            <!-- メインコンテンツ領域 -->
-            <div class="column is-12-tablet is-8-desktop">
-              <div class="box p-5">
-                <div id="work-detail-content" class="work-detail-body"></div>
-              </div>
-            </div>
-
-            <!-- サイド情報カード -->
-            <div class="column is-12-tablet is-4-desktop">
-              <div class="box p-4 mb-4">
-                <h3 class="title is-5 mb-3">
-                  <span class="icon has-text-info mr-1"><i class="fa-solid fa-circle-info"></i></span>
-                  作品情報
-                </h3>
-                <div class="content is-small">
-                  <p class="mb-2"><strong>制作者：</strong><span id="work-detail-author">-</span></p>
-                  <p class="mb-2"><strong>カテゴリ・属性：</strong><span id="work-detail-attr">-</span></p>
-                  <p class="mb-3"><strong>登録日：</strong><span id="work-detail-date">-</span></p>
-                  <div id="work-detail-tags" class="tags"></div>
-                </div>
-
-                <div id="work-detail-link-area" class="mt-4"></div>
-              </div>
-
-              <div class="buttons">
-                <button class="button is-light is-fullwidth" onclick="showWorksView()">
-                  <span class="icon"><i class="fa-solid fa-list"></i></span>
-                  <span>作品一覧に戻る</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- ================= フッター（Built with Gemini 表記） ================= -->
-    <footer class="footer py-5">
-      <div class="content has-text-centered">
-        <div class="gemini-badge mb-2">
-          <span class="icon gemini-sparkle"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
-          <span>Built with Gemini</span>
-        </div>
-        <p class="is-size-7 has-text-grey mt-1">&copy; <span data-site-name>情報技術部</span> 部内ポータル</p>
-      </div>
-    </footer>
-  </div>
 
   <!-- ================= モーダル：部員からの作品登録申請（Admin同等エディタ・再編集対応） ================= -->
   <div id="work-request-modal" class="modal">
