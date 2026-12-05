@@ -502,7 +502,106 @@ function memberFetch(url, options = {}) {
     return el;
   }
 
-  // =============================================================
+  function showPopover(target) {
+    const rawUrl = target.dataset.previewUrl || target.getAttribute('href') || '';
+    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return;
+
+    const pop = ensurePopover();
+    let hostname = '';
+    try {
+      hostname = new URL(rawUrl).hostname;
+    } catch (_) {}
+
+    const title = target.dataset.previewTitle || target.textContent.trim() || hostname || rawUrl;
+    const thumb = target.dataset.previewThumb || '';
+
+    pop.querySelector('.jlp-title').textContent = title;
+    pop.querySelector('.jlp-url').textContent = rawUrl;
+    const openBtn = pop.querySelector('.jlp-open-btn');
+    openBtn.href = rawUrl;
+
+    const fallback = pop.querySelector('.jlp-fallback');
+    fallback.style.backgroundImage = thumb ? `url("${thumb}")` : 'none';
+    fallback.textContent = thumb ? '' : 'プレビュー読込中...';
+
+    const iframe = pop.querySelector('iframe');
+    if (iframe.src !== rawUrl) {
+      iframe.src = rawUrl;
+    }
+
+    const rect = target.getBoundingClientRect();
+    const popW = 330;
+    const popH = 265;
+    const left = Math.min(Math.max(12, rect.left), window.innerWidth - popW - 12);
+    const top =
+      rect.bottom + popH + 12 <= window.innerHeight
+        ? rect.bottom + 8
+        : Math.max(12, rect.top - popH - 8);
+
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+    pop.classList.add('is-open');
+  }
+
+  function hidePopover() {
+    const pop = document.getElementById(POPOVER_ID);
+    if (pop) pop.classList.remove('is-open');
+    armedTarget = null;
+  }
+
+  function findPreviewTarget(el) {
+    if (!el || !el.closest) return null;
+    if (el.closest(`#${POPOVER_ID}`)) return null;
+    return el.closest('[data-preview-url], a[href^="http"]');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // PC: カーソルを合わせると小窓プレビュー表示
+    document.addEventListener('mouseover', (e) => {
+      if (window.matchMedia('(pointer: coarse)').matches) return;
+      const target = findPreviewTarget(e.target);
+      if (!target) return;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => showPopover(target), 320);
+    });
+
+    document.addEventListener('mouseout', (e) => {
+      if (window.matchMedia('(pointer: coarse)').matches) return;
+      if (findPreviewTarget(e.target)) {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(hidePopover, 260);
+      }
+    });
+
+    // スマホ・タブレット: 1回目タップでプレビュー小窓、2回目タップで遷移
+    document.addEventListener(
+      'click',
+      (e) => {
+        const pop = document.getElementById(POPOVER_ID);
+        if (pop && pop.contains(e.target)) return;
+
+        const target = findPreviewTarget(e.target);
+        if (!target) {
+          hidePopover();
+          return;
+        }
+
+        const isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+        if (isTouch && armedTarget !== target) {
+          e.preventDefault();
+          e.stopPropagation();
+          armedTarget = target;
+          showPopover(target);
+        } else {
+          hidePopover();
+        }
+      },
+      true
+    );
+  });
+})();
+
+// =============================================================
 // サイト全体設定（メインカラー・サイト名・ロゴ・表示項目）の適用
 // =============================================================
 const SITE_BRANDING_CACHE_KEY = 'it_club_site_branding_cache';
@@ -653,105 +752,5 @@ function applySiteBrandingAndTheme(s = {}) {
         }
       }
     } catch (_) {}
-  });
-})();
-
-
-  function showPopover(target) {
-    const rawUrl = target.dataset.previewUrl || target.getAttribute('href') || '';
-    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return;
-
-    const pop = ensurePopover();
-    let hostname = '';
-    try {
-      hostname = new URL(rawUrl).hostname;
-    } catch (_) {}
-
-    const title = target.dataset.previewTitle || target.textContent.trim() || hostname || rawUrl;
-    const thumb = target.dataset.previewThumb || '';
-
-    pop.querySelector('.jlp-title').textContent = title;
-    pop.querySelector('.jlp-url').textContent = rawUrl;
-    const openBtn = pop.querySelector('.jlp-open-btn');
-    openBtn.href = rawUrl;
-
-    const fallback = pop.querySelector('.jlp-fallback');
-    fallback.style.backgroundImage = thumb ? `url("${thumb}")` : 'none';
-    fallback.textContent = thumb ? '' : 'プレビュー読込中...';
-
-    const iframe = pop.querySelector('iframe');
-    if (iframe.src !== rawUrl) {
-      iframe.src = rawUrl;
-    }
-
-    const rect = target.getBoundingClientRect();
-    const popW = 330;
-    const popH = 265;
-    const left = Math.min(Math.max(12, rect.left), window.innerWidth - popW - 12);
-    const top =
-      rect.bottom + popH + 12 <= window.innerHeight
-        ? rect.bottom + 8
-        : Math.max(12, rect.top - popH - 8);
-
-    pop.style.left = `${left}px`;
-    pop.style.top = `${top}px`;
-    pop.classList.add('is-open');
-  }
-
-  function hidePopover() {
-    const pop = document.getElementById(POPOVER_ID);
-    if (pop) pop.classList.remove('is-open');
-    armedTarget = null;
-  }
-
-  function findPreviewTarget(el) {
-    if (!el || !el.closest) return null;
-    if (el.closest(`#${POPOVER_ID}`)) return null;
-    return el.closest('[data-preview-url], a[href^="http"]');
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    // PC: カーソルを合わせると小窓プレビュー表示
-    document.addEventListener('mouseover', (e) => {
-      if (window.matchMedia('(pointer: coarse)').matches) return;
-      const target = findPreviewTarget(e.target);
-      if (!target) return;
-      clearTimeout(hoverTimer);
-      hoverTimer = setTimeout(() => showPopover(target), 320);
-    });
-
-    document.addEventListener('mouseout', (e) => {
-      if (window.matchMedia('(pointer: coarse)').matches) return;
-      if (findPreviewTarget(e.target)) {
-        clearTimeout(hoverTimer);
-        hoverTimer = setTimeout(hidePopover, 260);
-      }
-    });
-
-    // スマホ・タブレット: 1回目タップでプレビュー小窓、2回目タップで遷移
-    document.addEventListener(
-      'click',
-      (e) => {
-        const pop = document.getElementById(POPOVER_ID);
-        if (pop && pop.contains(e.target)) return;
-
-        const target = findPreviewTarget(e.target);
-        if (!target) {
-          hidePopover();
-          return;
-        }
-
-        const isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-        if (isTouch && armedTarget !== target) {
-          e.preventDefault();
-          e.stopPropagation();
-          armedTarget = target;
-          showPopover(target);
-        } else {
-          hidePopover();
-        }
-      },
-      true
-    );
   });
 })();

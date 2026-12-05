@@ -2285,7 +2285,11 @@ async function saveSiteGeneralSettings() {
   });
 
   if (res.ok) {
-    localStorage.setItem(SITE_BRANDING_CACHE_KEY, JSON.stringify(payload));
+    const cacheKey =
+      typeof SITE_BRANDING_CACHE_KEY !== 'undefined'
+        ? SITE_BRANDING_CACHE_KEY
+        : 'it_club_site_branding_cache';
+    localStorage.setItem(cacheKey, JSON.stringify(payload));
     await loadPublicData();
     renderAdminLists();
     showToast('サイト全体設定を保存しました', 'success');
