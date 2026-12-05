@@ -466,40 +466,49 @@ function renderAdminLists() {
   if (elNewsNewDays) {
     elNewsNewDays.value = s.news_new_days !== undefined && s.news_new_days !== '' ? s.news_new_days : '3';
   }
-  document.getElementById('set-sheet-url').value = s.sheet_url || '';
-  document.getElementById('set-sheet-page').value = s.sheet_page || '';
-  document.getElementById('set-sheet-date-range').value = s.sheet_date_range || 'A2:A100';
-  document.getElementById('set-sheet-time-range').value = s.sheet_time_range || 'B2:B100';
-  setCustomDropdownValue('dd-sheet-filter-mode', s.sheet_filter_mode || 'exclude');
-  document.getElementById('set-sheet-filter-keywords').value = s.sheet_filter_keywords || '';
-  document.getElementById('set-drive-url').value = s.drive_url || '';
+  const setValIfExists = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  };
+  setValIfExists('set-sheet-url', s.sheet_url || '');
+  setValIfExists('set-sheet-page', s.sheet_page || '');
+  setValIfExists('set-sheet-date-range', s.sheet_date_range || 'A2:A100');
+  setValIfExists('set-sheet-time-range', s.sheet_time_range || 'B2:B100');
+  if (document.getElementById('dd-sheet-filter-mode')) {
+    setCustomDropdownValue('dd-sheet-filter-mode', s.sheet_filter_mode || 'exclude');
+  }
+  setValIfExists('set-sheet-filter-keywords', s.sheet_filter_keywords || '');
+  setValIfExists('set-drive-url', s.drive_url || '');
 
   // デザイン設定フォーム
   setCustomDropdownValue('dd-hero-bg-mode', s.hero_bg_mode || 'default');
-  document.getElementById('set-hero-bg-color').value = s.hero_bg_color || '#0ea5e9';
-  document.getElementById('set-hero-bg-color-text').value = s.hero_bg_color || '#0ea5e9';
-  document.getElementById('set-hero-bg-image').value = s.hero_bg_image || '';
+  setValIfExists('set-hero-bg-color', s.hero_bg_color || '#0ea5e9');
+  setValIfExists('set-hero-bg-color-text', s.hero_bg_color || '#0ea5e9');
+  setValIfExists('set-hero-bg-image', s.hero_bg_image || '');
   updateHeroDesignInputs();
 
   // 展示公開設定フォームへの反映
   const elScEnabled = document.getElementById('set-showcase-enabled');
   if (elScEnabled) {
     elScEnabled.checked = s.showcase_enabled === '1' || s.showcase_enabled === 'true';
-    document.getElementById('set-showcase-drive-url').value = s.showcase_drive_url || '';
-    document.getElementById('set-showcase-title').value = s.showcase_title || '';
-    document.getElementById('set-showcase-description').value = s.showcase_description || '';
-    document.getElementById('set-showcase-allow-download').checked =
-      s.showcase_allow_download === '1' || s.showcase_allow_download === 'true';
+    setValIfExists('set-showcase-drive-url', s.showcase_drive_url || '');
+    setValIfExists('set-showcase-title', s.showcase_title || '');
+    setValIfExists('set-showcase-description', s.showcase_description || '');
+    const elAllowDl = document.getElementById('set-showcase-allow-download');
+    if (elAllowDl) {
+      elAllowDl.checked = s.showcase_allow_download === '1' || s.showcase_allow_download === 'true';
+    }
     applyShowcaseVideoSettingsToForm(s);
   }
+
   // リンクプロフィール設定フォームへの反映
   if (typeof renderBioProfileSettingsToForm === 'function') {
     renderBioProfileSettingsToForm(s);
+  }
 
-    // サイト全体設定フォームへの反映
-    if (typeof renderSiteGeneralSettingsToForm === 'function') {
-      renderSiteGeneralSettingsToForm(s);
-    }
+  // サイト全体設定フォーム（ロゴアイコン一覧・メインカラー等）への反映
+  if (typeof renderSiteGeneralSettingsToForm === 'function') {
+    renderSiteGeneralSettingsToForm(s);
   }
 }
 
@@ -1192,20 +1201,19 @@ function handleHeroImageFileUpload(event) {
   };
   reader.readAsDataURL(file);
 }
-
 // タブ4（URL・日程・デザイン設定）の保存
 async function saveUrlAndSheetSettings() {
   const payload = {
-    sheet_url: document.getElementById('set-sheet-url').value.trim(),
-    sheet_page: document.getElementById('set-sheet-page').value.trim(),
-    sheet_date_range: document.getElementById('set-sheet-date-range').value.trim() || 'A2:A100',
-    sheet_time_range: document.getElementById('set-sheet-time-range').value.trim() || 'B2:B100',
+    sheet_url: document.getElementById('set-sheet-url')?.value.trim() || '',
+    sheet_page: document.getElementById('set-sheet-page')?.value.trim() || '',
+    sheet_date_range: document.getElementById('set-sheet-date-range')?.value.trim() || 'A2:A100',
+    sheet_time_range: document.getElementById('set-sheet-time-range')?.value.trim() || 'B2:B100',
     sheet_filter_mode: getCustomDropdownValue('dd-sheet-filter-mode') || 'exclude',
-    sheet_filter_keywords: document.getElementById('set-sheet-filter-keywords').value.trim(),
-    drive_url: document.getElementById('set-drive-url').value.trim(),
+    sheet_filter_keywords: document.getElementById('set-sheet-filter-keywords')?.value.trim() || '',
+    drive_url: document.getElementById('set-drive-url')?.value.trim() || '',
     hero_bg_mode: getCustomDropdownValue('dd-hero-bg-mode') || 'default',
-    hero_bg_color: document.getElementById('set-hero-bg-color').value,
-    hero_bg_image: document.getElementById('set-hero-bg-image').value.trim(),
+    hero_bg_color: document.getElementById('set-hero-bg-color')?.value || '#0ea5e9',
+    hero_bg_image: document.getElementById('set-hero-bg-image')?.value.trim() || '',
   };
   const res = await memberFetch('/api/admin/settings', {
     method: 'POST',
@@ -2550,6 +2558,8 @@ function startEditForm(id) {
   document.getElementById('form-description').value = f.description || '';
   document.getElementById('form-height').value = f.embed_height || 680;
   document.getElementById('form-active').checked = Number(f.is_active) === 1;
+  const btnOnlyEl = document.getElementById('form-button-only');
+  if (btnOnlyEl) btnOnlyEl.checked = (f.display_mode || 'embed') === 'button';
   document.getElementById('form-submit-label').textContent = 'アンケートを更新する';
   document.getElementById('btn-cancel-form-edit').classList.remove('hidden');
 }
@@ -2562,6 +2572,8 @@ function resetFormEditor() {
   document.getElementById('form-description').value = '';
   document.getElementById('form-height').value = 680;
   document.getElementById('form-active').checked = true;
+  const btnOnlyEl = document.getElementById('form-button-only');
+  if (btnOnlyEl) btnOnlyEl.checked = false;
   document.getElementById('form-submit-label').textContent = 'アンケートを追加する';
   document.getElementById('btn-cancel-form-edit').classList.add('hidden');
 }
@@ -2574,6 +2586,7 @@ async function saveAdminForm() {
     form_url: extractUrlFromInput(document.getElementById('form-url').value),
     description: document.getElementById('form-description').value.trim(),
     embed_height: parseInt(document.getElementById('form-height').value, 10) || 680,
+    display_mode: document.getElementById('form-button-only')?.checked ? 'button' : 'embed',
     is_active: document.getElementById('form-active').checked ? 1 : 0,
   };
 
@@ -2611,13 +2624,6 @@ async function deleteAdminForm(id) {
 
 // 保存時のペイロード作成部分
 const displayMode = document.getElementById('form-button-only')?.checked ? 'button' : 'embed';
-// body: JSON.stringify({ title, description, url, display_mode: displayMode })
-
-// 編集フォームへ値をセットする部分
-const btnOnlyEl = document.getElementById('form-button-only');
-if (btnOnlyEl) {
-  btnOnlyEl.checked = (item.display_mode || 'embed') === 'button';
-}
 
 // フォーム編集ボタンを押したときの処理
 function editAdminForm(id) {

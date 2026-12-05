@@ -848,15 +848,15 @@
     }
 
     .admin-sidebar-item:hover {
-      background-color: rgba(14, 165, 233, 0.1);
-      color: #0284c7;
+      background-color: color-mix(in srgb, var(--aqua-primary) 12%, transparent);
+      color: var(--aqua-deep, var(--aqua-primary));
     }
 
     .admin-sidebar-item.is-active {
-      background-color: #0ea5e9;
+      background-color: var(--aqua-primary);
       color: #ffffff;
       font-weight: 700;
-      box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--aqua-primary) 28%, transparent);
     }
 
     .admin-sidebar-item.is-active .icon {
