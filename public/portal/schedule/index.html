@@ -8,66 +8,85 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="stylesheet" href="/css/common.css" />
   <style>
-    .cal-grid {
+    /* 詳細モーダルの横幅MAX防止（スマートな中央カード表示） */
+    #schedule-detail-modal .modal-card {
+      width: min(520px, calc(100vw - 2rem)) !important;
+      max-width: 520px !important;
+      margin: 0 auto !important;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+    }
+
+    #schedule-detail-modal .modal-card-body {
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    /* カレンダーグリッド */
+    .schedule-cal-grid {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
-      border-top: 1px solid rgba(148, 163, 184, 0.3);
-      border-left: 1px solid rgba(148, 163, 184, 0.3);
-      border-radius: 10px;
-      overflow: hidden;
+      gap: 4px;
     }
-    .cal-weekday {
-      padding: 0.55rem 0.25rem;
-      text-align: center;
-      font-weight: 700;
-      font-size: 0.82rem;
-      background: rgba(14, 165, 233, 0.08);
-      border-right: 1px solid rgba(148, 163, 184, 0.3);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.3);
-    }
-    .cal-cell {
-      min-height: 105px;
-      padding: 0.35rem;
-      border-right: 1px solid rgba(148, 163, 184, 0.3);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+
+    .schedule-cal-cell {
+      min-height: 92px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 8px;
+      padding: 6px;
       cursor: pointer;
-      transition: background-color 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
     }
-    .cal-cell:hover {
+
+    .schedule-cal-cell:hover {
+      border-color: var(--aqua-primary);
       background-color: rgba(14, 165, 233, 0.06);
     }
-    .cal-cell.is-other-month {
-      opacity: 0.42;
+
+    .schedule-cal-cell.is-empty {
+      opacity: 0.35;
+      cursor: default;
+      pointer-events: none;
     }
-    .cal-cell.is-today {
-      background-color: rgba(14, 165, 233, 0.1);
+
+    .schedule-cal-cell.is-today {
+      border-color: var(--aqua-primary);
+      background-color: rgba(14, 165, 233, 0.05);
     }
-    .cal-day-num {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      margin-bottom: 0.25rem;
-    }
-    .cal-cell.is-today .cal-day-num {
-      background: var(--aqua-primary);
-      color: #fff;
-    }
-    .cal-event-pill {
+
+    .schedule-cal-badge {
       display: block;
       font-size: 0.72rem;
       line-height: 1.3;
       padding: 2px 5px;
       border-radius: 4px;
-      color: #fff;
-      margin-bottom: 2px;
+      color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .schedule-extra-list {
+      margin-top: 0.6rem;
+      padding-top: 0.6rem;
+      border-top: 1px dashed rgba(148, 163, 184, 0.4);
+      font-size: 0.92rem;
+      line-height: 1.65;
+    }
+
+    @media screen and (max-width: 640px) {
+      .schedule-cal-cell {
+        min-height: 72px;
+        padding: 4px;
+      }
+      .schedule-cal-badge {
+        font-size: 0.65rem;
+        padding: 1px 3px;
+      }
     }
   </style>
 </head>
@@ -85,7 +104,7 @@
             活動予定
           </h1>
           <p class="subtitle is-5 has-text-white mb-0" style="opacity: 0.92;">
-            カレンダー表示・今後の予定一覧
+            今後の活動スケジュール一覧
           </p>
         </div>
       </div>
@@ -93,45 +112,43 @@
 
     <section class="section">
       <div class="container">
-        <!-- カレンダー種別フィルタ＆表示モード切替 -->
-        <div class="level mb-4">
+        <!-- 表示切替ボタン -->
+        <div class="level is-mobile mb-4">
           <div class="level-left">
-            <div id="schedule-source-filters" class="buttons are-small"></div>
+            <p class="is-size-7 has-text-grey">日付をクリックすると詳細を確認できます</p>
           </div>
           <div class="level-right">
-            <div class="buttons has-addons">
-              <button id="btn-view-calendar" class="button is-info" onclick="switchScheduleView('calendar')">
-                <span class="icon"><i class="fa-regular fa-calendar-days"></i></span>
-                <span>カレンダー表示</span>
+            <div class="buttons has-addons mb-0">
+              <button
+                type="button"
+                id="btn-view-calendar"
+                class="button is-small is-info"
+                data-view="calendar"
+                onclick="switchScheduleView('calendar')"
+              >
+                <span class="icon is-small"><i class="fa-regular fa-calendar"></i></span>
+                <span>カレンダー</span>
               </button>
-              <button id="btn-view-list" class="button" onclick="switchScheduleView('list')">
-                <span class="icon"><i class="fa-solid fa-list"></i></span>
-                <span>リスト表示</span>
+              <button
+                type="button"
+                id="btn-view-list"
+                class="button is-small"
+                data-view="list"
+                onclick="switchScheduleView('list')"
+              >
+                <span class="icon is-small"><i class="fa-solid fa-list"></i></span>
+                <span>リスト</span>
               </button>
             </div>
           </div>
         </div>
 
-        <!-- 月間カレンダービュー -->
-        <div id="schedule-calendar-view" class="box mb-5">
-          <div class="level is-mobile mb-3">
-            <div class="level-left">
-              <button class="button is-small" onclick="changeCalMonth(-1)">
-                <span class="icon"><i class="fa-solid fa-chevron-left"></i></span>
-              </button>
-              <h2 id="cal-month-title" class="title is-4 mx-3 mb-0"></h2>
-              <button class="button is-small" onclick="changeCalMonth(1)">
-                <span class="icon"><i class="fa-solid fa-chevron-right"></i></span>
-              </button>
-            </div>
-            <div class="level-right">
-              <button class="button is-small is-info is-light" onclick="resetCalToday()">今月</button>
-            </div>
-          </div>
-          <div id="cal-grid-host"></div>
+        <!-- カレンダー表示ビュー -->
+        <div id="schedule-calendar-view">
+          <progress class="progress is-small is-info" max="100">読み込み中...</progress>
         </div>
 
-        <!-- リストビュー -->
+        <!-- リスト表示ビュー -->
         <div id="schedule-list-view" class="hidden">
           <div id="schedule-page-list" class="columns is-multiline"></div>
         </div>
@@ -142,16 +159,16 @@
   </div>
 
   <!-- 日付詳細モーダル -->
-  <div id="day-detail-modal" class="modal">
-    <div class="modal-background" onclick="closeModal('day-detail-modal')"></div>
+  <div id="schedule-detail-modal" class="modal">
+    <div class="modal-background" onclick="closeModal('schedule-detail-modal')"></div>
     <div class="modal-card">
       <header class="modal-card-head">
-        <p id="day-detail-title" class="modal-card-title">予定詳細</p>
-        <button class="delete" aria-label="close" onclick="closeModal('day-detail-modal')"></button>
+        <p class="modal-card-title" id="schedule-detail-modal-title">活動予定の詳細</p>
+        <button class="delete" aria-label="close" onclick="closeModal('schedule-detail-modal')"></button>
       </header>
-      <section id="day-detail-body" class="modal-card-body"></section>
-      <footer class="modal-card-foot">
-        <button class="button" onclick="closeModal('day-detail-modal')">閉じる</button>
+      <section class="modal-card-body" id="schedule-detail-modal-body"></section>
+      <footer class="modal-card-foot is-justify-content-flex-end">
+        <button type="button" class="button is-info is-small" onclick="closeModal('schedule-detail-modal')">閉じる</button>
       </footer>
     </div>
   </div>
