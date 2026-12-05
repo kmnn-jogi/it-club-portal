@@ -1644,7 +1644,6 @@ function normalizeIcalUrl(rawUrl) {
 
 // iCal(.ics)テキストを解析してスケジュール配列に変換（JST日本時間・終日・詳細項目対応）
 function parseIcalEvents(icsText, calMeta = {}) {
-  // RFC 5545 の折り返し行（改行＋空白）を連結
   const unfolded = String(icsText || '').replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '');
   const blocks = unfolded.split('BEGIN:VEVENT').slice(1);
   const events = [];
@@ -1659,12 +1658,16 @@ function parseIcalEvents(icsText, calMeta = {}) {
 
   const parseIcalDateTime = (rawVal) => {
     const val = String(rawVal || '').trim();
-    // 終日予定: YYYYMMDD
+    // 終日予定: YYYYMMDD (VALUE=DATE)
     if (/^\d{8}$/.test(val)) {
+      const y = parseInt(val.slice(0, 4), 10);
+      const m = parseInt(val.slice(4, 6), 10) - 1;
+      const d = parseInt(val.slice(6, 8), 10);
+      const utcMs = Date.UTC(y, m, d);
       const isoDate = `${val.slice(0, 4)}-${val.slice(4, 6)}-${val.slice(6, 8)}`;
-      return { isoDate, timeStr: '終日', isAllDay: true };
+      return { isoDate, timeStr: '終日', isAllDay: true, utcMs };
     }
-    // 日時指定: YYYYMMDDTHHMMSS(Z)
+    // 時間指定予定: YYYYMMDDTHHMMSS(Z)
     const m = val.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/);
     if (!m) return null;
 
@@ -1674,7 +1677,6 @@ function parseIcalEvents(icsText, calMeta = {}) {
     let hour = parseInt(m[4], 10);
     let min = parseInt(m[5], 10);
 
-    // UTC(Z) の場合は日本時間(JST = UTC+9)に変換
     if (m[7] === 'Z') {
       const jst = new Date(Date.UTC(year, month, day, hour + 9, min));
       year = jst.getUTCFullYear();
@@ -1684,9 +1686,15 @@ function parseIcalEvents(icsText, calMeta = {}) {
       min = jst.getUTCMinutes();
     }
 
+    const utcMs = Date.UTC(year, month, day);
     const isoDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     const timeStr = `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
-    return { isoDate, timeStr, isAllDay: false };
+    return { isoDate, timeStr, isAllDay: false, utcMs };
+  };
+
+  const toIso = (utcMs) => {
+    const d = new Date(utcMs);
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
   };
 
   for (const block of blocks) {
@@ -1695,6 +1703,7 @@ function parseIcalEvents(icsText, calMeta = {}) {
     for (const line of body.split(/\r?\n/)) {
       const colonIdx = line.indexOf(':');
       if (colonIdx === -1) continue;
+      // "DTSTART;VALUE=DATE" のようなパラメータを除去してキー名を取得
       const keyPart = line.slice(0, colonIdx).split(';')[0].trim().toUpperCase();
       const valPart = line.slice(colonIdx + 1);
       props[keyPart] = valPart;
@@ -1713,19 +1722,30 @@ function parseIcalEvents(icsText, calMeta = {}) {
       timeLabel = `${start.timeStr}〜${end.timeStr}`;
     }
 
-    // 日付クリック時の詳細モーダルで「名前: 内容」として表示する項目
     const extras = [{ label: '予定', value: summary }];
     if (location) extras.push({ label: '場所', value: location });
     if (description) extras.push({ label: '詳細', value: description });
 
-    events.push({
-      calendarName: calMeta.name || 'Googleカレンダー',
-      color: calMeta.color || '#0ea5e9',
-      isoDate: start.isoDate,
-      date: start.isoDate.replace(/-/g, '/'),
-      time: `${timeLabel} ${summary}`,
-      extras,
-    });
+    // 終日予定が複数日にまたがる場合（DTENDは終了日の翌日0時になる仕様）
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    let spanDays = 1;
+    if (start.isAllDay && end && end.utcMs > start.utcMs) {
+      spanDays = Math.min(31, Math.max(1, Math.round((end.utcMs - start.utcMs) / DAY_MS)));
+    }
+
+    for (let offset = 0; offset < spanDays; offset++) {
+      const isoDate = toIso(start.utcMs + offset * DAY_MS);
+      events.push({
+        calendarName: calMeta.name || 'Googleカレンダー',
+        color: calMeta.color || '#0ea5e9',
+        isoDate,
+        date: isoDate.replace(/-/g, '/'),
+        time: start.isAllDay ? `終日 ${summary}` : `${timeLabel} ${summary}`,
+        title: summary,
+        isAllDay: start.isAllDay,
+        extras,
+      });
+    }
   }
 
   return events;

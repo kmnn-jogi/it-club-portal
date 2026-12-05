@@ -115,7 +115,12 @@ function normalizeIsoDate(item) {
   if (!item) return '';
   if (item.isoDate && /^\d{4}-\d{2}-\d{2}$/.test(item.isoDate)) return item.isoDate;
 
-  const raw = String(item.date || '');
+  const raw = String(item.date || '').trim();
+  // 8桁連続（例: 20261210）にも対応
+  const mCompact = raw.match(/^(\d{4})(\d{2})(\d{2})/);
+  if (mCompact) {
+    return `${mCompact[1]}-${mCompact[2]}-${mCompact[3]}`;
+  }
   const mFull = raw.match(/(\d{4})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/);
   if (mFull) {
     return `${mFull[1]}-${String(mFull[2]).padStart(2, '0')}-${String(mFull[3]).padStart(2, '0')}`;
