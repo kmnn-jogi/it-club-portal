@@ -11,6 +11,10 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <!-- Google Identity Services（Gmail自動取得用） -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <!-- デザインQRコード生成ライブラリ -->
+  <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
+
   <style>
     :root {
       --aqua-primary: #0ea5e9;
@@ -1160,6 +1164,15 @@
                 </span>
               </button>
             </li>
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-bio-links" data-group="コンテンツ管理"
+                data-label="リンクプロフィール管理" onclick="switchAdminTab('tab-bio-links')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-id-card"></i></span>
+                  <span>リンクプロフィール</span>
+                </span>
+              </button>
+            </li>
           </ul>
         </div>
 
@@ -1702,6 +1715,354 @@
               </div>
             </div>
             <div id="admin-sns-list"></div>
+          </div>
+
+          <!-- タブ3-3: リンクプロフィール管理（SNSリンク集ページ） -->
+          <div id="tab-bio-links" class="admin-tab-pane hidden">
+            <!-- 1. 公開設定・URL確認 -->
+            <div class="box mb-5">
+              <div class="level mb-2">
+                <div class="level-left">
+                  <div>
+                    <h3 class="title is-4 mb-1">
+                      <span class="icon has-text-info mr-1"><i class="fa-solid fa-id-card"></i></span>
+                      リンクプロフィール公開設定（/links.html）
+                    </h3>
+                    <p class="is-size-7 has-text-grey">
+                      SNSのプロフィール欄に貼るリンク一覧ページを作成・公開できます。OFFのときは「このサイトは公開されていない」と表示されます。
+                    </p>
+                  </div>
+                </div>
+                <div class="level-right">
+                  <div class="buttons">
+                    <button type="button" class="button is-small is-light" onclick="copyBioPageUrl()">
+                      <span class="icon"><i class="fa-solid fa-copy"></i></span>
+                      <span>公開URLをコピー</span>
+                    </button>
+                    <a href="/links.html" target="_blank" rel="noopener" class="button is-small is-info is-light">
+                      <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                      <span>ページを開く</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="filter-settings-box mt-3">
+                <label class="checkbox is-size-5 has-text-weight-bold">
+                  <input id="set-bio-enabled" type="checkbox" />
+                  <span class="ml-2">リンクプロフィールページを公開する（ON / OFF）</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 2. プロフィール・デザイン・QRコード設定 -->
+            <div class="box mb-5">
+              <h3 class="title is-4 mb-4">
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-sliders"></i></span>
+                プロフィール・デザイン・QRコード設定
+              </h3>
+
+              <div class="columns">
+                <!-- 左列：プロフィール情報＆デザイン -->
+                <div class="column is-7">
+                  <div class="field">
+                    <label class="label">アイコン画像 URL</label>
+                    <div class="is-flex is-align-items-center" style="gap: 0.75rem;">
+                      <img
+                        id="bio-avatar-preview"
+                        src=""
+                        alt="アイコンプレビュー"
+                        style="width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid #0ea5e9; background: #e2e8f0; flex-shrink: 0;"
+                        onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2256%22 height=%2256%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23cbd5e1%22/></svg>'"
+                      />
+                      <div class="control is-expanded">
+                        <input
+                          id="set-bio-avatar-url"
+                          class="input"
+                          type="url"
+                          placeholder="https://example.com/icon.png"
+                          oninput="updateBioPreview()"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label class="label">名前（アカウント名・部活名）</label>
+                    <div class="control">
+                      <input id="set-bio-name" class="input" type="text" placeholder="例：情報技術部 公式" oninput="updateBioPreview()" />
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label class="label">プロフィール説明</label>
+                    <div class="control">
+                      <textarea
+                        id="set-bio-description"
+                        class="textarea"
+                        rows="3"
+                        placeholder="例：ゲーム制作・Web開発・3DCGを中心に活動しています！各種SNSや作品はこちら。"
+                        oninput="updateBioPreview()"
+                      ></textarea>
+                    </div>
+                  </div>
+
+                  <hr />
+
+                  <h4 class="title is-5 mb-3">背景色・デザイン設定</h4>
+                  <div class="columns">
+                    <div class="column is-6">
+                      <div class="field">
+                        <label class="label is-small">背景スタイル</label>
+                        <div class="select is-fullwidth">
+                          <select id="set-bio-bg-mode" onchange="updateBioPreview()">
+                            <option value="gradient">グラデーション背景</option>
+                            <option value="color">単色カラー背景</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="column is-6">
+                      <div class="field">
+                        <label class="label is-small">文字色設定</label>
+                        <div class="select is-fullwidth">
+                          <select id="set-bio-text-color" onchange="updateBioPreview()">
+                            <option value="auto">自動判定（背景色に合わせる）</option>
+                            <option value="#ffffff">ホワイト（白文字）</option>
+                            <option value="#0f172a">ダーク（黒文字）</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="columns">
+                    <div class="column is-6">
+                      <div class="field">
+                        <label class="label is-small">背景色（メイン）</label>
+                        <div class="field has-addons">
+                          <div class="control">
+                            <input id="set-bio-bg-color" class="input" type="color" value="#0ea5e9" oninput="updateBioPreview()" style="width: 64px; padding: 4px;" />
+                          </div>
+                          <div class="control is-expanded">
+                            <input id="set-bio-bg-color-text" class="input" type="text" value="#0ea5e9" oninput="syncBioColorInput('set-bio-bg-color', this.value)" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="column is-6" id="bio-bg-color2-field">
+                      <div class="field">
+                        <label class="label is-small">背景色2（グラデーション終点）</label>
+                        <div class="field has-addons">
+                          <div class="control">
+                            <input id="set-bio-bg-color2" class="input" type="color" value="#2563eb" oninput="updateBioPreview()" style="width: 64px; padding: 4px;" />
+                          </div>
+                          <div class="control is-expanded">
+                            <input id="set-bio-bg-color2-text" class="input" type="text" value="#2563eb" oninput="syncBioColorInput('set-bio-bg-color2', this.value)" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="columns">
+                    <div class="column is-6">
+                      <div class="field">
+                        <label class="label is-small">全体デザインテーマ</label>
+                        <div class="select is-fullwidth">
+                          <select id="set-bio-theme" onchange="updateBioPreview()">
+                            <option value="glass">グラスモーフィズム（すりガラス風）</option>
+                            <option value="clean">クリーン・ホワイトカード</option>
+                            <option value="dark">ダーク・モダン</option>
+                            <option value="pop">ポップ・立体シャドウ</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="column is-6">
+                      <div class="field">
+                        <label class="label is-small">リンクボタンのデザイン</label>
+                        <div class="select is-fullwidth">
+                          <select id="set-bio-button-style" onchange="updateBioPreview()">
+                            <option value="rounded">角丸カード（標準）</option>
+                            <option value="pill">カプセル型（完全丸み）</option>
+                            <option value="square">スクエア（シャープ）</option>
+                            <option value="outline">枠線アウトライン（透明）</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 右列：QRコード設定＆リアルタイムプレビュー -->
+                <div class="column is-5">
+                  <div class="box p-4" style="border: 1px solid rgba(14, 165, 233, 0.35);">
+                    <h4 class="title is-5 mb-2">
+                      <span class="icon has-text-info mr-1"><i class="fa-solid fa-qrcode"></i></span>
+                      QRコードの有無・デザイン設定
+                    </h4>
+                    <div class="field mb-3">
+                      <label class="checkbox has-text-weight-semibold">
+                        <input id="set-bio-qr-enabled" type="checkbox" checked onchange="updateBioQrPreview()" />
+                        <span class="ml-1">ページ内にこのサイトのQRコードを表示する</span>
+                      </label>
+                    </div>
+
+                    <div id="bio-qr-options-area">
+                      <div class="columns is-mobile">
+                        <div class="column is-6">
+                          <div class="field">
+                            <label class="label is-small">ドット形状</label>
+                            <div class="select is-small is-fullwidth">
+                              <select id="set-bio-qr-dot-style" onchange="updateBioQrPreview()">
+                                <option value="rounded">角丸ドット</option>
+                                <option value="dots">丸ドット</option>
+                                <option value="classy-rounded">滑らか連結</option>
+                                <option value="square">標準スクエア</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="column is-6">
+                          <div class="field">
+                            <label class="label is-small">四隅マーカー形状</label>
+                            <div class="select is-small is-fullwidth">
+                              <select id="set-bio-qr-corner-style" onchange="updateBioQrPreview()">
+                                <option value="extra-rounded">角丸フレーム</option>
+                                <option value="dot">円形フレーム</option>
+                                <option value="square">四角フレーム</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="columns is-mobile">
+                        <div class="column is-6">
+                          <div class="field">
+                            <label class="label is-small">QRドット色</label>
+                            <input id="set-bio-qr-fg-color" class="input is-small" type="color" value="#0f172a" oninput="updateBioQrPreview()" style="height: 36px; padding: 2px;" />
+                          </div>
+                        </div>
+                        <div class="column is-6">
+                          <div class="field">
+                            <label class="label is-small">QR背景色</label>
+                            <input id="set-bio-qr-bg-color" class="input is-small" type="color" value="#ffffff" oninput="updateBioQrPreview()" style="height: 36px; padding: 2px;" />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="field mb-3">
+                        <label class="checkbox is-size-7">
+                          <input id="set-bio-qr-show-icon" type="checkbox" onchange="updateBioQrPreview()" />
+                          <span class="ml-1">QRコードの中央にプロフィールアイコンを表示する</span>
+                        </label>
+                      </div>
+
+                      <div class="has-text-centered p-3" style="background: rgba(148, 163, 184, 0.12); border-radius: 10px;">
+                        <p class="is-size-7 has-text-grey mb-2">QRコード リアルタイムプレビュー</p>
+                        <div id="bio-qr-preview-canvas" style="display: inline-block; line-height: 0;"></div>
+                        <div class="mt-2">
+                          <button type="button" class="button is-small is-light" onclick="downloadAdminBioQr()">
+                            <span class="icon is-small"><i class="fa-solid fa-download"></i></span>
+                            <span>QR画像をダウンロード</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <button class="button is-info is-medium mt-3" onclick="saveBioProfileSettings()">
+                <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
+                <span>プロフィール・デザイン・QR設定を保存する</span>
+              </button>
+            </div>
+
+            <!-- 3. リンク一覧の追加・編集フォーム -->
+            <div class="box mb-5" id="bio-link-form-box">
+              <div class="level mb-3">
+                <div class="level-left">
+                  <h3 class="title is-4 mb-0" id="bio-link-form-heading">新規リンクの追加</h3>
+                </div>
+                <div class="level-right">
+                  <button id="bio-link-cancel-btn" class="button is-small is-light hidden" onclick="cancelEditBioLink()">
+                    編集をキャンセル
+                  </button>
+                </div>
+              </div>
+              <input type="hidden" id="bio-link-edit-id" value="" />
+
+              <div class="columns">
+                <div class="column is-5">
+                  <div class="field">
+                    <label class="label">リンクの名前（必須）</label>
+                    <div class="control">
+                      <input id="bio-link-title" class="input" type="text" placeholder="例：公式X（旧Twitter） / 作品ギャラリー" oninput="updateBioLinkIconPreview()" />
+                    </div>
+                  </div>
+                </div>
+                <div class="column is-7">
+                  <div class="field">
+                    <label class="label">URL（必須）</label>
+                    <div class="control">
+                      <input id="bio-link-url" class="input" type="url" placeholder="https://..." oninput="updateBioLinkIconPreview()" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="label is-small">アイコンの設定方法</label>
+                <div class="control">
+                  <label class="radio mr-4">
+                    <input type="radio" name="bio-link-icon-mode" value="auto" checked onchange="toggleBioLinkIconMode()" />
+                    <span>URL・名前から自動取得</span>
+                  </label>
+                  <label class="radio">
+                    <input type="radio" name="bio-link-icon-mode" value="custom" onchange="toggleBioLinkIconMode()" />
+                    <span>自分で画像のURLを設定</span>
+                  </label>
+                </div>
+              </div>
+
+              <div id="bio-link-custom-icon-field" class="field hidden">
+                <label class="label is-small">アイコン画像 URL</label>
+                <div class="control">
+                  <input id="bio-link-icon-url" class="input" type="url" placeholder="https://example.com/logo.png" oninput="updateBioLinkIconPreview()" />
+                </div>
+              </div>
+
+              <div class="columns is-vcentered mb-3">
+                <div class="column is-6">
+                  <p class="is-size-7 has-text-grey mb-1">アイコンプレビュー：</p>
+                  <div id="bio-link-icon-preview" class="tag is-medium is-light">
+                    <span class="icon mr-1 has-text-info"><i class="fa-solid fa-globe"></i></span>
+                    <span>自動判定</span>
+                  </div>
+                </div>
+                <div class="column is-6">
+                  <label class="checkbox has-text-weight-semibold">
+                    <input id="bio-link-is-visible" type="checkbox" checked />
+                    <span class="ml-1">このリンクを公開ページに表示する</span>
+                  </label>
+                </div>
+              </div>
+
+              <button class="button is-info" onclick="saveBioLink()">
+                <span class="icon"><i class="fa-solid fa-plus"></i></span>
+                <span id="bio-link-submit-label">リンクを追加する</span>
+              </button>
+            </div>
+
+            <!-- 4. 登録済みリンク一覧＆順序設定 -->
+            <div class="mb-3">
+              <h3 class="title is-4 mb-1">登録済みリンク一覧（表示順序・表示設定）</h3>
+              <p class="is-size-7 has-text-grey">「↑」「↓」ボタンまたはドラッグ＆ドロップで表示順を変更できます。</p>
+            </div>
+            <div id="admin-bio-links-list"></div>
           </div>
 
           <!-- タブ: 一般公開・作品展示ギャラリー設定 -->

@@ -244,6 +244,8 @@ function switchAdminTab(tabId) {
   } else if (tabId === 'tab-security') {
     loadHourlyViews();
     loadSystemInfo();
+  } else if (tabId === 'tab-bio-links') {
+    loadBioLinks();
   }
 }
 
@@ -313,31 +315,27 @@ function renderAdminLists() {
       <div class="level-left">
         <div style="min-width: 0;">
           <p class="has-text-weight-bold">
-            ${
-              w.attribute_name
-                ? `<span class="tag has-text-white mr-2" style="background-color: ${escapeHtml(
-                    w.attribute_color || '#0ea5e9'
-                  )};">${escapeHtml(w.attribute_name)}</span>`
-                : ''
-            }
-            ${
-              isPublic
-                ? '<span class="tag is-success mr-2"><i class="fa-solid fa-globe mr-1"></i>一般公開中</span>'
-                : '<span class="tag is-light mr-2">部内限定</span>'
-            }
-            ${
-              w.page_content && w.page_content.trim()
-                ? '<span class="tag is-info is-light mr-2"><i class="fa-solid fa-file-lines mr-1"></i>詳細ページあり</span>'
-                : ''
-            }
+            ${w.attribute_name
+          ? `<span class="tag has-text-white mr-2" style="background-color: ${escapeHtml(
+            w.attribute_color || '#0ea5e9'
+          )};">${escapeHtml(w.attribute_name)}</span>`
+          : ''
+        }
+            ${isPublic
+          ? '<span class="tag is-success mr-2"><i class="fa-solid fa-globe mr-1"></i>一般公開中</span>'
+          : '<span class="tag is-light mr-2">部内限定</span>'
+        }
+            ${w.page_content && w.page_content.trim()
+          ? '<span class="tag is-info is-light mr-2"><i class="fa-solid fa-file-lines mr-1"></i>詳細ページあり</span>'
+          : ''
+        }
             ${escapeHtml(w.title)}（${escapeHtml(w.author)}）
           </p>
           <p class="is-size-7 has-text-grey">
-            ${
-              w.url && w.url.trim()
-                ? `<a href="${escapeHtml(ensureAbsoluteUrl(w.url))}" target="_blank">${escapeHtml(w.url)}</a>`
-                : '<span>（外部URLなし・詳細ページのみ）</span>'
-            }
+            ${w.url && w.url.trim()
+          ? `<a href="${escapeHtml(ensureAbsoluteUrl(w.url))}" target="_blank">${escapeHtml(w.url)}</a>`
+          : '<span>（外部URLなし・詳細ページのみ）</span>'
+        }
             ${w.tags ? ` / タグ: ${escapeHtml(w.tags)}` : ''}
           </p>
         </div>
@@ -464,8 +462,12 @@ function renderAdminLists() {
     document.getElementById('set-showcase-description').value = s.showcase_description || '';
     document.getElementById('set-showcase-allow-download').checked =
       s.showcase_allow_download === '1' || s.showcase_allow_download === 'true';
-      applyShowcaseVideoSettingsToForm(s);
+    applyShowcaseVideoSettingsToForm(s);
   }
+  // リンクプロフィール設定フォームへの反映
+  if (typeof renderBioProfileSettingsToForm === 'function') {
+    renderBioProfileSettingsToForm(s);
+  } 
 }
 
 // ================= 外部リンク・SNSリンクの追加・編集・削除 =================
@@ -1604,3 +1606,419 @@ function applyShowcaseVideoSettingsToForm(s) {
 // 【設定保存処理（POST /api/admin/settings の body）に追加する値】
 // showcase_video_mode: document.querySelector('input[name="showcase-video-mode"]:checked')?.value || 'drive_blob',
 // showcase_r2_base_url: (document.getElementById('setting-showcase-r2-url')?.value || '').trim().replace(/\/+$/, ''),
+
+
+// =============================================================
+// リンクプロフィール（SNSリンク一覧ページ）管理機能
+// =============================================================
+let bioLinksCache = [];
+let adminBioQrInstance = null;
+let draggedBioLinkIndex = null;
+
+function renderBioProfileSettingsToForm(s) {
+  const elEnabled = document.getElementById('set-bio-enabled');
+  if (!elEnabled) return;
+
+  elEnabled.checked = s.bio_enabled === '1' || s.bio_enabled === 'true';
+  document.getElementById('set-bio-avatar-url').value = s.bio_avatar_url || '';
+  document.getElementById('set-bio-name').value = s.bio_name || '';
+  document.getElementById('set-bio-description').value = s.bio_description || '';
+  document.getElementById('set-bio-bg-mode').value = s.bio_bg_mode || 'gradient';
+  document.getElementById('set-bio-bg-color').value = s.bio_bg_color || '#0ea5e9';
+  document.getElementById('set-bio-bg-color-text').value = s.bio_bg_color || '#0ea5e9';
+  document.getElementById('set-bio-bg-color2').value = s.bio_bg_color2 || '#2563eb';
+  document.getElementById('set-bio-bg-color2-text').value = s.bio_bg_color2 || '#2563eb';
+  document.getElementById('set-bio-text-color').value = s.bio_text_color || 'auto';
+  document.getElementById('set-bio-theme').value = s.bio_theme || 'glass';
+  document.getElementById('set-bio-button-style').value = s.bio_button_style || 'rounded';
+
+  document.getElementById('set-bio-qr-enabled').checked =
+    s.bio_qr_enabled === undefined ? true : s.bio_qr_enabled === '1' || s.bio_qr_enabled === 'true';
+  document.getElementById('set-bio-qr-dot-style').value = s.bio_qr_dot_style || 'rounded';
+  document.getElementById('set-bio-qr-corner-style').value = s.bio_qr_corner_style || 'extra-rounded';
+  document.getElementById('set-bio-qr-fg-color').value = s.bio_qr_fg_color || '#0f172a';
+  document.getElementById('set-bio-qr-bg-color').value = s.bio_qr_bg_color || '#ffffff';
+  document.getElementById('set-bio-qr-show-icon').checked =
+    s.bio_qr_show_icon === '1' || s.bio_qr_show_icon === 'true';
+
+  updateBioPreview();
+  updateBioQrPreview();
+}
+
+function syncBioColorInput(colorInputId, textVal) {
+  if (/^#[0-9A-Fa-f]{6}$/.test(textVal.trim())) {
+    document.getElementById(colorInputId).value = textVal.trim();
+    updateBioPreview();
+  }
+}
+
+function updateBioPreview() {
+  const avatarUrl = document.getElementById('set-bio-avatar-url')?.value.trim() || '';
+  const avatarImg = document.getElementById('bio-avatar-preview');
+  if (avatarImg && avatarUrl) {
+    avatarImg.src = avatarUrl;
+  }
+
+  const bgMode = document.getElementById('set-bio-bg-mode')?.value || 'gradient';
+  const color2Field = document.getElementById('bio-bg-color2-field');
+  if (color2Field) {
+    color2Field.classList.toggle('hidden', bgMode !== 'gradient');
+  }
+
+  const c1 = document.getElementById('set-bio-bg-color')?.value || '#0ea5e9';
+  const c2 = document.getElementById('set-bio-bg-color2')?.value || '#2563eb';
+  const c1Text = document.getElementById('set-bio-bg-color-text');
+  const c2Text = document.getElementById('set-bio-bg-color2-text');
+  if (c1Text) c1Text.value = c1;
+  if (c2Text) c2Text.value = c2;
+
+  if (document.getElementById('set-bio-qr-show-icon')?.checked) {
+    updateBioQrPreview();
+  }
+}
+
+function getBioQrConfig() {
+  const targetUrl = `${window.location.origin}/links.html`;
+  const dotStyle = document.getElementById('set-bio-qr-dot-style')?.value || 'rounded';
+  const cornerStyle = document.getElementById('set-bio-qr-corner-style')?.value || 'extra-rounded';
+  const fgColor = document.getElementById('set-bio-qr-fg-color')?.value || '#0f172a';
+  const bgColor = document.getElementById('set-bio-qr-bg-color')?.value || '#ffffff';
+  const showIcon = document.getElementById('set-bio-qr-show-icon')?.checked;
+  const avatarUrl = document.getElementById('set-bio-avatar-url')?.value.trim() || '';
+
+  return {
+    width: 170,
+    height: 170,
+    type: 'canvas',
+    data: targetUrl,
+    image: showIcon && avatarUrl ? avatarUrl : undefined,
+    dotsOptions: {
+      color: fgColor,
+      type: dotStyle,
+    },
+    backgroundOptions: {
+      color: bgColor,
+    },
+    cornersSquareOptions: {
+      type: cornerStyle,
+      color: fgColor,
+    },
+    cornersDotOptions: {
+      type: cornerStyle === 'dot' ? 'dot' : 'square',
+      color: fgColor,
+    },
+    imageOptions: {
+      crossOrigin: 'anonymous',
+      margin: 4,
+      imageSize: 0.35,
+    },
+  };
+}
+
+function updateBioQrPreview() {
+  const enabled = document.getElementById('set-bio-qr-enabled')?.checked;
+  const optionsArea = document.getElementById('bio-qr-options-area');
+  const canvasBox = document.getElementById('bio-qr-preview-canvas');
+  if (optionsArea) optionsArea.classList.toggle('hidden', !enabled);
+  if (!enabled || !canvasBox || typeof QRCodeStyling === 'undefined') return;
+
+  const config = getBioQrConfig();
+  canvasBox.innerHTML = '';
+  adminBioQrInstance = new QRCodeStyling(config);
+  adminBioQrInstance.append(canvasBox);
+}
+
+function downloadAdminBioQr() {
+  if (!adminBioQrInstance) return;
+  adminBioQrInstance.download({ name: 'links-qrcode', extension: 'png' });
+}
+
+function copyBioPageUrl() {
+  const fullUrl = `${window.location.origin}/links.html`;
+  navigator.clipboard.writeText(fullUrl).then(() => {
+    showToast(`公開URL（${fullUrl}）をコピーしました`, 'success');
+  });
+}
+
+async function saveBioProfileSettings() {
+  const payload = {
+    bio_enabled: document.getElementById('set-bio-enabled').checked ? '1' : '0',
+    bio_avatar_url: document.getElementById('set-bio-avatar-url').value.trim(),
+    bio_name: document.getElementById('set-bio-name').value.trim(),
+    bio_description: document.getElementById('set-bio-description').value.trim(),
+    bio_bg_mode: document.getElementById('set-bio-bg-mode').value,
+    bio_bg_color: document.getElementById('set-bio-bg-color').value,
+    bio_bg_color2: document.getElementById('set-bio-bg-color2').value,
+    bio_text_color: document.getElementById('set-bio-text-color').value,
+    bio_theme: document.getElementById('set-bio-theme').value,
+    bio_button_style: document.getElementById('set-bio-button-style').value,
+    bio_qr_enabled: document.getElementById('set-bio-qr-enabled').checked ? '1' : '0',
+    bio_qr_dot_style: document.getElementById('set-bio-qr-dot-style').value,
+    bio_qr_corner_style: document.getElementById('set-bio-qr-corner-style').value,
+    bio_qr_fg_color: document.getElementById('set-bio-qr-fg-color').value,
+    bio_qr_bg_color: document.getElementById('set-bio-qr-bg-color').value,
+    bio_qr_show_icon: document.getElementById('set-bio-qr-show-icon').checked ? '1' : '0',
+  };
+
+  const res = await memberFetch('/api/admin/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (res.ok) {
+    await loadPublicData();
+    renderAdminLists();
+    showToast(
+      payload.bio_enabled === '1'
+        ? 'リンクプロフィールを「公開ON」で保存しました'
+        : 'リンクプロフィールを「非公開OFF」で保存しました',
+      'success'
+    );
+  } else {
+    showToast('設定の保存に失敗しました', 'error');
+  }
+}
+
+function toggleBioLinkIconMode() {
+  const mode = document.querySelector('input[name="bio-link-icon-mode"]:checked')?.value || 'auto';
+  const customField = document.getElementById('bio-link-custom-icon-field');
+  if (customField) customField.classList.toggle('hidden', mode !== 'custom');
+  updateBioLinkIconPreview();
+}
+
+function updateBioLinkIconPreview() {
+  const mode = document.querySelector('input[name="bio-link-icon-mode"]:checked')?.value || 'auto';
+  const title = document.getElementById('bio-link-title')?.value || '';
+  const url = document.getElementById('bio-link-url')?.value || '';
+  const customIconUrl = document.getElementById('bio-link-icon-url')?.value.trim() || '';
+  const preview = document.getElementById('bio-link-icon-preview');
+  if (!preview) return;
+
+  if (mode === 'custom' && customIconUrl) {
+    preview.innerHTML = `
+      <img src="${escapeHtml(customIconUrl)}" alt="icon" style="width: 20px; height: 20px; object-fit: cover; border-radius: 4px; margin-right: 6px;" />
+      <span>カスタム画像アイコン</span>
+    `;
+    return;
+  }
+
+  const meta = detectSnsIcon(title, url);
+  preview.innerHTML = `
+    <span class="icon mr-1 ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
+      ${renderSiteIconHtml(meta, '', true)}
+    </span>
+    <span>${escapeHtml(meta.label)}</span>
+  `;
+}
+
+async function loadBioLinks() {
+  const res = await memberFetch('/api/admin/bio-links');
+  if (!res.ok) return;
+  const data = await res.json();
+  bioLinksCache = data.links || [];
+  renderAdminBioLinksList();
+}
+
+function renderAdminBioLinksList() {
+  const container = document.getElementById('admin-bio-links-list');
+  if (!container) return;
+
+  if (bioLinksCache.length === 0) {
+    container.innerHTML = '<p class="has-text-grey">登録済みのリンクはまだありません。</p>';
+    return;
+  }
+
+  container.innerHTML = bioLinksCache
+    .map((item, idx) => {
+      const isFirst = idx === 0;
+      const isLast = idx === bioLinksCache.length - 1;
+      const isVisible = Number(item.is_visible ?? 1) === 1;
+      const meta = detectSnsIcon(item.title, item.url);
+
+      const iconHtml =
+        item.icon_mode === 'custom' && item.icon_url
+          ? `<img src="${escapeHtml(item.icon_url)}" alt="" style="width: 28px; height: 28px; object-fit: cover; border-radius: 6px;" />`
+          : `<span class="${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">${renderSiteIconHtml(meta, 'fa-lg', false)}</span>`;
+
+      return `
+        <div
+          class="box level sns-admin-card"
+          draggable="true"
+          ondragstart="handleBioLinkDragStart(event, ${idx})"
+          ondragover="handleSnsDragOver(event)"
+          ondragleave="handleSnsDragLeave(event)"
+          ondrop="handleBioLinkDrop(event, ${idx})"
+          ondragend="handleSnsDragEnd(event)"
+        >
+          <div class="level-left">
+            <div style="display: flex; align-items: center; gap: 0.65rem; min-width: 0;">
+              <span class="sns-drag-handle" title="ドラッグして並び替え">
+                <i class="fa-solid fa-grip-vertical"></i>
+              </span>
+              <span class="tag is-light is-rounded has-text-weight-semibold">${idx + 1}</span>
+              <span class="site-icon-wrapper">${iconHtml}</span>
+              <div style="min-width: 0;">
+                <p class="has-text-weight-bold">
+                  ${escapeHtml(item.title)}
+                  ${isVisible
+          ? '<span class="tag is-success is-light is-small ml-2">表示中</span>'
+          : '<span class="tag is-light is-small ml-2">非表示</span>'
+        }
+                </p>
+                <p class="is-size-7 has-text-grey">
+                  <a href="${escapeHtml(ensureAbsoluteUrl(item.url))}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a>
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="level-right">
+            <div class="buttons">
+              <button type="button" class="button is-small is-light" ${isFirst ? 'disabled' : ''} onclick="moveBioLink(${idx}, -1)">
+                <span class="icon"><i class="fa-solid fa-arrow-up"></i></span>
+              </button>
+              <button type="button" class="button is-small is-light" ${isLast ? 'disabled' : ''} onclick="moveBioLink(${idx}, 1)">
+                <span class="icon"><i class="fa-solid fa-arrow-down"></i></span>
+              </button>
+              <button type="button" class="button is-small is-info is-light" onclick="startEditBioLink(${item.id})">
+                <span class="icon"><i class="fa-solid fa-pen"></i></span>
+                <span>編集</span>
+              </button>
+              <button type="button" class="button is-small is-danger" onclick="deleteBioLink(${item.id})">削除</button>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+function startEditBioLink(id) {
+  const target = bioLinksCache.find((x) => Number(x.id) === Number(id));
+  if (!target) return;
+
+  document.getElementById('bio-link-edit-id').value = target.id;
+  document.getElementById('bio-link-title').value = target.title || '';
+  document.getElementById('bio-link-url').value = target.url || '';
+
+  const mode = target.icon_mode === 'custom' ? 'custom' : 'auto';
+  const radio = document.querySelector(`input[name="bio-link-icon-mode"][value="${mode}"]`);
+  if (radio) radio.checked = true;
+  document.getElementById('bio-link-icon-url').value = target.icon_url || '';
+  document.getElementById('bio-link-is-visible').checked = Number(target.is_visible ?? 1) === 1;
+
+  toggleBioLinkIconMode();
+
+  document.getElementById('bio-link-form-heading').textContent = 'リンクを編集中';
+  document.getElementById('bio-link-submit-label').textContent = '変更を保存する';
+  document.getElementById('bio-link-cancel-btn').classList.remove('hidden');
+  document.getElementById('bio-link-form-box').scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEditBioLink() {
+  document.getElementById('bio-link-edit-id').value = '';
+  document.getElementById('bio-link-title').value = '';
+  document.getElementById('bio-link-url').value = '';
+  const autoRadio = document.querySelector('input[name="bio-link-icon-mode"][value="auto"]');
+  if (autoRadio) autoRadio.checked = true;
+  document.getElementById('bio-link-icon-url').value = '';
+  document.getElementById('bio-link-is-visible').checked = true;
+
+  toggleBioLinkIconMode();
+
+  document.getElementById('bio-link-form-heading').textContent = '新規リンクの追加';
+  document.getElementById('bio-link-submit-label').textContent = 'リンクを追加する';
+  document.getElementById('bio-link-cancel-btn').classList.add('hidden');
+}
+
+async function saveBioLink() {
+  const editId = document.getElementById('bio-link-edit-id').value.trim();
+  const title = document.getElementById('bio-link-title').value.trim();
+  let url = document.getElementById('bio-link-url').value.trim();
+  const icon_mode = document.querySelector('input[name="bio-link-icon-mode"]:checked')?.value || 'auto';
+  const icon_url = document.getElementById('bio-link-icon-url').value.trim();
+  const is_visible = document.getElementById('bio-link-is-visible').checked ? 1 : 0;
+
+  if (!title || !url) {
+    showToast('リンクの名前とURLを入力してください', 'error');
+    return;
+  }
+  if (!/^(https?:\/\/|mailto:|tel:)/i.test(url)) {
+    url = 'https://' + url;
+  }
+
+  const endpoint = editId ? `/api/admin/bio-links/${editId}` : '/api/admin/bio-links';
+  const method = editId ? 'PUT' : 'POST';
+
+  const res = await memberFetch(endpoint, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, url, icon_mode, icon_url, is_visible }),
+  });
+
+  if (res.ok) {
+    cancelEditBioLink();
+    await loadBioLinks();
+    showToast(editId ? 'リンクを更新しました' : 'リンクを追加しました', 'success');
+  } else {
+    showToast('リンクの保存に失敗しました', 'error');
+  }
+}
+
+async function deleteBioLink(id) {
+  const confirmed = await showConfirmModal('本当にこのリンクを削除しますか？');
+  if (!confirmed) return;
+
+  const res = await memberFetch(`/api/admin/bio-links/${id}`, { method: 'DELETE' });
+  if (res.ok) {
+    await loadBioLinks();
+    showToast('リンクを削除しました', 'success');
+  } else {
+    showToast('削除に失敗しました', 'error');
+  }
+}
+
+function handleBioLinkDragStart(event, index) {
+  draggedBioLinkIndex = index;
+  event.dataTransfer.effectAllowed = 'move';
+  event.currentTarget.classList.add('is-dragging');
+}
+
+async function handleBioLinkDrop(event, targetIndex) {
+  event.preventDefault();
+  event.currentTarget.classList.remove('is-drag-over');
+  if (draggedBioLinkIndex === null || draggedBioLinkIndex === targetIndex) return;
+
+  const list = [...bioLinksCache];
+  const [moved] = list.splice(draggedBioLinkIndex, 1);
+  list.splice(targetIndex, 0, moved);
+  bioLinksCache = list;
+  renderAdminBioLinksList();
+  await persistBioLinkOrder();
+}
+
+async function moveBioLink(index, direction) {
+  const list = [...bioLinksCache];
+  const newIndex = index + direction;
+  if (newIndex < 0 || newIndex >= list.length) return;
+  const temp = list[index];
+  list[index] = list[newIndex];
+  list[newIndex] = temp;
+  bioLinksCache = list;
+  renderAdminBioLinksList();
+  await persistBioLinkOrder();
+}
+
+async function persistBioLinkOrder() {
+  const ids = bioLinksCache.map((item) => item.id);
+  const res = await memberFetch('/api/admin/bio-links/reorder', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids }),
+  });
+  if (res.ok) {
+    showToast('リンクの表示順を保存しました', 'success', 2000);
+  } else {
+    showToast('並び順の保存に失敗しました', 'error');
+    await loadBioLinks();
+  }
+}

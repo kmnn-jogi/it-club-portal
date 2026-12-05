@@ -85,6 +85,19 @@ async function ensureSchema(db) {
     )`
   ).run();
 
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS bio_links (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      url TEXT NOT NULL,
+      icon_mode TEXT DEFAULT 'auto',
+      icon_url TEXT DEFAULT '',
+      is_visible INTEGER DEFAULT 1,
+      sort_order INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`
+  ).run();
+
   const alterQueries = [
     'ALTER TABLE announcements ADD COLUMN is_pinned INTEGER DEFAULT 0',
     'ALTER TABLE announcements ADD COLUMN updated_at TEXT',
@@ -425,6 +438,71 @@ export async function onRequest(context) {
       return json({ success: false, message: '幹部パスワードが違います' }, 401);
     }
 
+    // 0-3. 一般公開・SNSリンクプロフィールページ取得（パスワード不要）
+    if (path === '/bio-links/public' && method === 'GET') {
+      const bioKeys = [
+        'bio_enabled',
+        'bio_name',
+        'bio_description',
+        'bio_avatar_url',
+        'bio_bg_mode',
+        'bio_bg_color',
+        'bio_bg_color2',
+        'bio_text_color',
+        'bio_theme',
+        'bio_button_style',
+        'bio_qr_enabled',
+        'bio_qr_dot_style',
+        'bio_qr_corner_style',
+        'bio_qr_fg_color',
+        'bio_qr_bg_color',
+        'bio_qr_show_icon',
+      ];
+      const placeholders = bioKeys.map(() => '?').join(', ');
+      const settingsRes = await env.DB.prepare(
+        `SELECT key, value FROM settings WHERE key IN (${placeholders})`
+      )
+        .bind(...bioKeys)
+        .all();
+
+      const s = {};
+      (settingsRes.results || []).forEach((row) => (s[row.key] = row.value));
+
+      const isEnabled = s.bio_enabled === '1' || s.bio_enabled === 'true';
+      if (!isEnabled) {
+        return json({
+          enabled: false,
+          message: 'このサイトは公開されていない',
+        });
+      }
+
+      const linksRes = await env.DB.prepare(
+        'SELECT id, title, url, icon_mode, icon_url, sort_order FROM bio_links WHERE COALESCE(is_visible, 1) = 1 ORDER BY sort_order ASC, id ASC'
+      ).all();
+
+      return json({
+        enabled: true,
+        profile: {
+          name: s.bio_name || '情報技術部',
+          description: s.bio_description || '',
+          avatarUrl: s.bio_avatar_url || '',
+          bgMode: s.bio_bg_mode || 'gradient',
+          bgColor: s.bio_bg_color || '#0ea5e9',
+          bgColor2: s.bio_bg_color2 || '#2563eb',
+          textColor: s.bio_text_color || 'auto',
+          theme: s.bio_theme || 'glass',
+          buttonStyle: s.bio_button_style || 'rounded',
+          qrEnabled: s.bio_qr_enabled === '1' || s.bio_qr_enabled === 'true',
+          qrDotStyle: s.bio_qr_dot_style || 'rounded',
+          qrCornerStyle: s.bio_qr_corner_style || 'extra-rounded',
+          qrFgColor: s.bio_qr_fg_color || '#0f172a',
+          qrBgColor: s.bio_qr_bg_color || '#ffffff',
+          qrShowIcon: s.bio_qr_show_icon === '1' || s.bio_qr_show_icon === 'true',
+        },
+        links: linksRes.results || [],
+      });
+    }
+
     // ================= ここから下はサイト閲覧権限必須 =================
     if (!(await isMemberAuthorized())) {
       return json({ error: 'Site Locked' }, 401);
@@ -722,6 +800,22 @@ export async function onRequest(context) {
         'showcase_allow_download',
         'showcase_video_mode',
         'showcase_r2_base_url',
+        'bio_enabled',
+        'bio_name',
+        'bio_description',
+        'bio_avatar_url',
+        'bio_bg_mode',
+        'bio_bg_color',
+        'bio_bg_color2',
+        'bio_text_color',
+        'bio_theme',
+        'bio_button_style',
+        'bio_qr_enabled',
+        'bio_qr_dot_style',
+        'bio_qr_corner_style',
+        'bio_qr_fg_color',
+        'bio_qr_bg_color',
+        'bio_qr_show_icon',
       ];
       for (const k of keys) {
         if (body[k] !== undefined) {
@@ -1036,6 +1130,62 @@ export async function onRequest(context) {
         cfPagesDeployedAt: deployedAtJst,
         cfPagesUrl: pagesUrl,
       });
+    }
+
+    // 12. リンクプロフィール用リンク一覧の取得・追加・並び替え・編集・削除
+    if (path === '/admin/bio-links' && method === 'GET') {
+      const res = await env.DB.prepare(
+        'SELECT id, title, url, icon_mode, icon_url, COALESCE(is_visible, 1) AS is_visible, sort_order FROM bio_links ORDER BY sort_order ASC, id ASC'
+      ).all();
+      return json({ links: res.results || [] });
+    }
+    if (path === '/admin/bio-links' && method === 'POST') {
+      const { title, url: linkUrl, icon_mode, icon_url, is_visible } = await request.json();
+      if (!title || !title.trim() || !linkUrl || !linkUrl.trim()) {
+        return json({ success: false, message: 'リンク名とURLは必須です' }, 400);
+      }
+      const maxRow = await env.DB.prepare('SELECT COALESCE(MAX(sort_order), 0) AS max_order FROM bio_links').first();
+      const nextOrder = (maxRow?.max_order || 0) + 1;
+      const modeVal = icon_mode === 'custom' ? 'custom' : 'auto';
+      const visibleVal = Number(is_visible) === 0 ? 0 : 1;
+      await env.DB.prepare(
+        'INSERT INTO bio_links (title, url, icon_mode, icon_url, is_visible, sort_order) VALUES (?, ?, ?, ?, ?, ?)'
+      )
+        .bind(title.trim(), linkUrl.trim(), modeVal, (icon_url || '').trim(), visibleVal, nextOrder)
+        .run();
+      return json({ success: true });
+    }
+    if (path === '/admin/bio-links/reorder' && method === 'POST') {
+      const { ids } = await request.json();
+      if (!Array.isArray(ids)) {
+        return json({ success: false, message: '並び順データが不正です' }, 400);
+      }
+      for (let i = 0; i < ids.length; i++) {
+        await env.DB.prepare('UPDATE bio_links SET sort_order = ? WHERE id = ?')
+          .bind(i + 1, ids[i])
+          .run();
+      }
+      return json({ success: true });
+    }
+    if (path.startsWith('/admin/bio-links/') && method === 'PUT') {
+      const id = path.split('/').pop();
+      const { title, url: linkUrl, icon_mode, icon_url, is_visible } = await request.json();
+      if (!title || !title.trim() || !linkUrl || !linkUrl.trim()) {
+        return json({ success: false, message: 'リンク名とURLは必須です' }, 400);
+      }
+      const modeVal = icon_mode === 'custom' ? 'custom' : 'auto';
+      const visibleVal = Number(is_visible) === 0 ? 0 : 1;
+      await env.DB.prepare(
+        'UPDATE bio_links SET title = ?, url = ?, icon_mode = ?, icon_url = ?, is_visible = ? WHERE id = ?'
+      )
+        .bind(title.trim(), linkUrl.trim(), modeVal, (icon_url || '').trim(), visibleVal, id)
+        .run();
+      return json({ success: true });
+    }
+    if (path.startsWith('/admin/bio-links/') && method === 'DELETE') {
+      const id = path.split('/').pop();
+      await env.DB.prepare('DELETE FROM bio_links WHERE id = ?').bind(id).run();
+      return json({ success: true });
     }
 
     return json({ error: 'Not Found' }, 404);
