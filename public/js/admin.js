@@ -2248,6 +2248,11 @@ function updateSiteBrandingPreview() {
 }
 
 function renderSiteGeneralSettingsToForm(s) {
+const elDirectPortal = document.getElementById('set-direct-portal-mode');
+  if (elDirectPortal) {
+    elDirectPortal.checked = s.direct_portal_mode === '1' || s.direct_portal_mode === 'true';
+  }
+
   const elName = document.getElementById('set-site-name');
   if (!elName) return;
 

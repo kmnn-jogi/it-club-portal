@@ -56,6 +56,7 @@ export async function onRequest(context) {
   const { request, next, env } = context;
   const url = new URL(request.url);
 
+  // APIや静的アセットはそのまま通す
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/js/') ||
@@ -65,21 +66,33 @@ export async function onRequest(context) {
     return next();
   }
 
-  const response = await next();
-  const contentType = response.headers.get('content-type') || '';
-  if (!contentType.includes('text/html') || !env.DB) {
-    return response;
+  let s = {};
+  if (env.DB) {
+    try {
+      const rows = await env.DB.prepare(
+        "SELECT key, value FROM settings WHERE key IN ('direct_portal_mode', 'site_name', 'site_subtitle', 'site_logo_mode', 'site_logo_icon', 'site_logo_image', 'site_main_color')"
+      ).all();
+      for (const row of rows.results || []) {
+        s[row.key] = row.value;
+      }
+    } catch (_) {
+      // DB未初期化時などは通常表示へフォールバック
+    }
   }
 
-  let s = {};
-  try {
-    const rows = await env.DB.prepare(
-      "SELECT key, value FROM settings WHERE key IN ('site_name', 'site_subtitle', 'site_logo_mode', 'site_logo_icon', 'site_logo_image', 'site_main_color')"
-    ).all();
-    for (const row of rows.results || []) {
-      s[row.key] = row.value;
-    }
-  } catch (_) {
+  // トップURL（/ または /index.html）アクセス時に直接ポータルへ接続する設定がONなら転送
+  if (
+    (url.pathname === '/' || url.pathname === '/index.html') &&
+    (s.direct_portal_mode === '1' || s.direct_portal_mode === 'true')
+  ) {
+    const portalUrl = new URL('/portal/', url.origin);
+    portalUrl.search = url.search;
+    return Response.redirect(portalUrl.toString(), 302);
+  }
+
+  const response = await next();
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('text/html')) {
     return response;
   }
 
