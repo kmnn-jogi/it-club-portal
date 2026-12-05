@@ -773,7 +773,7 @@ export async function onRequest(context) {
           isoDate,
           date: dateVal,
           time: timeVal,
-          extras, // ← フロント側で「名前:そのセルに書いてあること」として描画されます
+          extras, 
         });
         const s = {};
         (settingsRes.results || []).forEach((r) => (s[r.key] = r.value));
