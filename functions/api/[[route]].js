@@ -157,6 +157,10 @@ async function ensureSchema(db) {
     "ALTER TABLE work_requests ADD COLUMN page_template TEXT DEFAULT 'standard'",
     "ALTER TABLE work_requests ADD COLUMN page_content TEXT DEFAULT ''",
     "ALTER TABLE forms ADD COLUMN display_mode TEXT DEFAULT 'embed'",
+    "ALTER TABLE forms ADD COLUMN deadline TEXT DEFAULT ''",
+    'ALTER TABLE forms ADD COLUMN height INTEGER DEFAULT 680',
+    'ALTER TABLE forms ADD COLUMN is_active INTEGER DEFAULT 1',
+    "ALTER TABLE surveys ADD COLUMN display_mode TEXT DEFAULT 'embed'",
   ];
 
   await db.prepare(
@@ -186,6 +190,7 @@ async function ensureSchema(db) {
       form_url TEXT NOT NULL,
       embed_height INTEGER DEFAULT 680,
       deadline TEXT DEFAULT '',
+      display_mode TEXT DEFAULT 'embed',
       is_active INTEGER DEFAULT 1,
       sort_order INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -932,11 +937,10 @@ export async function onRequest(context) {
 
       return json({ schedules: upcoming });
     }
-
     // 3-2. 公開中アンケート・フォーム一覧取得（部員向け）
     if (path === '/forms' && method === 'GET') {
       const res = await env.DB.prepare(
-        'SELECT id, title, description, form_url, embed_height, deadline, sort_order, created_at FROM surveys WHERE COALESCE(is_active, 1) = 1 ORDER BY sort_order ASC, id DESC'
+        "SELECT id, title, description, form_url, embed_height, deadline, COALESCE(display_mode, 'embed') AS display_mode, sort_order, created_at FROM surveys WHERE COALESCE(is_active, 1) = 1 ORDER BY sort_order ASC, id DESC"
       ).all();
       return json({ forms: res.results || [] });
     }
@@ -1125,37 +1129,59 @@ export async function onRequest(context) {
       return json({ success: true });
     }
 
-    // 14. アンケート・フォーム管理 CRUD
+    // 14. アンケート・フォーム管理 CRUD（surveys テーブルに統一・display_mode 対応）
     if (path === '/admin/forms' && method === 'GET') {
-      const res = await env.DB.prepare('SELECT * FROM surveys ORDER BY sort_order ASC, id DESC').all();
+      const res = await env.DB.prepare(
+        "SELECT id, title, description, form_url, form_url AS url, embed_height, deadline, COALESCE(display_mode, 'embed') AS display_mode, is_active, sort_order, created_at FROM surveys ORDER BY sort_order ASC, id DESC"
+      ).all();
       return json({ forms: res.results || [] });
     }
-    
-    const formsRes = await env.DB.prepare(
-      "SELECT id, title, description, url, COALESCE(display_mode, 'embed') AS display_mode, created_at FROM forms ORDER BY id DESC"
-    ).all();
-
-    // 追加時（POST /admin/forms）
     if (path === '/admin/forms' && method === 'POST') {
-      const { title, description, url: formUrl, display_mode } = await request.json();
-      const mode = display_mode === 'button' ? 'button' : 'embed';
+      const b = await request.json();
+      const rawUrl = String(b.form_url || b.url || '').trim();
+      if (!b.title || !rawUrl) {
+        return json({ success: false, message: 'タイトルとURLは必須です' }, 400);
+      }
+      const mode = b.display_mode === 'button' ? 'button' : 'embed';
+      const height = Math.max(360, parseInt(b.embed_height || b.height, 10) || 680);
+      const isActive = b.is_active === undefined ? 1 : Number(b.is_active) ? 1 : 0;
+
       await env.DB.prepare(
-        'INSERT INTO forms (title, description, url, display_mode) VALUES (?, ?, ?, ?)'
+        'INSERT INTO surveys (title, description, form_url, embed_height, deadline, display_mode, is_active) VALUES (?, ?, ?, ?, ?, ?, ?)'
       )
-        .bind(title, description || '', formUrl, mode)
+        .bind(
+          String(b.title).trim(),
+          String(b.description || '').trim(),
+          rawUrl,
+          height,
+          String(b.deadline || '').trim(),
+          mode,
+          isActive
+        )
         .run();
       return json({ success: true });
     }
-
-    // 編集時（PUT /admin/forms/:id）
     if (path.startsWith('/admin/forms/') && method === 'PUT') {
       const id = path.split('/').pop();
-      const { title, description, url: formUrl, display_mode } = await request.json();
-      const mode = display_mode === 'button' ? 'button' : 'embed';
+      const b = await request.json();
+      const rawUrl = String(b.form_url || b.url || '').trim();
+      const mode = b.display_mode === 'button' ? 'button' : 'embed';
+      const height = Math.max(360, parseInt(b.embed_height || b.height, 10) || 680);
+      const isActive = b.is_active === undefined ? 1 : Number(b.is_active) ? 1 : 0;
+
       await env.DB.prepare(
-        'UPDATE forms SET title = ?, description = ?, url = ?, display_mode = ? WHERE id = ?'
+        'UPDATE surveys SET title = ?, description = ?, form_url = ?, embed_height = ?, deadline = ?, display_mode = ?, is_active = ? WHERE id = ?'
       )
-        .bind(title, description || '', formUrl, mode, id)
+        .bind(
+          String(b.title || '').trim(),
+          String(b.description || '').trim(),
+          rawUrl,
+          height,
+          String(b.deadline || '').trim(),
+          mode,
+          isActive,
+          id
+        )
         .run();
       return json({ success: true });
     }
@@ -1164,7 +1190,6 @@ export async function onRequest(context) {
       await env.DB.prepare('DELETE FROM surveys WHERE id = ?').bind(id).run();
       return json({ success: true });
     }
-
     // 5. サイト設定の更新
     if (path === '/admin/settings' && method === 'POST') {
       const body = await request.json();
@@ -1481,58 +1506,39 @@ export async function onRequest(context) {
 
     // 11. Cloudflare Pages デプロイバージョン情報
     if (path === '/admin/system-info' && method === 'GET') {
-      const fullSha = env.CF_PAGES_COMMIT_SHA || '';
-      const shortSha = fullSha ? fullSha.slice(0, 7) : '未取得';
-      const branch = env.CF_PAGES_BRANCH || 'main';
-      const pagesUrl = env.CF_PAGES_URL || url.origin;
+      try {
+        const branch = env.CF_PAGES_BRANCH || 'main';
+        const fullSha = env.CF_PAGES_COMMIT_SHA || '';
+        const shortSha = fullSha ? fullSha.slice(0, 7) : '未取得';
+        const commitMessage = env.CF_PAGES_COMMIT_MESSAGE || '情報なし';
+        const pagesUrl = env.CF_PAGES_URL || '';
+        const deployedAtRaw = env.CF_PAGES_DEPLOYED_AT || '';
 
-      let commitMessage = env.CF_PAGES_COMMIT_MESSAGE || '';
-      let deployedAtRaw = env.CF_PAGES_DEPLOYED_AT || env.DEPLOYED_AT || '';
-
-      if (fullSha && (!commitMessage || !deployedAtRaw)) {
-        try {
-          const repoHint = env.GITHUB_REPO || '';
-          if (repoHint) {
-            const ghRes = await fetch(`https://api.github.com/repos/${repoHint}/commits/${fullSha}`, {
-              headers: { 'User-Agent': 'IT-Club-Portal' },
-            });
-            if (ghRes.ok) {
-              const ghData = await ghRes.json();
-              if (!commitMessage) commitMessage = ghData.commit?.message || '';
-              if (!deployedAtRaw) deployedAtRaw = ghData.commit?.committer?.date || '';
-            }
-          }
-        } catch (_) {
-          // 取得不可時は無視
+        let deployedAtJst = '';
+        if (deployedAtRaw) {
+          const parsedDate = new Date(deployedAtRaw);
+          deployedAtJst = !Number.isNaN(parsedDate.getTime())
+            ? parsedDate.toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
+            : deployedAtRaw;
         }
-      }
 
-      let deployedAtJst = '';
-      if (deployedAtRaw) {
-        const parsedDate = new Date(deployedAtRaw);
-        if (!Number.isNaN(parsedDate.getTime())) {
-          deployedAtJst = parsedDate.toLocaleString('ja-JP', {
-            timeZone: 'Asia/Tokyo',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-          });
-        } else {
-          deployedAtJst = deployedAtRaw;
-        }
+        return json({
+          cfPagesBranch: branch,
+          cfPagesCommitSha: shortSha,
+          cfPagesCommitShaFull: fullSha,
+          cfPagesCommitMessage: commitMessage,
+          cfPagesDeployedAt: deployedAtJst,
+          cfPagesUrl: pagesUrl,
+        });
+      } catch (e) {
+        return json({
+          cfPagesBranch: '取得エラー',
+          cfPagesCommitSha: '-',
+          cfPagesCommitMessage: e.message,
+          cfPagesDeployedAt: '-',
+          cfPagesUrl: '',
+        });
       }
-
-      return json({
-        cfPagesBranch: branch,
-        cfPagesCommitSha: shortSha,
-        cfPagesCommitShaFull: fullSha,
-        cfPagesCommitMessage: commitMessage,
-        cfPagesDeployedAt: deployedAtJst,
-        cfPagesUrl: pagesUrl,
-      });
     }
 
     // 12. リンクプロフィール用リンク一覧の取得・追加・並び替え・編集・削除

@@ -2618,3 +2618,32 @@ const btnOnlyEl = document.getElementById('form-button-only');
 if (btnOnlyEl) {
   btnOnlyEl.checked = (item.display_mode || 'embed') === 'button';
 }
+
+// フォーム編集ボタンを押したときの処理
+function editAdminForm(id) {
+  const formObj = (window.adminFormsCache || []).find((x) => Number(x.id) === Number(id));
+  if (!formObj) return;
+
+  document.getElementById('form-edit-id').value = formObj.id;
+  document.getElementById('form-title').value = formObj.title || '';
+  if (document.getElementById('form-deadline')) {
+    document.getElementById('form-deadline').value = formObj.deadline || '';
+  }
+  document.getElementById('form-url').value = formObj.url || formObj.form_url || '';
+  if (document.getElementById('form-description')) {
+    document.getElementById('form-description').value = formObj.description || '';
+  }
+  if (document.getElementById('form-height')) {
+    document.getElementById('form-height').value = formObj.height || formObj.embed_height || 680;
+  }
+  if (document.getElementById('form-active')) {
+    document.getElementById('form-active').checked = Number(formObj.is_active ?? 1) !== 0;
+  }
+  if (document.getElementById('form-button-only')) {
+    document.getElementById('form-button-only').checked = (formObj.display_mode || 'embed') === 'button';
+  }
+
+  document.getElementById('btn-cancel-form-edit')?.classList.remove('hidden');
+  const labelEl = document.getElementById('form-submit-label');
+  if (labelEl) labelEl.textContent = 'アンケートを更新する';
+}

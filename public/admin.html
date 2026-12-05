@@ -2140,6 +2140,12 @@
                 <p class="help">※共有URLまたはGoogle Formの「送信 → &lt;&gt;埋め込みHTML」をそのまま貼り付けできます。</p>
               </div>
               <div class="field">
+                  <label class="checkbox">
+                    <input id="form-button-only" type="checkbox" />
+                    <span class="ml-1 has-text-weight-semibold">ファイル提出系フォーム（埋め込みせずボタンのみ表示する）</span>
+                  </label>
+                </div>
+              <div class="field">
                 <label class="label">案内文・補足説明（任意）</label>
                 <textarea id="form-description" class="textarea" rows="2"
                   placeholder="回答対象者や注意事項などを記入してください"></textarea>
@@ -2157,12 +2163,7 @@
                     <span class="ml-1 has-text-weight-semibold">部員ポータルに公開する</span>
                   </label>
                 </div>
-                <div class="field">
-                  <label class="checkbox">
-                    <input id="form-button-only" type="checkbox" />
-                    <span class="ml-1 has-text-weight-semibold">ファイル提出系フォーム（埋め込みせずボタンのみ表示する）</span>
-                  </label>
-                </div>
+                
                 <div class="column is-4 has-text-right">
                   <button type="button" class="button is-light mr-2 hidden" id="btn-cancel-form-edit"
                     onclick="resetFormEditor()">キャンセル</button>
