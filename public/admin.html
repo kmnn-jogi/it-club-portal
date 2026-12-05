@@ -2290,67 +2290,7 @@
 
           <!-- タブ: サイト全体・表示設定 -->
         <div id="tab-site-general" class="admin-tab-pane hidden">
-          <div class="box mb-5">
-            <h3 class="title is-4 mb-2">
-              <span class="icon has-text-info mr-1"><i class="fa-solid fa-sliders"></i></span>
-              サイト名・ロゴ・メインカラー設定
-            </h3>
-            <div class="columns">
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label">サイト名</label>
-                  <div class="control">
-                    <input id="set-site-name" class="input" type="text" placeholder="例：情報技術部" />
-                  </div>
-                </div>
-              </div>
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label">サブタイトル（ポータル見出し下）</label>
-                  <div class="control">
-                    <input id="set-site-subtitle" class="input" type="text" placeholder="例：スケジュール・共有ドライブ・作品一覧" />
-                  </div>
-                </div>
-              </div>
-            </div>
 
-            <div class="columns">
-              <div class="column is-4">
-                <div class="field">
-                  <label class="label">メインカラー</label>
-                  <div class="field has-addons">
-                    <div class="control">
-                      <input id="set-site-main-color" class="input" type="color" value="#0ea5e9" oninput="document.getElementById('set-site-main-color-text').value = this.value" style="width: 64px; height: 40px; padding: 4px;" />
-                    </div>
-                    <div class="control is-expanded">
-                      <input id="set-site-main-color-text" class="input" type="text" value="#0ea5e9" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value)) document.getElementById('set-site-main-color').value = this.value" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="column is-4">
-                <div class="field">
-                  <label class="label">ロゴ表示モード</label>
-                  <div id="dd-site-logo-mode" class="custom-dropdown"></div>
-                </div>
-              </div>
-              <div class="column is-4">
-                <div class="field" id="site-logo-icon-field">
-                  <label class="label">アイコンクラス（Font Awesome）</label>
-                  <div class="control">
-                    <input id="set-site-logo-icon" class="input" type="text" placeholder="fa-solid fa-laptop-code" />
-                  </div>
-                </div>
-                <div class="field hidden" id="site-logo-image-field">
-                  <label class="label">ロゴ画像URL</label>
-                  <div class="control">
-                    <input id="set-site-logo-image" class="input" type="text" placeholder="https://..." />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          
           <!-- タブ: 一般公開・作品展示ギャラリー設定 -->
           <div id="tab-showcase" class="admin-tab-pane hidden">
             <div class="box">
