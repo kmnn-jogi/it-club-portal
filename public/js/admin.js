@@ -2294,6 +2294,7 @@ const elDirectPortal = document.getElementById('set-direct-portal-mode');
 
 async function saveSiteGeneralSettings() {
   const payload = {
+    direct_portal_mode: document.getElementById('set-direct-portal-mode').checked ? '1' : '0',
     site_name: document.getElementById('set-site-name').value.trim() || '情報技術部',
     site_subtitle: document.getElementById('set-site-subtitle').value.trim() || 'スケジュール・共有ドライブ・作品一覧',
     site_logo_mode: document.querySelector('input[name="site-logo-mode"]:checked')?.value || 'icon',

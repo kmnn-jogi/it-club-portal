@@ -76,11 +76,11 @@ export async function onRequest(context) {
         s[row.key] = row.value;
       }
     } catch (_) {
-      // DB未初期化時などは通常表示へフォールバック
+      // DB未初期化時などは初期値へフォールバック
     }
   }
 
-  // トップURL（/ または /index.html）アクセス時に直接ポータルへ接続する設定がONなら転送
+  // 直接ポータル接続モードがONのとき、ルートURLから /portal/ へリダイレクト
   if (
     (url.pathname === '/' || url.pathname === '/index.html') &&
     (s.direct_portal_mode === '1' || s.direct_portal_mode === 'true')
@@ -96,8 +96,8 @@ export async function onRequest(context) {
     return response;
   }
 
-  const siteName = s.site_name || '情報技術部';
-  const siteSubtitle = s.site_subtitle || 'スケジュール・共有ドライブ・作品一覧';
+  const siteName = (s.site_name || '').trim() || '情報技術部';
+  const siteSubtitle = (s.site_subtitle || '').trim() || 'スケジュール・共有ドライブ・作品一覧';
   const mainColor = /^#[0-9A-Fa-f]{6}$/.test(s.site_main_color || '') ? s.site_main_color : '#0ea5e9';
   const lightColor = adjustHexColor(mainColor, 32);
   const deepColor = adjustHexColor(mainColor, -24);
@@ -105,13 +105,29 @@ export async function onRequest(context) {
   const logoMode = s.site_logo_mode === 'image' ? 'image' : 'icon';
   const logoIcon = s.site_logo_icon || 'fa-solid fa-laptop-code';
   const logoImage = s.site_logo_image || '';
+  const isAdminPage = url.pathname.startsWith('/admin');
 
   const logoInnerHtml =
     logoMode === 'image' && logoImage
       ? `<img src="${escapeHtmlAttr(logoImage)}" alt="logo" style="width: 1.35em; height: 1.35em; object-fit: cover; border-radius: 6px; vertical-align: middle;" />`
       : `<i class="${escapeHtmlAttr(logoIcon)}"></i>`;
 
-  const injectedStyle = `
+  const brandingPayload = JSON.stringify({
+    site_name: siteName,
+    site_subtitle: siteSubtitle,
+    site_logo_mode: logoMode,
+    site_logo_icon: logoIcon,
+    site_logo_image: logoImage,
+    site_main_color: mainColor,
+  }).replace(/</g, '\\u003c');
+
+  const injectedHeadHtml = `
+    <script id="ssr-site-branding-script">
+      window.__SITE_BRANDING__ = ${brandingPayload};
+      try {
+        localStorage.setItem('it_club_site_branding_cache', JSON.stringify(window.__SITE_BRANDING__));
+      } catch (_) {}
+    </script>
     <style id="ssr-site-branding-style">
       :root {
         --aqua-primary: ${mainColor} !important;
@@ -163,16 +179,25 @@ export async function onRequest(context) {
     </style>
   `;
 
-  return new HTMLRewriter()
+  let titleBuf = '';
+  let bodyTextBuf = '';
+
+  let rewriter = new HTMLRewriter()
     .on('head', {
       element(el) {
-        el.append(injectedStyle, { html: true });
+        el.prepend(injectedHeadHtml, { html: true });
       },
     })
     .on('title', {
-      text(text) {
-        if (text.text.includes('情報技術部') && siteName !== '情報技術部') {
-          text.replace(text.text.replace(/情報技術部/g, siteName));
+      text(chunk) {
+        titleBuf += chunk.text;
+        if (chunk.lastInTextNode) {
+          const updatedTitle =
+            siteName !== '情報技術部' ? titleBuf.replace(/情報技術部/g, siteName) : titleBuf;
+          chunk.replace(updatedTitle);
+          titleBuf = '';
+        } else {
+          chunk.remove();
         }
       },
     })
@@ -190,6 +215,26 @@ export async function onRequest(context) {
       element(el) {
         el.setInnerContent(logoInnerHtml, { html: true });
       },
-    })
-    .transform(response);
+    });
+
+  // 管理画面以外のページは、data-site-name を付け忘れた箇所の「情報技術部」も自動置換
+  if (!isAdminPage && siteName !== '情報技術部') {
+    rewriter = rewriter.on('body', {
+      text(chunk) {
+        bodyTextBuf += chunk.text;
+        if (chunk.lastInTextNode) {
+          if (bodyTextBuf.includes('情報技術部')) {
+            chunk.replace(bodyTextBuf.replace(/情報技術部/g, siteName));
+          } else {
+            chunk.replace(bodyTextBuf);
+          }
+          bodyTextBuf = '';
+        } else {
+          chunk.remove();
+        }
+      },
+    });
+  }
+
+  return rewriter.transform(response);
 }

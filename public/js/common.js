@@ -754,3 +754,68 @@ function applySiteBrandingAndTheme(s = {}) {
     } catch (_) {}
   });
 })();
+
+// =========================================================
+// サーバー埋め込み設定（window.__SITE_BRANDING__）の即時適用とタイトル統一
+// =========================================================
+(function initGlobalSiteNameSync() {
+  const applyBrandEverywhere = (settings) => {
+    const s = Object.assign({}, window.__SITE_BRANDING__ || {}, settings || {});
+    const siteName = (s.site_name || '').trim() || '情報技術部';
+
+    // ブラウザのタブタイトル内の「情報技術部」を置換
+    if (document.title && document.title.includes('情報技術部') && siteName !== '情報技術部') {
+      document.title = document.title.replace(/情報技術部/g, siteName);
+    }
+
+    // [data-site-name] 要素の更新
+    document.querySelectorAll('[data-site-name]').forEach((el) => {
+      el.textContent = siteName;
+    });
+
+    // [data-site-subtitle] 要素の更新
+    if (s.site_subtitle) {
+      document.querySelectorAll('[data-site-subtitle]').forEach((el) => {
+        el.textContent = s.site_subtitle;
+      });
+    }
+
+    // [data-site-logo] 要素の更新
+    if (s.site_logo_mode === 'image' && s.site_logo_image) {
+      document.querySelectorAll('[data-site-logo]').forEach((el) => {
+        el.innerHTML = `<img src="${String(s.site_logo_image).replace(/"/g, '&quot;')}" alt="logo" style="width: 1.35em; height: 1.35em; object-fit: cover; border-radius: 6px; vertical-align: middle;" />`;
+      });
+    } else if (s.site_logo_icon) {
+      document.querySelectorAll('[data-site-logo]').forEach((el) => {
+        el.innerHTML = `<i class="${String(s.site_logo_icon).replace(/"/g, '&quot;')}"></i>`;
+      });
+    }
+  };
+
+  // 既存の applySiteBrandingAndTheme があれば拡張する
+  const origApply = window.applySiteBrandingAndTheme;
+  window.applySiteBrandingAndTheme = function (settings) {
+    const merged = Object.assign({}, window.__SITE_BRANDING__ || {}, settings || {});
+    if (typeof origApply === 'function') {
+      origApply(merged);
+    }
+    applyBrandEverywhere(merged);
+  };
+
+  // DOM構築完了時と、JSによるナビバー・フッター動的挿入直後に即時適用
+  document.addEventListener('DOMContentLoaded', () => {
+    if (window.__SITE_BRANDING__) {
+      window.applySiteBrandingAndTheme(window.__SITE_BRANDING__);
+    }
+    ['portal-navbar-host', 'portal-footer-host'].forEach((hostId) => {
+      const host = document.getElementById(hostId);
+      if (!host) return;
+      const observer = new MutationObserver(() => {
+        if (window.__SITE_BRANDING__) {
+          applyBrandEverywhere(window.__SITE_BRANDING__);
+        }
+      });
+      observer.observe(host, { childList: true, subtree: true });
+    });
+  });
+})();
