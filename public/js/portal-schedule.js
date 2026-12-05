@@ -3,9 +3,13 @@
 // =============================================================
 
 let allSchedules = [];
+let calendarMetas = []; // [{ name, color }]
+let visibleCalendarNames = new Set();
+
 let currentCalYear = new Date().getFullYear();
 let currentCalMonth = new Date().getMonth(); // 0-11
-let currentScheduleView = 'calendar';
+let currentWeekStart = getSundayOfDate(new Date()); // 週間表示の開始日（日曜日）
+let currentScheduleView = 'calendar'; // 'calendar' | 'week' | 'list'
 
 document.addEventListener('DOMContentLoaded', async () => {
   if (!(await requirePortalAuth())) return;
@@ -17,43 +21,139 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadFullSchedule();
 });
 
-// HTML側で切り替えボタン（onclick="switchScheduleView(...)"）から呼ばれる関数
+function getSundayOfDate(d) {
+  const dt = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  dt.setDate(dt.getDate() - dt.getDay());
+  return dt;
+}
+
+function formatLocalIso(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getCalDisplayName(item) {
+  const name = String(item?.calendarName || '').trim();
+  return name || '活動予定';
+}
+
+// カレンダー項目ごとの表示・非表示フィルター構築
+function initCalendarFilters() {
+  const map = new Map();
+  allSchedules.forEach((item) => {
+    const name = getCalDisplayName(item);
+    if (!map.has(name)) {
+      map.set(name, item.color || '#0ea5e9');
+    }
+  });
+
+  calendarMetas = Array.from(map.entries()).map(([name, color]) => ({ name, color }));
+  visibleCalendarNames = new Set(calendarMetas.map((c) => c.name));
+  renderCalendarFilters();
+}
+
+function renderCalendarFilters() {
+  const host = document.getElementById('schedule-calendar-filters');
+  if (!host) return;
+
+  if (calendarMetas.length === 0) {
+    host.innerHTML = '';
+    return;
+  }
+
+  const chipsHtml = calendarMetas
+    .map((cal) => {
+      const isVisible = visibleCalendarNames.has(cal.name);
+      return `
+        <button
+          type="button"
+          class="cal-filter-chip ${isVisible ? '' : 'is-off'}"
+          onclick="toggleCalendarVisibility(${JSON.stringify(cal.name).replace(/"/g, '&quot;')})"
+          title="${isVisible ? 'クリックして非表示' : 'クリックして表示'}"
+        >
+          <span class="cal-filter-dot" style="background-color: ${escapeHtml(cal.color)};"></span>
+          <i class="fa-solid ${isVisible ? 'fa-check' : 'fa-eye-slash'} is-size-7"></i>
+          <span>${escapeHtml(cal.name)}</span>
+        </button>
+      `;
+    })
+    .join('');
+
+  const showAllBtn =
+    visibleCalendarNames.size < calendarMetas.length
+      ? `<button type="button" class="button is-small is-light is-rounded" onclick="showAllCalendars()">すべて表示</button>`
+      : '';
+
+  host.innerHTML = `
+    <div class="box py-3 px-4">
+      <div class="cal-filter-bar">
+        <span class="is-size-7 has-text-weight-bold has-text-grey mr-1">
+          <i class="fa-solid fa-filter mr-1"></i>表示カレンダー:
+        </span>
+        ${chipsHtml}
+        ${showAllBtn}
+      </div>
+    </div>
+  `;
+}
+
+function toggleCalendarVisibility(calName) {
+  if (visibleCalendarNames.has(calName)) {
+    visibleCalendarNames.delete(calName);
+  } else {
+    visibleCalendarNames.add(calName);
+  }
+  renderCalendarFilters();
+  renderActiveView();
+}
+window.toggleCalendarVisibility = toggleCalendarVisibility;
+
+function showAllCalendars() {
+  visibleCalendarNames = new Set(calendarMetas.map((c) => c.name));
+  renderCalendarFilters();
+  renderActiveView();
+}
+window.showAllCalendars = showAllCalendars;
+
+function getFilteredSchedules() {
+  if (calendarMetas.length === 0) return allSchedules;
+  return allSchedules.filter((item) => visibleCalendarNames.has(getCalDisplayName(item)));
+}
+
+// 表示形式の切り替え（月間 / 週間タイムグリッド / リスト）
 function switchScheduleView(view) {
-  currentScheduleView = view === 'list' ? 'list' : 'calendar';
+  if (view === 'week' || view === 'list') {
+    currentScheduleView = view;
+  } else {
+    currentScheduleView = 'calendar';
+  }
 
   const calView = document.getElementById('schedule-calendar-view');
+  const weekView = document.getElementById('schedule-week-view');
   const listView = document.getElementById('schedule-list-view');
-  const btnCal = document.getElementById('btn-view-calendar');
-  const btnList = document.getElementById('btn-view-list');
 
-  if (calView) {
-    calView.classList.toggle('hidden', currentScheduleView !== 'calendar');
-  }
-  if (listView) {
-    listView.classList.toggle('hidden', currentScheduleView !== 'list');
-  }
+  if (calView) calView.classList.toggle('hidden', currentScheduleView !== 'calendar');
+  if (weekView) weekView.classList.toggle('hidden', currentScheduleView !== 'week');
+  if (listView) listView.classList.toggle('hidden', currentScheduleView !== 'list');
 
-  if (btnCal) {
-    btnCal.classList.toggle('is-info', currentScheduleView === 'calendar');
-  }
-  if (btnList) {
-    btnList.classList.toggle('is-info', currentScheduleView === 'list');
-  }
-
-  // [data-view] 属性を持つカスタム切替ボタンにも対応
   document.querySelectorAll('[data-view]').forEach((btn) => {
     const isTarget = btn.dataset.view === currentScheduleView;
     btn.classList.toggle('is-info', isTarget);
     btn.classList.toggle('is-active', isTarget);
   });
 
-  if (currentScheduleView === 'calendar') {
-    renderScheduleCalendar();
-  } else {
-    renderScheduleList();
-  }
+  renderActiveView();
 }
 window.switchScheduleView = switchScheduleView;
+
+function renderActiveView() {
+  if (currentScheduleView === 'week') {
+    renderScheduleWeekGrid();
+  } else if (currentScheduleView === 'list') {
+    renderScheduleList();
+  } else {
+    renderScheduleCalendar();
+  }
+}
 
 function ensureScheduleDetailModal() {
   if (document.getElementById('schedule-detail-modal')) return;
@@ -84,13 +184,13 @@ async function loadFullSchedule() {
     const data = await res.json();
     allSchedules = Array.isArray(data.schedules) ? data.schedules : [];
 
-    // 初期表示は必ず「今月」にする（過去の予定に引っ張られるのを防止）
     const now = new Date();
     currentCalYear = now.getFullYear();
     currentCalMonth = now.getMonth();
+    currentWeekStart = getSundayOfDate(now);
 
-    renderScheduleCalendar();
-    renderScheduleList();
+    initCalendarFilters();
+    renderActiveView();
   } catch (e) {
     const errHtml = `<div class="notification is-danger is-light">予定の読み込みに失敗しました。</div>`;
     if (calContainer) calContainer.innerHTML = errHtml;
@@ -111,12 +211,25 @@ function changeScheduleMonth(delta) {
 }
 window.changeScheduleMonth = changeScheduleMonth;
 
+function changeScheduleWeek(deltaWeeks) {
+  const next = new Date(currentWeekStart);
+  next.setDate(next.getDate() + deltaWeeks * 7);
+  currentWeekStart = next;
+  renderScheduleWeekGrid();
+}
+window.changeScheduleWeek = changeScheduleWeek;
+
+function jumpScheduleWeekToday() {
+  currentWeekStart = getSundayOfDate(new Date());
+  renderScheduleWeekGrid();
+}
+window.jumpScheduleWeekToday = jumpScheduleWeekToday;
+
 function normalizeIsoDate(item) {
   if (!item) return '';
   if (item.isoDate && /^\d{4}-\d{2}-\d{2}$/.test(item.isoDate)) return item.isoDate;
 
   const raw = String(item.date || '').trim();
-  // 8桁連続（例: 20261210）にも対応
   const mCompact = raw.match(/^(\d{4})(\d{2})(\d{2})/);
   if (mCompact) {
     return `${mCompact[1]}-${mCompact[2]}-${mCompact[3]}`;
@@ -132,22 +245,54 @@ function normalizeIsoDate(item) {
   return '';
 }
 
+// 予定テキストから時間帯（分単位）を抽出（週間タイムグリッド配置用）
+function parseEventTimeRange(ev) {
+  if (ev.isAllDay) return { isTimed: false };
+  const raw = String(ev.time || '').trim();
+  if (!raw || raw.startsWith('終日')) return { isTimed: false };
+
+  const mRange = raw.match(/(\d{1,2}):(\d{2})\s*[〜~\-–－]\s*(\d{1,2}):(\d{2})/);
+  if (mRange) {
+    const sh = parseInt(mRange[1], 10);
+    const sm = parseInt(mRange[2], 10);
+    const eh = parseInt(mRange[3], 10);
+    const em = parseInt(mRange[4], 10);
+    if (sh <= 23 && eh <= 24) {
+      const startMin = sh * 60 + sm;
+      const endMin = Math.max(startMin + 30, eh * 60 + em);
+      const label = `${String(sh).padStart(2, '0')}:${String(sm).padStart(2, '0')}〜${String(eh).padStart(2, '0')}:${String(em).padStart(2, '0')}`;
+      return { isTimed: true, startMin, endMin, timeLabel: label };
+    }
+  }
+
+  const mSingle = raw.match(/(\d{1,2}):(\d{2})/);
+  if (mSingle) {
+    const sh = parseInt(mSingle[1], 10);
+    const sm = parseInt(mSingle[2], 10);
+    if (sh <= 23) {
+      const startMin = sh * 60 + sm;
+      const label = `${String(sh).padStart(2, '0')}:${String(sm).padStart(2, '0')}`;
+      return { isTimed: true, startMin, endMin: startMin + 60, timeLabel: label };
+    }
+  }
+
+  return { isTimed: false };
+}
+
+// 1. 月間カレンダー描画
 function renderScheduleCalendar() {
-  const container =
-    document.getElementById('schedule-calendar-view') ||
-    document.getElementById('schedule-page-list');
+  const container = document.getElementById('schedule-calendar-view');
   if (!container) return;
 
+  const filtered = getFilteredSchedules();
   const year = currentCalYear;
   const month = currentCalMonth;
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  const now = new Date();
-  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const todayIso = formatLocalIso(new Date());
 
   const eventsByDate = {};
-  allSchedules.forEach((item) => {
+  filtered.forEach((item) => {
     const key = normalizeIsoDate(item);
     if (!key) return;
     if (!eventsByDate[key]) eventsByDate[key] = [];
@@ -166,7 +311,6 @@ function renderScheduleCalendar() {
     const dayEvents = eventsByDate[iso] || [];
     const isToday = iso === todayIso;
 
-    // カレンダーマス目には追加項目を出さず、カレンダー名・時間のみ表示
     const badgesHtml = dayEvents
       .map((ev) => {
         const bgColor = ev.color || '#0ea5e9';
@@ -221,16 +365,204 @@ function renderScheduleCalendar() {
   `;
 }
 
+// 2. 週間タイムグリッド描画（横＝日付、縦＝時間）
+function renderScheduleWeekGrid() {
+  const container = document.getElementById('schedule-week-view');
+  if (!container) return;
+
+  const filtered = getFilteredSchedules();
+  const todayIso = formatLocalIso(new Date());
+  const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+
+  // 7日分の配列を生成
+  const weekDays = [];
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(currentWeekStart);
+    dt.setDate(dt.getDate() + i);
+    weekDays.push({
+      dateObj: dt,
+      iso: formatLocalIso(dt),
+      month: dt.getMonth() + 1,
+      day: dt.getDate(),
+      dowIdx: i,
+      dowLabel: weekdays[i],
+    });
+  }
+
+  const startDay = weekDays[0];
+  const endDay = weekDays[6];
+  const weekTitle = `${startDay.dateObj.getFullYear()}年${startDay.month}月${startDay.day}日 〜 ${endDay.month}月${endDay.day}日`;
+
+  // 表示する時間範囲を決定（基本 7:00〜22:00、早朝・深夜の予定があれば自動拡張）
+  let minHour = 7;
+  let maxHour = 22;
+
+  const allDayByIso = {};
+  const timedByIso = {};
+  weekDays.forEach((wd) => {
+    allDayByIso[wd.iso] = [];
+    timedByIso[wd.iso] = [];
+  });
+
+  filtered.forEach((ev) => {
+    const iso = normalizeIsoDate(ev);
+    if (!iso || !timedByIso[iso]) return;
+
+    const parsed = parseEventTimeRange(ev);
+    if (parsed.isTimed) {
+      minHour = Math.min(minHour, Math.floor(parsed.startMin / 60));
+      maxHour = Math.max(maxHour, Math.min(24, Math.ceil(parsed.endMin / 60)));
+      timedByIso[iso].push({ ev, ...parsed });
+    } else {
+      allDayByIso[iso].push(ev);
+    }
+  });
+
+  const HOUR_HEIGHT = 44; // 1時間あたりの高さ(px)
+  const totalHours = Math.max(1, maxHour - minHour);
+  const gridHeightPx = totalHours * HOUR_HEIGHT;
+
+  // 時間軸ラベル＆横罫線生成
+  let timeTicksHtml = '';
+  let hourLinesHtml = '';
+  for (let h = minHour; h <= maxHour; h++) {
+    const topPx = (h - minHour) * HOUR_HEIGHT;
+    if (h < maxHour) {
+      timeTicksHtml += `<div class="week-grid-hour-tick" style="top: ${topPx}px;">${h}:00</div>`;
+      hourLinesHtml += `<div class="week-grid-hour-line" style="top: ${topPx}px;"></div>`;
+    }
+  }
+
+  // 日付ヘッダー列
+  const headerColsHtml = weekDays
+    .map((wd) => {
+      const isToday = wd.iso === todayIso;
+      const colorClass = wd.dowIdx === 0 ? 'has-text-danger' : wd.dowIdx === 6 ? 'has-text-info' : '';
+      return `
+        <div class="week-grid-day-head ${isToday ? 'is-today' : ''}" onclick="openScheduleDayDetail('${wd.iso}')">
+          <div class="is-size-7 ${colorClass}">${wd.dowLabel}</div>
+          <div class="is-size-6 has-text-weight-bold ${colorClass}">${wd.month}/${wd.day}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  // 終日・時間未定行
+  const allDayColsHtml = weekDays
+    .map((wd) => {
+      const badges = (allDayByIso[wd.iso] || [])
+        .map((ev) => {
+          const bg = ev.color || '#0ea5e9';
+          const label = ev.title || ev.time || ev.calendarName || '予定';
+          return `<span class="schedule-cal-badge" style="background-color: ${escapeHtml(bg)};">${escapeHtml(label)}</span>`;
+        })
+        .join('');
+      return `<div class="week-grid-allday-cell" onclick="openScheduleDayDetail('${wd.iso}')">${badges}</div>`;
+    })
+    .join('');
+
+  // 時間指定イベント列
+  const dayColsHtml = weekDays
+    .map((wd) => {
+      const isToday = wd.iso === todayIso;
+      const items = (timedByIso[wd.iso] || []).sort((a, b) => a.startMin - b.startMin);
+
+      const blocksHtml = items
+        .map((item, idx) => {
+          const topPx = ((item.startMin - minHour * 60) / 60) * HOUR_HEIGHT;
+          const heightPx = Math.max(24, ((item.endMin - item.startMin) / 60) * HOUR_HEIGHT);
+          const bg = item.ev.color || '#0ea5e9';
+          const titleText = item.ev.title || item.ev.calendarName || item.ev.time || '予定';
+
+          // 同日に複数予定がある場合にわずかに横位置をずらして重なりを視認可能にする
+          const overlapCount = items.filter(
+            (other, oIdx) =>
+              oIdx < idx && other.startMin < item.endMin && other.endMin > item.startMin
+          ).length;
+          const leftPct = Math.min(36, overlapCount * 14);
+          const widthPct = 100 - leftPct - 2;
+
+          return `
+            <div
+              class="week-timed-event"
+              style="top: ${topPx}px; height: ${heightPx}px; left: ${leftPct + 1}%; width: ${widthPct}%; background-color: ${escapeHtml(bg)};"
+              onclick="event.stopPropagation(); openScheduleDayDetail('${wd.iso}')"
+            >
+              <div class="has-text-weight-bold" style="font-size: 0.68rem; opacity: 0.95;">${escapeHtml(item.timeLabel)}</div>
+              <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(titleText)}</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      return `
+        <div
+          class="week-grid-day-col ${isToday ? 'is-today' : ''}"
+          style="height: ${gridHeightPx}px;"
+          onclick="openScheduleDayDetail('${wd.iso}')"
+        >
+          ${hourLinesHtml}
+          ${blocksHtml}
+        </div>
+      `;
+    })
+    .join('');
+
+  container.innerHTML = `
+    <div class="box">
+      <div class="level is-mobile mb-3" style="flex-wrap: wrap; gap: 0.5rem;">
+        <div class="level-left">
+          <div class="buttons has-addons mb-0">
+            <button type="button" class="button is-small is-light" onclick="changeScheduleWeek(-1)">
+              <span class="icon"><i class="fa-solid fa-chevron-left"></i></span>
+              <span>前週</span>
+            </button>
+            <button type="button" class="button is-small is-light" onclick="jumpScheduleWeekToday()">今週</button>
+            <button type="button" class="button is-small is-light" onclick="changeScheduleWeek(1)">
+              <span>次週</span>
+              <span class="icon"><i class="fa-solid fa-chevron-right"></i></span>
+            </button>
+          </div>
+        </div>
+        <div class="level-right">
+          <h2 class="title is-5 mb-0">${weekTitle}</h2>
+        </div>
+      </div>
+
+      <div class="week-grid-scroll">
+        <div class="week-grid-board">
+          <div class="week-grid-row week-grid-header">
+            <div class="week-grid-axis-label">日時</div>
+            ${headerColsHtml}
+          </div>
+          <div class="week-grid-row week-grid-allday">
+            <div class="week-grid-axis-label">終日/他</div>
+            ${allDayColsHtml}
+          </div>
+          <div class="week-grid-row week-grid-body">
+            <div class="week-grid-time-col" style="height: ${gridHeightPx}px;">
+              ${timeTicksHtml}
+            </div>
+            ${dayColsHtml}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// 3. リスト描画
 function renderScheduleList() {
   const container = document.getElementById('schedule-page-list');
   if (!container) return;
 
-  if (allSchedules.length === 0) {
-    container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません。</div></div>`;
+  const filtered = getFilteredSchedules();
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">表示対象の活動予定はありません。</div></div>`;
     return;
   }
 
-  container.innerHTML = allSchedules
+  container.innerHTML = filtered
     .map((item, idx) => {
       const iso = normalizeIsoDate(item);
       const badgeColor = item.color || '#0ea5e9';
@@ -250,9 +582,10 @@ function renderScheduleList() {
     .join('');
 }
 
-// 日付クリック時の詳細モーダル（追加項目を「名前:そのセルに書いてあること」で表示）
+// 日付クリック時の詳細モーダル（表示中のカレンダーのみ対象・追加項目は「名前:そのセルに書いてあること」）
 function openScheduleDayDetail(isoDate) {
-  const dayEvents = allSchedules.filter((item) => normalizeIsoDate(item) === isoDate);
+  const filtered = getFilteredSchedules();
+  const dayEvents = filtered.filter((item) => normalizeIsoDate(item) === isoDate);
   const titleEl = document.getElementById('schedule-detail-modal-title');
   const bodyEl = document.getElementById('schedule-detail-modal-body');
   if (!titleEl || !bodyEl) return;
@@ -261,14 +594,13 @@ function openScheduleDayDetail(isoDate) {
   titleEl.textContent = y && m && d ? `${y}年${m}月${d}日の予定詳細` : '活動予定の詳細';
 
   if (dayEvents.length === 0) {
-    bodyEl.innerHTML = `<p class="has-text-grey">この日の活動予定はありません。</p>`;
+    bodyEl.innerHTML = `<p class="has-text-grey">この日の表示中の活動予定はありません。</p>`;
   } else {
     bodyEl.innerHTML = dayEvents
       .map((ev) => {
         const badgeColor = ev.color || '#0ea5e9';
         const extras = Array.isArray(ev.extras) ? ev.extras : [];
 
-        // 追加項目を「名前:そのセルに書いてあること」の形式で描画
         const extrasHtml = extras
           .filter((ex) => ex && ex.label && String(ex.value || '').trim() !== '')
           .map(

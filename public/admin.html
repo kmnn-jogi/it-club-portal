@@ -1094,8 +1094,10 @@
             title="メニューを開く/閉じる">
             <i class="fa-solid fa-bars fa-lg"></i>
           </button>
-          <a class="is-flex is-align-items-center has-text-weight-bold is-size-4" href="/portal" style="color: inherit;">
-            <span class="icon is-medium has-text-info mr-2" data-site-logo><i class="fa-solid fa-laptop-code"></i></span>
+          <a class="is-flex is-align-items-center has-text-weight-bold is-size-4" href="/portal"
+            style="color: inherit;">
+            <span class="icon is-medium has-text-info mr-2" data-site-logo><i
+                class="fa-solid fa-laptop-code"></i></span>
             <span data-site-name>情報技術部</span>
           </a>
           <span class="tag is-info is-light has-text-weight-semibold ml-3 is-hidden-mobile">幹部管理ダッシュボード</span>
@@ -1221,7 +1223,8 @@
           </div>
           <ul class="admin-sidebar-list">
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-site-general" data-group="サイト設定・分析" data-label="サイト全体・表示設定" onclick="switchAdminTab('tab-site-general')">
+              <button type="button" class="admin-sidebar-item" data-tab="tab-site-general" data-group="サイト設定・分析"
+                data-label="サイト全体・表示設定" onclick="switchAdminTab('tab-site-general')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-sliders"></i></span>
                   <span>サイト全体・表示設定</span>
@@ -2132,12 +2135,14 @@
               </div>
               <div class="field">
                 <label class="label">Google Form URL または &lt;iframe&gt; 埋め込みコード（必須）</label>
-                <input id="form-url" class="input" type="text" placeholder="https://docs.google.com/forms/d/e/.../viewform または <iframe ...>" />
+                <input id="form-url" class="input" type="text"
+                  placeholder="https://docs.google.com/forms/d/e/.../viewform または <iframe ...>" />
                 <p class="help">※共有URLまたはGoogle Formの「送信 → &lt;&gt;埋め込みHTML」をそのまま貼り付けできます。</p>
               </div>
               <div class="field">
                 <label class="label">案内文・補足説明（任意）</label>
-                <textarea id="form-description" class="textarea" rows="2" placeholder="回答対象者や注意事項などを記入してください"></textarea>
+                <textarea id="form-description" class="textarea" rows="2"
+                  placeholder="回答対象者や注意事項などを記入してください"></textarea>
               </div>
               <div class="columns is-vcentered">
                 <div class="column is-4">
@@ -2153,7 +2158,8 @@
                   </label>
                 </div>
                 <div class="column is-4 has-text-right">
-                  <button type="button" class="button is-light mr-2 hidden" id="btn-cancel-form-edit" onclick="resetFormEditor()">キャンセル</button>
+                  <button type="button" class="button is-light mr-2 hidden" id="btn-cancel-form-edit"
+                    onclick="resetFormEditor()">キャンセル</button>
                   <button type="button" class="button is-info" onclick="saveAdminForm()">
                     <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
                     <span id="form-submit-label">アンケートを追加する</span>
@@ -2183,14 +2189,16 @@
                   <div class="field">
                     <label class="label">サイト名（部活名・団体名）</label>
                     <div class="control">
-                      <input id="set-site-name" class="input" type="text" placeholder="例：情報技術部" oninput="updateSiteBrandingPreview()" />
+                      <input id="set-site-name" class="input" type="text" placeholder="例：情報技術部"
+                        oninput="updateSiteBrandingPreview()" />
                     </div>
                   </div>
 
                   <div class="field">
                     <label class="label">ポータル見出しサブタイトル</label>
                     <div class="control">
-                      <input id="set-site-subtitle" class="input" type="text" placeholder="例：スケジュール・共有ドライブ・作品一覧" oninput="updateSiteBrandingPreview()" />
+                      <input id="set-site-subtitle" class="input" type="text" placeholder="例：スケジュール・共有ドライブ・作品一覧"
+                        oninput="updateSiteBrandingPreview()" />
                     </div>
                   </div>
 
@@ -2198,7 +2206,8 @@
                     <label class="label">サイト名の横に表示するロゴ</label>
                     <div class="control mb-2">
                       <label class="radio mr-4">
-                        <input type="radio" name="site-logo-mode" value="icon" checked onchange="toggleSiteLogoMode()" />
+                        <input type="radio" name="site-logo-mode" value="icon" checked
+                          onchange="toggleSiteLogoMode()" />
                         <span>アイコンから選択</span>
                       </label>
                       <label class="radio">
@@ -2216,11 +2225,13 @@
                     <!-- カスタム画像URL・アップロード -->
                     <div id="site-logo-image-picker" class="mt-2 hidden">
                       <div class="control mb-2">
-                        <input id="set-site-logo-image" class="input" type="text" placeholder="https://example.com/logo.png" oninput="updateSiteBrandingPreview()" />
+                        <input id="set-site-logo-image" class="input" type="text"
+                          placeholder="https://example.com/logo.png" oninput="updateSiteBrandingPreview()" />
                       </div>
                       <div class="file is-small is-info">
                         <label class="file-label">
-                          <input class="file-input" type="file" accept="image/*" onchange="handleSiteLogoImageUpload(event)" />
+                          <input class="file-input" type="file" accept="image/*"
+                            onchange="handleSiteLogoImageUpload(event)" />
                           <span class="file-cta">
                             <span class="file-icon"><i class="fa-solid fa-upload"></i></span>
                             <span class="file-label">ロゴ画像をアップロード（自動リサイズ）</span>
@@ -2234,21 +2245,31 @@
                     <label class="label">サイト全体のメインカラー</label>
                     <div class="field has-addons mb-2">
                       <div class="control">
-                        <input id="set-site-main-color" class="input" type="color" value="#0ea5e9" oninput="updateSiteBrandingPreview()" style="width: 68px; height: 40px; padding: 4px;" />
+                        <input id="set-site-main-color" class="input" type="color" value="#0ea5e9"
+                          oninput="updateSiteBrandingPreview()" style="width: 68px; height: 40px; padding: 4px;" />
                       </div>
                       <div class="control is-expanded">
-                        <input id="set-site-main-color-text" class="input" type="text" value="#0ea5e9" oninput="syncSiteMainColorText(this.value)" />
+                        <input id="set-site-main-color-text" class="input" type="text" value="#0ea5e9"
+                          oninput="syncSiteMainColorText(this.value)" />
                       </div>
                     </div>
                     <div class="buttons are-small" id="site-color-presets">
-                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#0ea5e9')"><span class="color-dot mr-1" style="background:#0ea5e9;"></span>スカイブルー</button>
-                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#2563eb')"><span class="color-dot mr-1" style="background:#2563eb;"></span>ロイヤルブルー</button>
-                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#10b981')"><span class="color-dot mr-1" style="background:#10b981;"></span>エメラルド</button>
-                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#0d9488')"><span class="color-dot mr-1" style="background:#0d9488;"></span>ティール</button>
-                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#7c3aed')"><span class="color-dot mr-1" style="background:#7c3aed;"></span>バイオレット</button>
-                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#e11d48')"><span class="color-dot mr-1" style="background:#e11d48;"></span>ローズ</button>
-                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#ea580c')"><span class="color-dot mr-1" style="background:#ea580c;"></span>オレンジ</button>
-                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#334155')"><span class="color-dot mr-1" style="background:#334155;"></span>スレート</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#0ea5e9')"><span
+                          class="color-dot mr-1" style="background:#0ea5e9;"></span>スカイブルー</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#2563eb')"><span
+                          class="color-dot mr-1" style="background:#2563eb;"></span>ロイヤルブルー</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#10b981')"><span
+                          class="color-dot mr-1" style="background:#10b981;"></span>エメラルド</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#0d9488')"><span
+                          class="color-dot mr-1" style="background:#0d9488;"></span>ティール</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#7c3aed')"><span
+                          class="color-dot mr-1" style="background:#7c3aed;"></span>バイオレット</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#e11d48')"><span
+                          class="color-dot mr-1" style="background:#e11d48;"></span>ローズ</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#ea580c')"><span
+                          class="color-dot mr-1" style="background:#ea580c;"></span>オレンジ</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#334155')"><span
+                          class="color-dot mr-1" style="background:#334155;"></span>スレート</button>
                     </div>
                   </div>
                 </div>
@@ -2258,17 +2279,21 @@
                   <label class="label">表示プレビュー</label>
                   <div class="box p-4" style="border: 1px solid rgba(148, 163, 184, 0.35);">
                     <p class="is-size-7 has-text-grey mb-2">ナビゲーションバー表示イメージ：</p>
-                    <div class="p-3 mb-3" style="border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); display: flex; align-items: center; gap: 0.6rem;">
-                      <span id="preview-site-logo" style="font-size: 1.35rem; color: #0ea5e9; display: inline-flex; align-items: center;">
+                    <div class="p-3 mb-3"
+                      style="border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); display: flex; align-items: center; gap: 0.6rem;">
+                      <span id="preview-site-logo"
+                        style="font-size: 1.35rem; color: #0ea5e9; display: inline-flex; align-items: center;">
                         <i class="fa-solid fa-laptop-code"></i>
                       </span>
                       <strong id="preview-site-name" class="is-size-5">情報技術部</strong>
                     </div>
 
                     <p class="is-size-7 has-text-grey mb-2">ヒーロー・ボタンカラーイメージ：</p>
-                    <div id="preview-site-banner" class="p-4 has-text-centered has-text-white" style="border-radius: 8px; background: #0ea5e9;">
+                    <div id="preview-site-banner" class="p-4 has-text-centered has-text-white"
+                      style="border-radius: 8px; background: #0ea5e9;">
                       <p id="preview-site-banner-title" class="title is-5 has-text-white mb-1">情報技術部</p>
-                      <p id="preview-site-banner-sub" class="is-size-7 mb-3" style="opacity: 0.92;">スケジュール・共有ドライブ・作品一覧</p>
+                      <p id="preview-site-banner-sub" class="is-size-7 mb-3" style="opacity: 0.92;">スケジュール・共有ドライブ・作品一覧
+                      </p>
                       <span class="tag is-white has-text-weight-bold">アクセント・リンク色プレビュー</span>
                     </div>
                   </div>
@@ -2576,7 +2601,8 @@
 
               <div class="field">
                 <label class="label" id="cal-url-label">スプレッドシート URL（必須）</label>
-                <input id="cal-url" class="input" type="text" placeholder="https://docs.google.com/spreadsheets/d/..." />
+                <input id="cal-url" class="input" type="text"
+                  placeholder="https://docs.google.com/spreadsheets/d/..." />
               </div>
 
               <!-- スプレッドシート専用詳細設定 -->
@@ -2647,7 +2673,8 @@
                   </label>
                 </div>
                 <div class="level-right">
-                  <button type="button" class="button is-light mr-2 hidden" id="btn-cancel-cal-edit" onclick="resetCalendarEditor()">キャンセル</button>
+                  <button type="button" class="button is-light mr-2 hidden" id="btn-cancel-cal-edit"
+                    onclick="resetCalendarEditor()">キャンセル</button>
                   <button type="button" class="button is-info" onclick="saveAdminCalendar()">
                     <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
                     <span id="cal-submit-label">カレンダーを追加する</span>
@@ -2778,6 +2805,13 @@
             <input id="link-modal-url" class="input" type="url" placeholder="https://..."
               onkeydown="if(event.key==='Enter') confirmInsertLink()" />
             <span class="icon is-small is-left"><i class="fa-solid fa-link"></i></span>
+          </div>
+          <div class="field">
+            <label class="checkbox">
+              <input id="form-button-only" type="checkbox" />
+              <span class="ml-1 has-text-weight-semibold">ファイル提出系フォーム（埋め込みせずボタンのみ表示する）</span>
+            </label>
+            <p class="help">※Googleフォームに「ファイルのアップロード」項目がある場合、埋め込み表示ができないためチェックを入れてください。</p>
           </div>
         </div>
         <div class="field" id="link-modal-label-field">

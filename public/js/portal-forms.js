@@ -74,3 +74,104 @@ async function loadPortalForms() {
     container.innerHTML = `<div class="notification is-danger is-light">アンケートの読み込みに失敗しました。</div>`;
   }
 }
+
+// =============================================================
+// フォーム・アンケート一覧スクリプト（/portal/forms/index.html）
+// =============================================================
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!(await requirePortalAuth())) return;
+  document.getElementById('main-app-container')?.classList.remove('hidden');
+
+  await fetchPortalPublicData();
+  applyHeroDesign(appData.settings || {}, 'forms-hero-section');
+  renderPortalForms();
+});
+
+function toEmbedFormUrl(rawUrl) {
+  const safe = ensureAbsoluteUrl(rawUrl);
+  if (safe.includes('docs.google.com/forms') && safe.includes('/viewform')) {
+    return safe.includes('embedded=true')
+      ? safe
+      : `${safe}${safe.includes('?') ? '&' : '?'}embedded=true`;
+  }
+  return safe;
+}
+
+function renderPortalForms() {
+  const container =
+    document.getElementById('forms-page-list') ||
+    document.getElementById('forms-list');
+  if (!container) return;
+
+  const forms = appData.forms || [];
+  if (forms.length === 0) {
+    container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">現在公開されているフォームはありません。</div></div>`;
+    return;
+  }
+
+  container.innerHTML = forms
+    .map((item) => {
+      const safeUrl = ensureAbsoluteUrl(item.url);
+      const isButtonOnly = item.display_mode === 'button';
+
+      // ファイル提出系など「ボタンのみ表示」モードの場合
+      if (isButtonOnly) {
+        return `
+          <div class="column is-12-tablet is-6-desktop">
+            <div class="box" style="height: 100%; display: flex; flex-direction: column; justify-content: space-between; border-left: 5px solid var(--aqua-primary);">
+              <div>
+                <span class="tag is-info is-light mb-2">
+                  <span class="icon is-small mr-1"><i class="fa-solid fa-file-arrow-up"></i></span>
+                  <span>ファイル提出・外部フォーム</span>
+                </span>
+                <h2 class="title is-4 mb-2">${escapeHtml(item.title)}</h2>
+                ${
+                  item.description
+                    ? `<p class="has-text-grey mb-3" style="white-space: pre-wrap;">${escapeHtml(item.description)}</p>`
+                    : ''
+                }
+              </div>
+              <div class="mt-3">
+                <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="button is-info is-fullwidth">
+                  <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                  <span>フォームを開いて回答・提出する</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // 通常埋め込みモード（背景白固定で透けない表示）
+      const embedUrl = toEmbedFormUrl(item.url);
+      return `
+        <div class="column is-12">
+          <div class="box">
+            <div class="level is-mobile mb-3" style="flex-wrap: wrap; gap: 0.5rem;">
+              <div class="level-left">
+                <div>
+                  <h2 class="title is-4 mb-1">${escapeHtml(item.title)}</h2>
+                  ${
+                    item.description
+                      ? `<p class="is-size-6 has-text-grey mb-0">${escapeHtml(item.description)}</p>`
+                      : ''
+                  }
+                </div>
+              </div>
+              <div class="level-right">
+                <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="button is-small is-info is-light">
+                  <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                  <span>別タブで開く</span>
+                </a>
+              </div>
+            </div>
+            <div class="form-embed-wrapper">
+              <iframe src="${escapeHtml(embedUrl)}" height="680" loading="lazy">読み込んでいます…</iframe>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}

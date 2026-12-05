@@ -23,7 +23,47 @@
       overflow-y: auto;
     }
 
-    /* カレンダーグリッド */
+    /* カレンダー項目フィルターチップ */
+    .cal-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .cal-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      background-color: var(--bulma-scheme-main, #ffffff);
+      color: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .cal-filter-chip:hover {
+      border-color: var(--aqua-primary);
+    }
+
+    .cal-filter-chip.is-off {
+      opacity: 0.42;
+      text-decoration: line-through;
+    }
+
+    .cal-filter-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ================= 月間カレンダーグリッド ================= */
     .schedule-cal-grid {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -55,7 +95,7 @@
 
     .schedule-cal-cell.is-today {
       border-color: var(--aqua-primary);
-      background-color: rgba(14, 165, 233, 0.05);
+      background-color: rgba(14, 165, 233, 0.06);
     }
 
     .schedule-cal-badge {
@@ -68,6 +108,134 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    /* ================= 週間タイムグリッド（横＝日付、縦＝時間） ================= */
+    .week-grid-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 10px;
+    }
+
+    .week-grid-board {
+      min-width: 680px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .week-grid-row {
+      display: grid;
+      grid-template-columns: 56px repeat(7, minmax(0, 1fr));
+    }
+
+    .week-grid-header {
+      border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+      background-color: rgba(14, 165, 233, 0.05);
+    }
+
+    .week-grid-day-head {
+      padding: 0.5rem 0.25rem;
+      text-align: center;
+      border-left: 1px solid rgba(148, 163, 184, 0.22);
+      cursor: pointer;
+    }
+
+    .week-grid-day-head:hover {
+      background-color: rgba(14, 165, 233, 0.1);
+    }
+
+    .week-grid-day-head.is-today {
+      background-color: rgba(14, 165, 233, 0.14);
+      font-weight: 700;
+    }
+
+    .week-grid-allday {
+      border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+      background-color: rgba(148, 163, 184, 0.04);
+    }
+
+    .week-grid-axis-label {
+      font-size: 0.7rem;
+      color: #64748b;
+      text-align: right;
+      padding-right: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .week-grid-allday-cell {
+      border-left: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 4px;
+      min-height: 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      cursor: pointer;
+    }
+
+    .week-grid-allday-cell:hover {
+      background-color: rgba(14, 165, 233, 0.05);
+    }
+
+    .week-grid-body {
+      position: relative;
+    }
+
+    .week-grid-time-col {
+      position: relative;
+      border-right: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .week-grid-hour-tick {
+      position: absolute;
+      left: 0;
+      right: 6px;
+      transform: translateY(-50%);
+      font-size: 0.7rem;
+      color: #64748b;
+      text-align: right;
+      pointer-events: none;
+    }
+
+    .week-grid-day-col {
+      position: relative;
+      border-left: 1px solid rgba(148, 163, 184, 0.22);
+      cursor: pointer;
+    }
+
+    .week-grid-day-col.is-today {
+      background-color: rgba(14, 165, 233, 0.03);
+    }
+
+    .week-grid-hour-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      pointer-events: none;
+    }
+
+    .week-timed-event {
+      position: absolute;
+      border-radius: 6px;
+      padding: 3px 5px;
+      color: #ffffff;
+      font-size: 0.72rem;
+      line-height: 1.25;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      transition: transform 0.12s ease, filter 0.12s ease;
+      z-index: 2;
+    }
+
+    .week-timed-event:hover {
+      filter: brightness(1.06);
+      z-index: 5;
     }
 
     .schedule-extra-list {
@@ -112,10 +280,13 @@
 
     <section class="section">
       <div class="container">
-        <!-- 表示切替ボタン -->
-        <div class="level is-mobile mb-4">
+        <!-- カレンダー項目ごとの表示・非表示フィルター -->
+        <div id="schedule-calendar-filters" class="mb-4"></div>
+
+        <!-- 表示切替バー -->
+        <div class="level is-mobile mb-4" style="flex-wrap: wrap; gap: 0.5rem;">
           <div class="level-left">
-            <p class="is-size-7 has-text-grey">日付をクリックすると詳細を確認できます</p>
+            <p class="is-size-7 has-text-grey">日付や予定をクリックすると詳細を確認できます</p>
           </div>
           <div class="level-right">
             <div class="buttons has-addons mb-0">
@@ -127,7 +298,17 @@
                 onclick="switchScheduleView('calendar')"
               >
                 <span class="icon is-small"><i class="fa-regular fa-calendar"></i></span>
-                <span>カレンダー</span>
+                <span>月間</span>
+              </button>
+              <button
+                type="button"
+                id="btn-view-week"
+                class="button is-small"
+                data-view="week"
+                onclick="switchScheduleView('week')"
+              >
+                <span class="icon is-small"><i class="fa-solid fa-table-columns"></i></span>
+                <span>週間（時間軸）</span>
               </button>
               <button
                 type="button"
@@ -143,12 +324,15 @@
           </div>
         </div>
 
-        <!-- カレンダー表示ビュー -->
+        <!-- 1. 月間カレンダー表示ビュー -->
         <div id="schedule-calendar-view">
           <progress class="progress is-small is-info" max="100">読み込み中...</progress>
         </div>
 
-        <!-- リスト表示ビュー -->
+        <!-- 2. 週間タイムグリッド表示ビュー（横＝日付、縦＝時間） -->
+        <div id="schedule-week-view" class="hidden"></div>
+
+        <!-- 3. リスト表示ビュー -->
         <div id="schedule-list-view" class="hidden">
           <div id="schedule-page-list" class="columns is-multiline"></div>
         </div>
