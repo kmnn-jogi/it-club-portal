@@ -43,6 +43,123 @@ function parseCSVLine(line) {
   return result;
 }
 
+function unfoldIcalLines(icsText) {
+  return icsText.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+}
+
+function parseIcalDateValue(rawVal) {
+  const val = rawVal.includes(':') ? rawVal.split(':').pop().trim() : rawVal.trim();
+  const mDateOnly = val.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (mDateOnly) {
+    const y = Number(mDateOnly[1]);
+    const mo = Number(mDateOnly[2]) - 1;
+    const d = Number(mDateOnly[3]);
+    return { date: new Date(Date.UTC(y, mo, d)), allDay: true };
+  }
+  const mDateTime = val.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/);
+  if (mDateTime) {
+    const y = Number(mDateTime[1]);
+    const mo = Number(mDateTime[2]) - 1;
+    const d = Number(mDateTime[3]);
+    const hh = Number(mDateTime[4]);
+    const mm = Number(mDateTime[5]);
+    const ss = Number(mDateTime[6]);
+    if (mDateTime[7] === 'Z') {
+      const jst = new Date(Date.UTC(y, mo, d, hh + 9, mm, ss));
+      return { date: jst, allDay: false };
+    }
+    return { date: new Date(Date.UTC(y, mo, d, hh, mm, ss)), allDay: false };
+  }
+  return null;
+}
+
+function formatJstDateLabel(dt) {
+  const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+  const y = dt.getUTCFullYear();
+  const m = dt.getUTCMonth() + 1;
+  const d = dt.getUTCDate();
+  const w = weekdays[dt.getUTCDay()];
+  return `${y}/${m}/${d} (${w})`;
+}
+
+function formatJstTimeLabel(dt) {
+  const hh = String(dt.getUTCHours()).padStart(2, '0');
+  const mm = String(dt.getUTCMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+function parseIcalEvents(icsText, source, todayStart) {
+  const lines = unfoldIcalLines(icsText);
+  const events = [];
+  let inEvent = false;
+  let cur = {};
+
+  const filterMode = source.filter_mode || 'exclude';
+  const keywords = (source.filter_keywords || '')
+    .split(/[,、\n]/)
+    .map((k) => k.trim())
+    .filter(Boolean);
+
+  for (const line of lines) {
+    if (line === 'BEGIN:VEVENT') {
+      inEvent = true;
+      cur = {};
+    } else if (line === 'END:VEVENT' && inEvent) {
+      inEvent = false;
+      if (!cur.dtstart) continue;
+      const startInfo = parseIcalDateValue(cur.dtstart);
+      if (!startInfo) continue;
+
+      const eventDayUtc = new Date(
+        Date.UTC(startInfo.date.getUTCFullYear(), startInfo.date.getUTCMonth(), startInfo.date.getUTCDate())
+      );
+      if (eventDayUtc.getTime() < todayStart.getTime()) continue;
+
+      const summary = (cur.summary || '予定').replace(/\\n/g, ' ').replace(/\\,/g, ',');
+      const location = (cur.location || '').replace(/\\n/g, ' ').replace(/\\,/g, ',');
+      const desc = (cur.description || '').replace(/\\n/g, ' ').replace(/\\,/g, ',');
+
+      let timeLabel = '終日';
+      if (!startInfo.allDay) {
+        const startStr = formatJstTimeLabel(startInfo.date);
+        const endInfo = cur.dtend ? parseIcalDateValue(cur.dtend) : null;
+        timeLabel = endInfo && !endInfo.allDay ? `${startStr}〜${formatJstTimeLabel(endInfo.date)}` : startStr;
+      }
+
+      const extras = [{ label: '予定', value: summary }];
+      if (location) extras.push({ label: '場所', value: location });
+      if (desc) extras.push({ label: '詳細', value: desc });
+
+      if (keywords.length > 0) {
+        const combined = `${summary} ${location} ${desc}`;
+        const hit = keywords.some((kw) => combined.includes(kw));
+        if (filterMode === 'exclude' && hit) continue;
+        if (filterMode === 'include' && !hit) continue;
+      }
+
+      events.push({
+        sourceId: source.id,
+        sourceName: source.name,
+        sourceColor: source.color || '#0ea5e9',
+        sourceType: 'ical',
+        isoDate: eventDayUtc.toISOString().slice(0, 10),
+        sortTs: startInfo.date.getTime(),
+        date: formatJstDateLabel(eventDayUtc),
+        time: timeLabel,
+        title: summary,
+        extras,
+      });
+    } else if (inEvent) {
+      if (line.startsWith('DTSTART')) cur.dtstart = line;
+      else if (line.startsWith('DTEND')) cur.dtend = line;
+      else if (line.startsWith('SUMMARY:')) cur.summary = line.slice(8);
+      else if (line.startsWith('LOCATION:')) cur.location = line.slice(9);
+      else if (line.startsWith('DESCRIPTION:')) cur.description = line.slice(12);
+    }
+  }
+  return events;
+}
+
 // 必要なテーブル・カラムを自動補完
 async function ensureSchema(db) {
   await db.prepare(
@@ -112,6 +229,40 @@ async function ensureSchema(db) {
     "ALTER TABLE work_requests ADD COLUMN page_template TEXT DEFAULT 'standard'",
     "ALTER TABLE work_requests ADD COLUMN page_content TEXT DEFAULT ''",
   ];
+
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS calendar_sources (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      source_type TEXT DEFAULT 'sheet',
+      color TEXT DEFAULT '#0ea5e9',
+      url TEXT NOT NULL,
+      sheet_page TEXT DEFAULT '',
+      date_range TEXT DEFAULT 'A2:A100',
+      time_range TEXT DEFAULT 'B2:B100',
+      extra_columns TEXT DEFAULT '[]',
+      filter_mode TEXT DEFAULT 'exclude',
+      filter_keywords TEXT DEFAULT '',
+      is_active INTEGER DEFAULT 1,
+      sort_order INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`
+  ).run();
+
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS surveys (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      description TEXT DEFAULT '',
+      form_url TEXT NOT NULL,
+      embed_height INTEGER DEFAULT 680,
+      deadline TEXT DEFAULT '',
+      is_active INTEGER DEFAULT 1,
+      sort_order INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`
+  ).run();
+
   for (const q of alterQueries) {
     try {
       await db.prepare(q).run();
@@ -588,55 +739,46 @@ export async function onRequest(context) {
     }
 
     // 3. Google スプレッドシートから予定を取得
+    // 3. 複数カレンダー（スプレッドシート＋iCal）から活動予定を統合取得
     if (path === '/schedule' && method === 'GET') {
-      const settingsRes = await env.DB.prepare('SELECT key, value FROM settings').all();
-      const settings = {};
-      settingsRes.results.forEach((row) => (settings[row.key] = row.value));
+      const limitParam = parseInt(url.searchParams.get('limit') || '0', 10);
+      const sourcesRes = await env.DB.prepare(
+        'SELECT * FROM calendar_sources WHERE COALESCE(is_active, 1) = 1 ORDER BY sort_order ASC, id ASC'
+      ).all();
+      let sources = sourcesRes.results || [];
 
-      const sheetUrl = settings.sheet_url || '';
-      if (!sheetUrl) return json({ schedules: [] });
-
-      const match = sheetUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
-      if (!match) return json({ schedules: [], error: 'URL形式が不正です' });
-
-      const spreadsheetId = match[1];
-      const sheetPage = (settings.sheet_page || '').trim();
-
-      let csvUrl = '';
-      if (sheetPage !== '') {
-        if (/^\d+$/.test(sheetPage)) {
-          const sheetIndex = Math.max(0, parseInt(sheetPage, 10) - 1);
-          csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${sheetIndex}`;
-        } else {
-          csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetPage)}`;
+      // 旧単一スプレッドシート設定の自動フォールバック移行
+      if (sources.length === 0) {
+        const settingsRes = await env.DB.prepare('SELECT key, value FROM settings').all();
+        const s = {};
+        (settingsRes.results || []).forEach((r) => (s[r.key] = r.value));
+        if (s.sheet_url) {
+          sources = [
+            {
+              id: 0,
+              name: '活動予定',
+              source_type: 'sheet',
+              color: s.site_main_color || '#0ea5e9',
+              url: s.sheet_url,
+              sheet_page: s.sheet_page || '',
+              date_range: s.sheet_date_range || 'A2:A100',
+              time_range: s.sheet_time_range || 'B2:B100',
+              extra_columns: '[]',
+              filter_mode: s.sheet_filter_mode || 'exclude',
+              filter_keywords: s.sheet_filter_keywords || '',
+            },
+          ];
         }
-      } else {
-        const gidMatch = sheetUrl.match(/[?&#]gid=(\d+)/);
-        const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : '';
-        csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv${gidParam}`;
       }
 
-      const csvRes = await fetch(csvUrl);
-      if (!csvRes.ok) {
-        return json({ schedules: [], error: 'スプレッドシートが公開設定になっていないか、指定したシートが見つかりません' });
+      if (sources.length === 0) {
+        return json({ schedules: [], sources: [] });
       }
-
-      const csvText = await csvRes.text();
-      const rows = csvText.split(/\r?\n/).map(parseCSVLine);
-
-      const dateRange = parseA1Range(settings.sheet_date_range || 'A2:A100', 0, 1, 99);
-      const timeRange = parseA1Range(settings.sheet_time_range || 'B2:B100', 1, 1, 99);
-
-      const filterMode = settings.sheet_filter_mode || 'exclude';
-      const keywords = (settings.sheet_filter_keywords || '')
-        .split(/[,、\n]/)
-        .map((k) => k.trim())
-        .filter(Boolean);
 
       const nowJst = new Date(Date.now() + 9 * 60 * 60 * 1000);
       const todayStart = new Date(Date.UTC(nowJst.getUTCFullYear(), nowJst.getUTCMonth(), nowJst.getUTCDate()));
 
-      const parseScheduleDate = (str) => {
+      const parseSheetDate = (str) => {
         const m = str.match(/(?:(\d{4})[\/\-年])?\s*(\d{1,2})[\/\-月](\d{1,2})/);
         if (!m) return null;
         const y = m[1] ? parseInt(m[1], 10) : nowJst.getUTCFullYear();
@@ -649,43 +791,132 @@ export async function onRequest(context) {
         return dt;
       };
 
-      const schedules = [];
-      const count = dateRange.endRow - dateRange.startRow + 1;
+      const fetchSourceEvents = async (src) => {
+        try {
+          if (src.source_type === 'ical') {
+            const targetUrl = src.url.trim().replace(/^webcal:\/\//i, 'https://');
+            const res = await fetch(targetUrl);
+            if (!res.ok) return [];
+            const icsText = await res.text();
+            return parseIcalEvents(icsText, src, todayStart);
+          }
 
-      for (let i = 0; i < count; i++) {
-        const dRowIdx = dateRange.startRow + i;
-        const tRowIdx = timeRange.startRow + i;
-        if (dRowIdx >= rows.length) break;
+          const match = (src.url || '').match(/\/d\/([a-zA-Z0-9-_]+)/);
+          if (!match) return [];
+          const spreadsheetId = match[1];
+          const sheetPage = (src.sheet_page || '').trim();
+          let csvUrl = '';
+          if (sheetPage !== '') {
+            if (/^\d+$/.test(sheetPage)) {
+              const sheetIndex = Math.max(0, parseInt(sheetPage, 10) - 1);
+              csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${sheetIndex}`;
+            } else {
+              csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetPage)}`;
+            }
+          } else {
+            const gidMatch = src.url.match(/[?&#]gid=(\d+)/);
+            const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : '';
+            csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv${gidParam}`;
+          }
 
-        const dateVal = (rows[dRowIdx][dateRange.col] || '').trim();
-        const timeVal =
-          tRowIdx < rows.length && rows[tRowIdx][timeRange.col]
-            ? rows[tRowIdx][timeRange.col].trim()
-            : '';
+          const csvRes = await fetch(csvUrl);
+          if (!csvRes.ok) return [];
+          const csvText = await csvRes.text();
+          const rows = csvText.split(/\r?\n/).map(parseCSVLine);
 
-        if (!dateVal) continue;
+          const dateRange = parseA1Range(src.date_range || 'A2:A100', 0, 1, 99);
+          const timeRange = parseA1Range(src.time_range || 'B2:B100', 1, 1, 99);
+          let extraDefs = [];
+          try {
+            extraDefs = JSON.parse(src.extra_columns || '[]');
+            if (!Array.isArray(extraDefs)) extraDefs = [];
+          } catch (_) {
+            extraDefs = [];
+          }
+          const parsedExtras = extraDefs
+            .filter((d) => d && d.label && d.range)
+            .map((d) => ({
+              label: d.label.trim(),
+              range: parseA1Range(d.range, 2, dateRange.startRow, dateRange.endRow),
+            }));
 
-        const parsedDate = parseScheduleDate(dateVal);
-        if (parsedDate && parsedDate.getTime() < todayStart.getTime()) {
-          continue;
+          const filterMode = src.filter_mode || 'exclude';
+          const keywords = (src.filter_keywords || '')
+            .split(/[,、\n]/)
+            .map((k) => k.trim())
+            .filter(Boolean);
+
+          const items = [];
+          const count = dateRange.endRow - dateRange.startRow + 1;
+          for (let i = 0; i < count; i++) {
+            const dRowIdx = dateRange.startRow + i;
+            const tRowIdx = timeRange.startRow + i;
+            if (dRowIdx >= rows.length) break;
+
+            const dateVal = (rows[dRowIdx][dateRange.col] || '').trim();
+            if (!dateVal) continue;
+
+            const timeVal =
+              tRowIdx < rows.length && rows[tRowIdx][timeRange.col] ? rows[tRowIdx][timeRange.col].trim() : '';
+
+            const parsedDate = parseSheetDate(dateVal);
+            if (parsedDate && parsedDate.getTime() < todayStart.getTime()) continue;
+
+            const extras = [];
+            for (const ex of parsedExtras) {
+              const exRowIdx = ex.range.startRow + i;
+              const val = exRowIdx < rows.length && rows[exRowIdx][ex.range.col] ? rows[exRowIdx][ex.range.col].trim() : '';
+              if (val) extras.push({ label: ex.label, value: val });
+            }
+
+            if (keywords.length > 0) {
+              const extraText = extras.map((e) => e.value).join(' ');
+              const combined = `${dateVal} ${timeVal} ${extraText}`;
+              const hit = keywords.some((kw) => combined.includes(kw));
+              if (filterMode === 'exclude' && hit) continue;
+              if (filterMode === 'include' && !hit) continue;
+            }
+
+            items.push({
+              sourceId: src.id,
+              sourceName: src.name,
+              sourceColor: src.color || '#0ea5e9',
+              sourceType: 'sheet',
+              isoDate: parsedDate ? parsedDate.toISOString().slice(0, 10) : '',
+              sortTs: parsedDate ? parsedDate.getTime() : Number.MAX_SAFE_INTEGER,
+              date: dateVal,
+              time: timeVal || '時間未定',
+              title: extras.length > 0 ? extras[0].value : '',
+              extras,
+            });
+          }
+          return items;
+        } catch (_) {
+          return [];
         }
+      };
 
-        if (keywords.length > 0) {
-          const combined = `${dateVal} ${timeVal}`;
-          const hit = keywords.some((kw) => combined.includes(kw));
-          if (filterMode === 'exclude' && hit) continue;
-          if (filterMode === 'include' && !hit) continue;
-        }
+      const nested = await Promise.all(sources.map(fetchSourceEvents));
+      const allSchedules = nested.flat().sort((a, b) => a.sortTs - b.sortTs);
+      const sliced = limitParam > 0 ? allSchedules.slice(0, limitParam) : allSchedules;
 
-        schedules.push({
-          date: dateVal,
-          time: timeVal || '時間未定',
-        });
+      return json({
+        schedules: sliced,
+        sources: sources.map((s) => ({
+          id: s.id,
+          name: s.name,
+          color: s.color || '#0ea5e9',
+          sourceType: s.source_type || 'sheet',
+        })),
+      });
+    }
 
-        if (schedules.length >= 3) break;
-      }
-
-      return json({ schedules });
+    // 3-2. 公開中アンケート・フォーム一覧取得（部員向け）
+    if (path === '/forms' && method === 'GET') {
+      const res = await env.DB.prepare(
+        'SELECT id, title, description, form_url, embed_height, deadline, sort_order, created_at FROM surveys WHERE COALESCE(is_active, 1) = 1 ORDER BY sort_order ASC, id DESC'
+      ).all();
+      return json({ forms: res.results || [] });
     }
 
     // 4. Google Drive 権限申請
@@ -807,6 +1038,116 @@ export async function onRequest(context) {
     // ================= ここから下は幹部認証必須 =================
     if (!isAdminAuthorized()) {
       return json({ error: 'Unauthorized' }, 401);
+    }
+
+    // 13. 複数カレンダーソース管理 CRUD
+    if (path === '/admin/calendars' && method === 'GET') {
+      const res = await env.DB.prepare(
+        'SELECT * FROM calendar_sources ORDER BY sort_order ASC, id ASC'
+      ).all();
+      return json({ calendars: res.results || [] });
+    }
+    if (path === '/admin/calendars' && method === 'POST') {
+      const b = await request.json();
+      if (!b.name || !b.url) return json({ success: false, message: 'カレンダー名とURLは必須です' }, 400);
+      const extraJson = JSON.stringify(Array.isArray(b.extra_columns) ? b.extra_columns : []);
+      await env.DB.prepare(
+        `INSERT INTO calendar_sources (name, source_type, color, url, sheet_page, date_range, time_range, extra_columns, filter_mode, filter_keywords, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+        .bind(
+          b.name.trim(),
+          b.source_type === 'ical' ? 'ical' : 'sheet',
+          b.color || '#0ea5e9',
+          b.url.trim(),
+          (b.sheet_page || '').trim(),
+          (b.date_range || 'A2:A100').trim(),
+          (b.time_range || 'B2:B100').trim(),
+          extraJson,
+          b.filter_mode || 'exclude',
+          (b.filter_keywords || '').trim(),
+          Number(b.is_active) === 0 ? 0 : 1
+        )
+        .run();
+      return json({ success: true });
+    }
+    if (path.startsWith('/admin/calendars/') && method === 'PUT') {
+      const id = path.split('/').pop();
+      const b = await request.json();
+      const extraJson = JSON.stringify(Array.isArray(b.extra_columns) ? b.extra_columns : []);
+      await env.DB.prepare(
+        `UPDATE calendar_sources
+         SET name = ?, source_type = ?, color = ?, url = ?, sheet_page = ?, date_range = ?, time_range = ?, extra_columns = ?, filter_mode = ?, filter_keywords = ?, is_active = ?
+         WHERE id = ?`
+      )
+        .bind(
+          (b.name || '').trim(),
+          b.source_type === 'ical' ? 'ical' : 'sheet',
+          b.color || '#0ea5e9',
+          (b.url || '').trim(),
+          (b.sheet_page || '').trim(),
+          (b.date_range || 'A2:A100').trim(),
+          (b.time_range || 'B2:B100').trim(),
+          extraJson,
+          b.filter_mode || 'exclude',
+          (b.filter_keywords || '').trim(),
+          Number(b.is_active) === 0 ? 0 : 1,
+          id
+        )
+        .run();
+      return json({ success: true });
+    }
+    if (path.startsWith('/admin/calendars/') && method === 'DELETE') {
+      const id = path.split('/').pop();
+      await env.DB.prepare('DELETE FROM calendar_sources WHERE id = ?').bind(id).run();
+      return json({ success: true });
+    }
+
+    // 14. アンケート・フォーム管理 CRUD
+    if (path === '/admin/forms' && method === 'GET') {
+      const res = await env.DB.prepare('SELECT * FROM surveys ORDER BY sort_order ASC, id DESC').all();
+      return json({ forms: res.results || [] });
+    }
+    if (path === '/admin/forms' && method === 'POST') {
+      const b = await request.json();
+      if (!b.title || !b.form_url) return json({ success: false, message: 'タイトルとフォームURLは必須です' }, 400);
+      await env.DB.prepare(
+        `INSERT INTO surveys (title, description, form_url, embed_height, deadline, is_active)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      )
+        .bind(
+          b.title.trim(),
+          (b.description || '').trim(),
+          b.form_url.trim(),
+          parseInt(b.embed_height, 10) || 680,
+          (b.deadline || '').trim(),
+          Number(b.is_active) === 0 ? 0 : 1
+        )
+        .run();
+      return json({ success: true });
+    }
+    if (path.startsWith('/admin/forms/') && method === 'PUT') {
+      const id = path.split('/').pop();
+      const b = await request.json();
+      await env.DB.prepare(
+        `UPDATE surveys SET title = ?, description = ?, form_url = ?, embed_height = ?, deadline = ?, is_active = ? WHERE id = ?`
+      )
+        .bind(
+          (b.title || '').trim(),
+          (b.description || '').trim(),
+          (b.form_url || '').trim(),
+          parseInt(b.embed_height, 10) || 680,
+          (b.deadline || '').trim(),
+          Number(b.is_active) === 0 ? 0 : 1,
+          id
+        )
+        .run();
+      return json({ success: true });
+    }
+    if (path.startsWith('/admin/forms/') && method === 'DELETE') {
+      const id = path.split('/').pop();
+      await env.DB.prepare('DELETE FROM surveys WHERE id = ?').bind(id).run();
+      return json({ success: true });
     }
 
     // 5. サイト設定の更新

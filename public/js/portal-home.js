@@ -85,11 +85,11 @@ async function loadHomeSchedule() {
   const container = document.getElementById('schedule-list');
   if (!container) return;
   try {
-    const res = await memberFetch('/api/schedule');
+    const res = await memberFetch('/api/schedule?limit=3');
     const data = await res.json();
 
     if (!data.schedules || data.schedules.length === 0) {
-      container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（またはスプレッドシート未設定です）。</div></div>`;
+      container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（または未設定です）。</div></div>`;
       return;
     }
 
@@ -97,13 +97,21 @@ async function loadHomeSchedule() {
       .map(
         (item, idx) => `
       <div class="column is-4">
-        <div class="box schedule-card">
-          <span class="tag is-info is-light mb-2">${idx === 0 ? '次回活動' : `第${idx + 1}回`}</span>
+        <div class="box schedule-card" style="border-top: 4px solid ${escapeHtml(item.sourceColor || '#0ea5e9')};">
+          <div class="mb-2">
+            <span class="tag is-info is-light mr-1">${idx === 0 ? '次回活動' : `第${idx + 1}回`}</span>
+            ${item.sourceName ? `<span class="tag has-text-white" style="background-color: ${escapeHtml(item.sourceColor || '#0ea5e9')};">${escapeHtml(item.sourceName)}</span>` : ''}
+          </div>
           <p class="title is-4 mb-1">${escapeHtml(item.date)}</p>
-          <p class="subtitle is-6 has-text-grey">
+          <p class="subtitle is-6 has-text-grey mb-2">
             <span class="icon is-small mr-1"><i class="fa-regular fa-clock"></i></span>
             ${escapeHtml(item.time)}
           </p>
+          ${(item.extras || [])
+            .map(
+              (ex) => `<p class="is-size-7 mb-1"><strong>${escapeHtml(ex.label)}：</strong>${escapeHtml(ex.value)}</p>`
+            )
+            .join('')}
         </div>
       </div>`
       )

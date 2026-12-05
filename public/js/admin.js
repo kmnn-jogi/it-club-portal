@@ -262,6 +262,10 @@ function switchAdminTab(tabId) {
     loadSystemInfo();
   } else if (tabId === 'tab-bio-links') {
     loadBioLinks();
+  } else if (tabId === 'tab-forms') {
+    loadAdminForms();
+  } else if (tabId === 'tab-settings') {
+    loadAdminCalendars();
   }
 }
 
@@ -2311,5 +2315,296 @@ async function saveSiteGeneralSettings() {
     showToast('サイト全体設定を保存しました', 'success');
   } else {
     showToast('設定の保存に失敗しました', 'error');
+  }
+}
+
+// ================= 複数カレンダー管理 =================
+let adminCalendarsCache = [];
+
+function toggleCalSourceInputs() {
+  const type = document.getElementById('cal-source-type')?.value || 'sheet';
+  document.getElementById('cal-sheet-fields')?.classList.toggle('hidden', type !== 'sheet');
+  const label = document.getElementById('cal-url-label');
+  const input = document.getElementById('cal-url');
+  if (label && input) {
+    if (type === 'ical') {
+      label.textContent = 'iCal（.ics / webcal）公開URL（必須）';
+      input.placeholder = 'https://calendar.google.com/calendar/ical/.../basic.ics';
+    } else {
+      label.textContent = 'スプレッドシート URL（必須）';
+      input.placeholder = 'https://docs.google.com/spreadsheets/d/...';
+    }
+  }
+}
+
+function addCalExtraColumnRow(label = '', range = '') {
+  const host = document.getElementById('cal-extra-columns-host');
+  if (!host) return;
+  const row = document.createElement('div');
+  row.className = 'columns is-mobile is-vcentered mb-2 cal-extra-row';
+  row.innerHTML = `
+    <div class="column is-5">
+      <input class="input is-small cal-extra-label" type="text" placeholder="項目名（例：活動内容 / 場所）" value="${escapeHtml(label)}" />
+    </div>
+    <div class="column is-5">
+      <input class="input is-small cal-extra-range" type="text" placeholder="セル範囲（例：C2:C100）" value="${escapeHtml(range)}" />
+    </div>
+    <div class="column is-2 has-text-right">
+      <button type="button" class="button is-small is-danger is-light" onclick="this.closest('.cal-extra-row').remove()">
+        <i class="fa-solid fa-trash"></i>
+      </button>
+    </div>
+  `;
+  host.appendChild(row);
+}
+
+async function loadAdminCalendars() {
+  const host = document.getElementById('admin-calendars-list');
+  if (!host) return;
+  const res = await memberFetch('/api/admin/calendars');
+  if (!res.ok) return;
+  const data = await res.json();
+  adminCalendarsCache = data.calendars || [];
+
+  if (adminCalendarsCache.length === 0) {
+    host.innerHTML = '<p class="is-size-7 has-text-grey">複数カレンダーはまだ登録されていません。</p>';
+    return;
+  }
+
+  host.innerHTML = adminCalendarsCache
+    .map(
+      (c) => `
+      <div class="box level mb-2" style="border-left: 5px solid ${escapeHtml(c.color || '#0ea5e9')};">
+        <div class="level-left">
+          <div>
+            <p class="has-text-weight-bold">
+              <span class="tag is-light mr-1">${c.source_type === 'ical' ? 'iCal' : 'シート'}</span>
+              ${Number(c.is_active) === 1 ? '<span class="tag is-success is-light mr-1">有効</span>' : '<span class="tag is-light mr-1">無効</span>'}
+              ${escapeHtml(c.name)}
+            </p>
+            <p class="is-size-7 has-text-grey">${escapeHtml(c.url)}</p>
+          </div>
+        </div>
+        <div class="level-right buttons">
+          <button type="button" class="button is-small is-info is-light" onclick="startEditCalendar(${c.id})">編集</button>
+          <button type="button" class="button is-small is-danger" onclick="deleteAdminCalendar(${c.id})">削除</button>
+        </div>
+      </div>`
+    )
+    .join('');
+}
+
+function startEditCalendar(id) {
+  const c = adminCalendarsCache.find((item) => item.id === id);
+  if (!c) return;
+  document.getElementById('cal-edit-id').value = c.id;
+  document.getElementById('cal-name').value = c.name;
+  document.getElementById('cal-source-type').value = c.source_type || 'sheet';
+  document.getElementById('cal-color').value = c.color || '#0ea5e9';
+  document.getElementById('cal-url').value = c.url;
+  document.getElementById('cal-sheet-page').value = c.sheet_page || '';
+  document.getElementById('cal-date-range').value = c.date_range || 'A2:A100';
+  document.getElementById('cal-time-range').value = c.time_range || 'B2:B100';
+  document.getElementById('cal-filter-mode').value = c.filter_mode || 'exclude';
+  document.getElementById('cal-filter-keywords').value = c.filter_keywords || '';
+  document.getElementById('cal-is-active').checked = Number(c.is_active) === 1;
+
+  const host = document.getElementById('cal-extra-columns-host');
+  host.innerHTML = '';
+  try {
+    const extras = JSON.parse(c.extra_columns || '[]');
+    extras.forEach((ex) => addCalExtraColumnRow(ex.label, ex.range));
+  } catch (_) {}
+
+  toggleCalSourceInputs();
+  document.getElementById('cal-submit-label').textContent = 'カレンダーを更新する';
+  document.getElementById('btn-cancel-cal-edit').classList.remove('hidden');
+}
+
+function resetCalendarEditor() {
+  document.getElementById('cal-edit-id').value = '';
+  document.getElementById('cal-name').value = '';
+  document.getElementById('cal-source-type').value = 'sheet';
+  document.getElementById('cal-color').value = '#0ea5e9';
+  document.getElementById('cal-url').value = '';
+  document.getElementById('cal-sheet-page').value = '';
+  document.getElementById('cal-date-range').value = 'A2:A100';
+  document.getElementById('cal-time-range').value = 'B2:B100';
+  document.getElementById('cal-filter-mode').value = 'exclude';
+  document.getElementById('cal-filter-keywords').value = '';
+  document.getElementById('cal-is-active').checked = true;
+  document.getElementById('cal-extra-columns-host').innerHTML = '';
+  toggleCalSourceInputs();
+  document.getElementById('cal-submit-label').textContent = 'カレンダーを追加する';
+  document.getElementById('btn-cancel-cal-edit').classList.add('hidden');
+}
+
+async function saveAdminCalendar() {
+  const editId = document.getElementById('cal-edit-id').value;
+  const extra_columns = Array.from(document.querySelectorAll('.cal-extra-row'))
+    .map((row) => ({
+      label: row.querySelector('.cal-extra-label').value.trim(),
+      range: row.querySelector('.cal-extra-range').value.trim(),
+    }))
+    .filter((x) => x.label && x.range);
+
+  const payload = {
+    name: document.getElementById('cal-name').value.trim(),
+    source_type: document.getElementById('cal-source-type').value,
+    color: document.getElementById('cal-color').value,
+    url: document.getElementById('cal-url').value.trim(),
+    sheet_page: document.getElementById('cal-sheet-page').value.trim(),
+    date_range: document.getElementById('cal-date-range').value.trim() || 'A2:A100',
+    time_range: document.getElementById('cal-time-range').value.trim() || 'B2:B100',
+    extra_columns,
+    filter_mode: document.getElementById('cal-filter-mode').value,
+    filter_keywords: document.getElementById('cal-filter-keywords').value.trim(),
+    is_active: document.getElementById('cal-is-active').checked ? 1 : 0,
+  };
+
+  if (!payload.name || !payload.url) {
+    showToast('カレンダー名とURLを入力してください', 'error');
+    return;
+  }
+
+  const endpoint = editId ? `/api/admin/calendars/${editId}` : '/api/admin/calendars';
+  const method = editId ? 'PUT' : 'POST';
+  const res = await memberFetch(endpoint, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  if (res.ok) {
+    resetCalendarEditor();
+    await loadAdminCalendars();
+    showToast(editId ? 'カレンダーを更新しました' : 'カレンダーを追加しました', 'success');
+  } else {
+    showToast('カレンダーの保存に失敗しました', 'error');
+  }
+}
+
+async function deleteAdminCalendar(id) {
+  const ok = await showConfirmModal('このカレンダー設定を削除しますか？');
+  if (!ok) return;
+  const res = await memberFetch(`/api/admin/calendars/${id}`, { method: 'DELETE' });
+  if (res.ok) {
+    await loadAdminCalendars();
+    showToast('削除しました', 'success');
+  }
+}
+
+// ================= アンケート・フォーム管理 =================
+let adminFormsCache = [];
+
+function extractUrlFromInput(raw) {
+  const trimmed = (raw || '').trim();
+  const srcMatch = trimmed.match(/<iframe[^>]+src=["']([^"']+)["']/i);
+  return srcMatch ? srcMatch[1] : trimmed;
+}
+
+async function loadAdminForms() {
+  const host = document.getElementById('admin-forms-list');
+  if (!host) return;
+  const res = await memberFetch('/api/admin/forms');
+  if (!res.ok) return;
+  const data = await res.json();
+  adminFormsCache = data.forms || [];
+
+  if (adminFormsCache.length === 0) {
+    host.innerHTML = '<p class="has-text-grey">登録済みのアンケートはまだありません。</p>';
+    return;
+  }
+
+  host.innerHTML = adminFormsCache
+    .map(
+      (f) => `
+      <div class="box level mb-3">
+        <div class="level-left">
+          <div>
+            <p class="has-text-weight-bold">
+              ${Number(f.is_active) === 1 ? '<span class="tag is-success is-light mr-1">公開中</span>' : '<span class="tag is-light mr-1">非公開</span>'}
+              ${escapeHtml(f.title)}
+            </p>
+            <p class="is-size-7 has-text-grey">
+              ${f.deadline ? `期限: ${escapeHtml(f.deadline)} / ` : ''}${escapeHtml(f.form_url)}
+            </p>
+          </div>
+        </div>
+        <div class="level-right buttons">
+          <button type="button" class="button is-small is-info is-light" onclick="startEditForm(${f.id})">編集</button>
+          <button type="button" class="button is-small is-danger" onclick="deleteAdminForm(${f.id})">削除</button>
+        </div>
+      </div>`
+    )
+    .join('');
+}
+
+function startEditForm(id) {
+  const f = adminFormsCache.find((item) => item.id === id);
+  if (!f) return;
+  document.getElementById('form-edit-id').value = f.id;
+  document.getElementById('form-title').value = f.title;
+  document.getElementById('form-deadline').value = f.deadline || '';
+  document.getElementById('form-url').value = f.form_url;
+  document.getElementById('form-description').value = f.description || '';
+  document.getElementById('form-height').value = f.embed_height || 680;
+  document.getElementById('form-active').checked = Number(f.is_active) === 1;
+  document.getElementById('form-submit-label').textContent = 'アンケートを更新する';
+  document.getElementById('btn-cancel-form-edit').classList.remove('hidden');
+}
+
+function resetFormEditor() {
+  document.getElementById('form-edit-id').value = '';
+  document.getElementById('form-title').value = '';
+  document.getElementById('form-deadline').value = '';
+  document.getElementById('form-url').value = '';
+  document.getElementById('form-description').value = '';
+  document.getElementById('form-height').value = 680;
+  document.getElementById('form-active').checked = true;
+  document.getElementById('form-submit-label').textContent = 'アンケートを追加する';
+  document.getElementById('btn-cancel-form-edit').classList.add('hidden');
+}
+
+async function saveAdminForm() {
+  const editId = document.getElementById('form-edit-id').value;
+  const payload = {
+    title: document.getElementById('form-title').value.trim(),
+    deadline: document.getElementById('form-deadline').value.trim(),
+    form_url: extractUrlFromInput(document.getElementById('form-url').value),
+    description: document.getElementById('form-description').value.trim(),
+    embed_height: parseInt(document.getElementById('form-height').value, 10) || 680,
+    is_active: document.getElementById('form-active').checked ? 1 : 0,
+  };
+
+  if (!payload.title || !payload.form_url) {
+    showToast('タイトルとGoogle Form URLを入力してください', 'error');
+    return;
+  }
+
+  const endpoint = editId ? `/api/admin/forms/${editId}` : '/api/admin/forms';
+  const method = editId ? 'PUT' : 'POST';
+  const res = await memberFetch(endpoint, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  if (res.ok) {
+    resetFormEditor();
+    await loadAdminForms();
+    showToast(editId ? 'アンケートを更新しました' : 'アンケートを追加しました', 'success');
+  } else {
+    showToast('アンケートの保存に失敗しました', 'error');
+  }
+}
+
+async function deleteAdminForm(id) {
+  const ok = await showConfirmModal('このアンケートを削除しますか？');
+  if (!ok) return;
+  const res = await memberFetch(`/api/admin/forms/${id}`, { method: 'DELETE' });
+  if (res.ok) {
+    await loadAdminForms();
+    showToast('削除しました', 'success');
   }
 }

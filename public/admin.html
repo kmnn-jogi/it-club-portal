@@ -1172,6 +1172,15 @@
                 </span>
               </button>
             </li>
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-forms" data-group="コンテンツ管理"
+                data-label="アンケート管理" onclick="switchAdminTab('tab-forms')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-square-poll-vertical"></i></span>
+                  <span>アンケート管理</span>
+                </span>
+              </button>
+            </li>
           </ul>
         </div>
 
@@ -2099,6 +2108,64 @@
             <div id="admin-bio-links-list"></div>
           </div>
 
+          <!-- タブ: アンケート・フォーム管理 -->
+          <div id="tab-forms" class="admin-tab-pane hidden">
+            <div class="box mb-5">
+              <h3 class="title is-4 mb-3">
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-square-poll-vertical"></i></span>
+                Google Form アンケート追加・編集
+              </h3>
+              <input type="hidden" id="form-edit-id" value="" />
+              <div class="columns">
+                <div class="column is-7">
+                  <div class="field">
+                    <label class="label">アンケートタイトル（必須）</label>
+                    <input id="form-title" class="input" type="text" placeholder="例：文化祭展示作品の出展アンケート" />
+                  </div>
+                </div>
+                <div class="column is-5">
+                  <div class="field">
+                    <label class="label">回答期限（任意）</label>
+                    <input id="form-deadline" class="input" type="text" placeholder="例：2026年12月20日（日）まで" />
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label class="label">Google Form URL または &lt;iframe&gt; 埋め込みコード（必須）</label>
+                <input id="form-url" class="input" type="text" placeholder="https://docs.google.com/forms/d/e/.../viewform または <iframe ...>" />
+                <p class="help">※共有URLまたはGoogle Formの「送信 → &lt;&gt;埋め込みHTML」をそのまま貼り付けできます。</p>
+              </div>
+              <div class="field">
+                <label class="label">案内文・補足説明（任意）</label>
+                <textarea id="form-description" class="textarea" rows="2" placeholder="回答対象者や注意事項などを記入してください"></textarea>
+              </div>
+              <div class="columns is-vcentered">
+                <div class="column is-4">
+                  <div class="field">
+                    <label class="label">埋め込み枠の高さ（px）</label>
+                    <input id="form-height" class="input" type="number" value="680" min="360" max="2000" />
+                  </div>
+                </div>
+                <div class="column is-4">
+                  <label class="checkbox mt-4">
+                    <input id="form-active" type="checkbox" checked />
+                    <span class="ml-1 has-text-weight-semibold">部員ポータルに公開する</span>
+                  </label>
+                </div>
+                <div class="column is-4 has-text-right">
+                  <button type="button" class="button is-light mr-2 hidden" id="btn-cancel-form-edit" onclick="resetFormEditor()">キャンセル</button>
+                  <button type="button" class="button is-info" onclick="saveAdminForm()">
+                    <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
+                    <span id="form-submit-label">アンケートを追加する</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <h3 class="title is-4 mb-3">登録済みアンケート一覧</h3>
+            <div id="admin-forms-list"></div>
+          </div>
+
           <!-- タブ: サイト全体設定（メインカラー・サイト名・ロゴ・表示項目） -->
           <div id="tab-site-general" class="admin-tab-pane hidden">
             <!-- 1. サイト名・ロゴ・メインカラー設定 -->
@@ -2468,6 +2535,129 @@
                   </div>
                 </div>
               </div>
+            </div>
+
+            <!-- 複数カレンダー（スプレッドシート＋iCal）管理 -->
+            <div class="box mb-5">
+              <h3 class="title is-4 mb-2">
+                <span class="icon has-text-info mr-1"><i class="fa-regular fa-calendar-plus"></i></span>
+                複数カレンダー連携管理（スプレッドシート・Google/iCloudカレンダー）
+              </h3>
+              <p class="is-size-7 has-text-grey mb-4">
+                複数のGoogleスプレッドシートやiCal（.ics）URLを同時に登録し、活動予定ページで色分け統合表示できます。
+              </p>
+
+              <input type="hidden" id="cal-edit-id" value="" />
+              <div class="columns">
+                <div class="column is-5">
+                  <div class="field">
+                    <label class="label">カレンダー名（必須）</label>
+                    <input id="cal-name" class="input" type="text" placeholder="例：通常活動 / 大会・イベント予定" />
+                  </div>
+                </div>
+                <div class="column is-4">
+                  <div class="field">
+                    <label class="label">取得元タイプ</label>
+                    <div class="select is-fullwidth">
+                      <select id="cal-source-type" onchange="toggleCalSourceInputs()">
+                        <option value="sheet">Google スプレッドシート</option>
+                        <option value="ical">Google / iCloud カレンダー（iCal URL）</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="column is-3">
+                  <div class="field">
+                    <label class="label">識別カラー</label>
+                    <input id="cal-color" class="input" type="color" value="#0ea5e9" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="label" id="cal-url-label">スプレッドシート URL（必須）</label>
+                <input id="cal-url" class="input" type="text" placeholder="https://docs.google.com/spreadsheets/d/..." />
+              </div>
+
+              <!-- スプレッドシート専用詳細設定 -->
+              <div id="cal-sheet-fields">
+                <div class="columns">
+                  <div class="column is-4">
+                    <div class="field">
+                      <label class="label">シート番号 または シート名</label>
+                      <input id="cal-sheet-page" class="input" type="text" placeholder="例：1 または 12月予定" />
+                    </div>
+                  </div>
+                  <div class="column is-4">
+                    <div class="field">
+                      <label class="label">日程・曜日のセル範囲</label>
+                      <input id="cal-date-range" class="input" type="text" value="A2:A100" />
+                    </div>
+                  </div>
+                  <div class="column is-4">
+                    <div class="field">
+                      <label class="label">活動時間のセル範囲</label>
+                      <input id="cal-time-range" class="input" type="text" value="B2:B100" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 任意表示項目の動的追加 -->
+                <div class="filter-settings-box mb-3">
+                  <div class="level is-mobile mb-2">
+                    <div class="level-left">
+                      <label class="label mb-0">追加の表示項目（任意列の指定）</label>
+                    </div>
+                    <div class="level-right">
+                      <button type="button" class="button is-small is-info is-light" onclick="addCalExtraColumnRow()">
+                        <span class="icon"><i class="fa-solid fa-plus"></i></span>
+                        <span>表示項目を追加</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div id="cal-extra-columns-host"></div>
+                </div>
+              </div>
+
+              <div class="columns">
+                <div class="column is-4">
+                  <div class="field">
+                    <label class="label">フィルタ動作</label>
+                    <div class="select is-fullwidth">
+                      <select id="cal-filter-mode">
+                        <option value="exclude">指定キーワードを除外</option>
+                        <option value="include">指定キーワードのみ抽出</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="column is-8">
+                  <div class="field">
+                    <label class="label">フィルタキーワード（カンマ区切り）</label>
+                    <input id="cal-filter-keywords" class="input" type="text" placeholder="例：休み, 中止, テスト期間" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="level">
+                <div class="level-left">
+                  <label class="checkbox">
+                    <input id="cal-is-active" type="checkbox" checked />
+                    <span class="ml-1 has-text-weight-semibold">このカレンダーを有効にする</span>
+                  </label>
+                </div>
+                <div class="level-right">
+                  <button type="button" class="button is-light mr-2 hidden" id="btn-cancel-cal-edit" onclick="resetCalendarEditor()">キャンセル</button>
+                  <button type="button" class="button is-info" onclick="saveAdminCalendar()">
+                    <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
+                    <span id="cal-submit-label">カレンダーを追加する</span>
+                  </button>
+                </div>
+              </div>
+
+              <hr />
+              <h4 class="title is-5 mb-2">登録済みカレンダー一覧</h4>
+              <div id="admin-calendars-list"></div>
             </div>
 
             <!-- 各種URL・スプレッドシート連携設定 -->

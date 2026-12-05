@@ -7,6 +7,69 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="stylesheet" href="/css/common.css" />
+  <style>
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      border-top: 1px solid rgba(148, 163, 184, 0.3);
+      border-left: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .cal-weekday {
+      padding: 0.55rem 0.25rem;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.82rem;
+      background: rgba(14, 165, 233, 0.08);
+      border-right: 1px solid rgba(148, 163, 184, 0.3);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    }
+    .cal-cell {
+      min-height: 105px;
+      padding: 0.35rem;
+      border-right: 1px solid rgba(148, 163, 184, 0.3);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .cal-cell:hover {
+      background-color: rgba(14, 165, 233, 0.06);
+    }
+    .cal-cell.is-other-month {
+      opacity: 0.42;
+    }
+    .cal-cell.is-today {
+      background-color: rgba(14, 165, 233, 0.1);
+    }
+    .cal-day-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+    .cal-cell.is-today .cal-day-num {
+      background: var(--aqua-primary);
+      color: #fff;
+    }
+    .cal-event-pill {
+      display: block;
+      font-size: 0.72rem;
+      line-height: 1.3;
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #fff;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
 </head>
 <body>
   <div id="toast-container" aria-live="polite"></div>
@@ -22,7 +85,7 @@
             活動予定
           </h1>
           <p class="subtitle is-5 has-text-white mb-0" style="opacity: 0.92;">
-            今後の活動スケジュール一覧
+            カレンダー表示・今後の予定一覧
           </p>
         </div>
       </div>
@@ -30,15 +93,67 @@
 
     <section class="section">
       <div class="container">
-        <div id="schedule-page-list" class="columns is-multiline">
-          <div class="column is-12">
-            <progress class="progress is-small is-info" max="100">読み込み中...</progress>
+        <!-- カレンダー種別フィルタ＆表示モード切替 -->
+        <div class="level mb-4">
+          <div class="level-left">
+            <div id="schedule-source-filters" class="buttons are-small"></div>
           </div>
+          <div class="level-right">
+            <div class="buttons has-addons">
+              <button id="btn-view-calendar" class="button is-info" onclick="switchScheduleView('calendar')">
+                <span class="icon"><i class="fa-regular fa-calendar-days"></i></span>
+                <span>カレンダー表示</span>
+              </button>
+              <button id="btn-view-list" class="button" onclick="switchScheduleView('list')">
+                <span class="icon"><i class="fa-solid fa-list"></i></span>
+                <span>リスト表示</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 月間カレンダービュー -->
+        <div id="schedule-calendar-view" class="box mb-5">
+          <div class="level is-mobile mb-3">
+            <div class="level-left">
+              <button class="button is-small" onclick="changeCalMonth(-1)">
+                <span class="icon"><i class="fa-solid fa-chevron-left"></i></span>
+              </button>
+              <h2 id="cal-month-title" class="title is-4 mx-3 mb-0"></h2>
+              <button class="button is-small" onclick="changeCalMonth(1)">
+                <span class="icon"><i class="fa-solid fa-chevron-right"></i></span>
+              </button>
+            </div>
+            <div class="level-right">
+              <button class="button is-small is-info is-light" onclick="resetCalToday()">今月</button>
+            </div>
+          </div>
+          <div id="cal-grid-host"></div>
+        </div>
+
+        <!-- リストビュー -->
+        <div id="schedule-list-view" class="hidden">
+          <div id="schedule-page-list" class="columns is-multiline"></div>
         </div>
       </div>
     </section>
 
     <div id="portal-footer-host"></div>
+  </div>
+
+  <!-- 日付詳細モーダル -->
+  <div id="day-detail-modal" class="modal">
+    <div class="modal-background" onclick="closeModal('day-detail-modal')"></div>
+    <div class="modal-card">
+      <header class="modal-card-head">
+        <p id="day-detail-title" class="modal-card-title">予定詳細</p>
+        <button class="delete" aria-label="close" onclick="closeModal('day-detail-modal')"></button>
+      </header>
+      <section id="day-detail-body" class="modal-card-body"></section>
+      <footer class="modal-card-foot">
+        <button class="button" onclick="closeModal('day-detail-modal')">閉じる</button>
+      </footer>
+    </div>
   </div>
 
   <script src="/js/common.js"></script>
