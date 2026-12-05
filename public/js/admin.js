@@ -2608,3 +2608,13 @@ async function deleteAdminForm(id) {
     showToast('削除しました', 'success');
   }
 }
+
+// 保存時のペイロード作成部分
+const displayMode = document.getElementById('form-button-only')?.checked ? 'button' : 'embed';
+// body: JSON.stringify({ title, description, url, display_mode: displayMode })
+
+// 編集フォームへ値をセットする部分
+const btnOnlyEl = document.getElementById('form-button-only');
+if (btnOnlyEl) {
+  btnOnlyEl.checked = (item.display_mode || 'embed') === 'button';
+}

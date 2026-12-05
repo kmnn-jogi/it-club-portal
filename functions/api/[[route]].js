@@ -156,6 +156,7 @@ async function ensureSchema(db) {
     'ALTER TABLE work_requests ADD COLUMN is_public INTEGER DEFAULT 0',
     "ALTER TABLE work_requests ADD COLUMN page_template TEXT DEFAULT 'standard'",
     "ALTER TABLE work_requests ADD COLUMN page_content TEXT DEFAULT ''",
+    "ALTER TABLE forms ADD COLUMN display_mode TEXT DEFAULT 'embed'",
   ];
 
   await db.prepare(
@@ -698,7 +699,7 @@ export async function onRequest(context) {
             break;
           }
         }
-      } catch (_) {}
+      } catch (_) { }
 
       // カレンダーテーブルが空の場合は従来の単一スプレッドシート設定を使用
       if (calendars.length === 0 && settings.sheet_url) {
@@ -1129,39 +1130,32 @@ export async function onRequest(context) {
       const res = await env.DB.prepare('SELECT * FROM surveys ORDER BY sort_order ASC, id DESC').all();
       return json({ forms: res.results || [] });
     }
+    
+    const formsRes = await env.DB.prepare(
+      "SELECT id, title, description, url, COALESCE(display_mode, 'embed') AS display_mode, created_at FROM forms ORDER BY id DESC"
+    ).all();
+
+    // 追加時（POST /admin/forms）
     if (path === '/admin/forms' && method === 'POST') {
-      const b = await request.json();
-      if (!b.title || !b.form_url) return json({ success: false, message: 'タイトルとフォームURLは必須です' }, 400);
+      const { title, description, url: formUrl, display_mode } = await request.json();
+      const mode = display_mode === 'button' ? 'button' : 'embed';
       await env.DB.prepare(
-        `INSERT INTO surveys (title, description, form_url, embed_height, deadline, is_active)
-         VALUES (?, ?, ?, ?, ?, ?)`
+        'INSERT INTO forms (title, description, url, display_mode) VALUES (?, ?, ?, ?)'
       )
-        .bind(
-          b.title.trim(),
-          (b.description || '').trim(),
-          b.form_url.trim(),
-          parseInt(b.embed_height, 10) || 680,
-          (b.deadline || '').trim(),
-          Number(b.is_active) === 0 ? 0 : 1
-        )
+        .bind(title, description || '', formUrl, mode)
         .run();
       return json({ success: true });
     }
+
+    // 編集時（PUT /admin/forms/:id）
     if (path.startsWith('/admin/forms/') && method === 'PUT') {
       const id = path.split('/').pop();
-      const b = await request.json();
+      const { title, description, url: formUrl, display_mode } = await request.json();
+      const mode = display_mode === 'button' ? 'button' : 'embed';
       await env.DB.prepare(
-        `UPDATE surveys SET title = ?, description = ?, form_url = ?, embed_height = ?, deadline = ?, is_active = ? WHERE id = ?`
+        'UPDATE forms SET title = ?, description = ?, url = ?, display_mode = ? WHERE id = ?'
       )
-        .bind(
-          (b.title || '').trim(),
-          (b.description || '').trim(),
-          (b.form_url || '').trim(),
-          parseInt(b.embed_height, 10) || 680,
-          (b.deadline || '').trim(),
-          Number(b.is_active) === 0 ? 0 : 1,
-          id
-        )
+        .bind(title, description || '', formUrl, mode, id)
         .run();
       return json({ success: true });
     }
@@ -1637,7 +1631,7 @@ function normalizeIcalUrl(rawUrl) {
     if (!u.startsWith('http://') && !u.startsWith('https://') && u.includes('@')) {
       return `https://calendar.google.com/calendar/ical/${encodeURIComponent(u)}/public/basic.ics`;
     }
-  } catch (_) {}
+  } catch (_) { }
 
   return u;
 }

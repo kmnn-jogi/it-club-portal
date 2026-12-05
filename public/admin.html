@@ -2157,6 +2157,13 @@
                     <span class="ml-1 has-text-weight-semibold">部員ポータルに公開する</span>
                   </label>
                 </div>
+                <div class="field">
+                  <label class="checkbox">
+                    <input id="form-button-only" type="checkbox" />
+                    <span class="ml-1 has-text-weight-semibold">ファイル提出系フォーム（埋め込みせずボタンのみ表示する）</span>
+                  </label>
+                  <p class="help">※Googleフォームに「ファイルのアップロード」項目がある場合、埋め込み表示ができないためチェックを入れてください。</p>
+                </div>
                 <div class="column is-4 has-text-right">
                   <button type="button" class="button is-light mr-2 hidden" id="btn-cancel-form-edit"
                     onclick="resetFormEditor()">キャンセル</button>
@@ -2805,13 +2812,6 @@
             <input id="link-modal-url" class="input" type="url" placeholder="https://..."
               onkeydown="if(event.key==='Enter') confirmInsertLink()" />
             <span class="icon is-small is-left"><i class="fa-solid fa-link"></i></span>
-          </div>
-          <div class="field">
-            <label class="checkbox">
-              <input id="form-button-only" type="checkbox" />
-              <span class="ml-1 has-text-weight-semibold">ファイル提出系フォーム（埋め込みせずボタンのみ表示する）</span>
-            </label>
-            <p class="help">※Googleフォームに「ファイルのアップロード」項目がある場合、埋め込み表示ができないためチェックを入れてください。</p>
           </div>
         </div>
         <div class="field" id="link-modal-label-field">
