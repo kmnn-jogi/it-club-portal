@@ -606,6 +606,7 @@ export async function onRequest(context) {
         'index_show_showcase',
         'index_show_sns',
         'index_show_portal_link',
+        'direct_portal_mode',
       ];
       const placeholders = brandingKeys.map(() => '?').join(', ');
       const res = await env.DB.prepare(
@@ -1244,6 +1245,7 @@ export async function onRequest(context) {
         'index_show_showcase',
         'index_show_sns',
         'index_show_portal_link',
+        'direct_portal_mode',
       ];
       for (const k of keys) {
         if (body[k] !== undefined) {
