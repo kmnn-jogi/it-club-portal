@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>作品詳細 | 情報技術部 部内ポータル</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/css/common.css" />
+</head>
+<body>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <div id="main-app-container" class="hidden">
+    <header id="portal-navbar-host"></header>
+
+    <section id="work-detail-hero" class="hero is-small work-detail-hero">
+      <div class="hero-body">
+        <div class="container">
+          <div class="mb-3">
+            <a href="/portal/works" class="button is-small is-white is-outlined has-text-weight-bold">
+              <span class="icon"><i class="fa-solid fa-arrow-left"></i></span>
+              <span>作品一覧へ戻る</span>
+            </a>
+          </div>
+          <div id="work-detail-badges" class="tags mb-2"></div>
+          <h1 id="work-detail-title" class="title is-2 has-text-white mb-2">作品タイトル</h1>
+          <p id="work-detail-subtitle" class="subtitle is-5 has-text-white mb-0" style="opacity: 0.92;">
+            作品の概要
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="columns is-variable is-5">
+          <div class="column is-12-tablet is-8-desktop">
+            <div class="box p-5">
+              <div id="work-detail-content" class="work-detail-body">
+                <p class="has-text-grey">読み込み中...</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="column is-12-tablet is-4-desktop">
+            <div class="box p-4 mb-4">
+              <h3 class="title is-5 mb-3">
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-circle-info"></i></span>
+                作品情報
+              </h3>
+              <div class="content is-small">
+                <p class="mb-2"><strong>制作者：</strong><span id="work-detail-author">-</span></p>
+                <p class="mb-2"><strong>カテゴリ・属性：</strong><span id="work-detail-attr">-</span></p>
+                <p class="mb-3"><strong>登録日：</strong><span id="work-detail-date">-</span></p>
+                <div id="work-detail-tags" class="tags"></div>
+              </div>
+
+              <div id="work-detail-link-area" class="mt-4"></div>
+            </div>
+
+            <div class="buttons">
+              <a href="/portal/works" class="button is-light is-fullwidth">
+                <span class="icon"><i class="fa-solid fa-list"></i></span>
+                <span>作品一覧に戻る</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="portal-footer-host"></div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/portal-auth.js"></script>
+  <script src="/js/portal-work-detail.js"></script>
+</body>
+</html>

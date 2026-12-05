@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>情報技術部 部内ポータル</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/css/common.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- 0. サイト全体パスワードロック画面 -->
+  <div id="site-lock-screen" class="hidden">
+    <div class="box lock-card p-5">
+      <div class="has-text-centered mb-4">
+        <span class="icon is-large has-text-info mb-2">
+          <i class="fa-solid fa-shield-halved fa-2x"></i>
+        </span>
+        <h1 class="title is-4 mb-1"><span data-site-name>情報技術部</span> 部員ポータル</h1>
+        <p class="is-size-7 has-text-grey">部内専用サイトのためパスワードを入力してください</p>
+      </div>
+
+      <div class="field">
+        <label class="label is-small">部員用パスワード</label>
+        <div class="control has-icons-left">
+          <input
+            id="site-password-input"
+            class="input"
+            type="password"
+            placeholder="パスワードを入力"
+            onkeydown="if(event.key==='Enter') unlockSite()"
+          />
+          <span class="icon is-small is-left"><i class="fa-solid fa-lock"></i></span>
+        </div>
+      </div>
+
+      <div class="field mt-3">
+        <label class="label is-small">次回以降のログイン方法</label>
+        <div class="control">
+          <label class="radio is-block mb-1 is-size-7">
+            <input type="radio" name="remember-mode" value="browser" checked />
+            <strong>このブラウザを記憶する</strong>
+          </label>
+          <label class="radio is-block is-size-7">
+            <input type="radio" name="remember-mode" value="none" />
+            <strong>このブラウザを記憶しない</strong>
+          </label>
+        </div>
+      </div>
+
+      <p id="site-lock-error" class="help is-danger hidden mb-2">パスワードが正しくありません。</p>
+
+      <button class="button is-info is-fullwidth mt-4" onclick="unlockSite()">
+        <span class="icon"><i class="fa-solid fa-right-to-bracket"></i></span>
+        <span>ポータルに入る</span>
+      </button>
+
+      <div class="has-text-centered mt-4">
+        <a href="/index.html" class="is-size-7 has-text-grey">
+          <span class="icon is-small"><i class="fa-solid fa-arrow-left"></i></span>
+          <span>一般公開トップ（ホーム）へ戻る</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- メインアプリ本体 -->
+  <div id="main-app-container" class="hidden">
+    <header id="portal-navbar-host"></header>
+
+    <section id="main-hero-section" class="hero is-medium hero-aqua is-default-theme">
+      <div class="hero-body">
+        <div class="container has-text-centered">
+          <h1 class="title is-1 has-text-white mb-3" data-site-name style="text-shadow: 0 2px 8px rgba(0,0,0,0.25);">情報技術部</h1>
+          <p class="subtitle is-4 has-text-white mb-0" data-site-subtitle style="opacity: 0.95; text-shadow: 0 1px 6px rgba(0,0,0,0.25);">
+            スケジュール・共有ドライブ・作品一覧
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <!-- 直近の活動予定 -->
+        <div class="mb-6" data-portal-section="schedule">
+          <div class="level mb-3">
+            <div class="level-left">
+              <div>
+                <h2 class="title is-3 mb-1">
+                  <span class="icon has-text-info mr-2"><i class="fa-regular fa-calendar-check"></i></span>
+                  直近の活動予定
+                </h2>
+                <p class="subtitle is-6 has-text-grey mb-0">最新3回分の活動日程です</p>
+              </div>
+            </div>
+            <div class="level-right">
+              <a href="/portal/schedule" class="button is-small is-info is-outlined">
+                <span class="icon"><i class="fa-regular fa-calendar"></i></span>
+                <span>すべての予定を見る</span>
+              </a>
+            </div>
+          </div>
+          <div id="schedule-list" class="columns is-multiline">
+            <div class="column is-12">
+              <progress class="progress is-small is-info" max="100">読み込み中...</progress>
+            </div>
+          </div>
+          <hr />
+        </div>
+
+        <!-- 部内お知らせ -->
+        <div class="mb-6" data-portal-section="news">
+          <h2 class="title is-3 mb-2">
+            <span class="icon has-text-info mr-2"><i class="fa-solid fa-bullhorn"></i></span>
+            部内お知らせ
+          </h2>
+          <p class="subtitle is-6 has-text-grey mb-4">カードをタップすると詳細が開きます</p>
+          <div id="announcement-list">
+            <p class="has-text-grey">読み込み中...</p>
+          </div>
+          <hr />
+        </div>
+
+        <!-- 部員の作品一覧ページへの誘導カード -->
+        <div class="mb-4" data-portal-section="works">
+          <div class="box portal-link-box">
+            <div class="columns is-vcentered">
+              <div class="column is-8">
+                <h3 class="title is-4 mb-2">
+                  <span class="icon has-text-info mr-2"><i class="fa-solid fa-code-branch"></i></span>
+                  部員の作品一覧
+                </h3>
+                <p>
+                  制作した作品の一覧ページです。登録作品数：<strong id="works-count-badge">0</strong> 件
+                </p>
+              </div>
+              <div class="column is-4 has-text-right-tablet">
+                <div class="buttons is-right">
+                  <a href="/portal/works" class="button is-info is-medium">
+                    <span class="icon"><i class="fa-solid fa-folder-open"></i></span>
+                    <span>作品一覧ページを開く</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 部員用 Google Drive アクセス -->
+        <div class="mb-4" data-portal-section="drive">
+          <div class="box portal-link-box">
+            <div class="columns is-vcentered">
+              <div class="column is-8">
+                <h3 class="title is-4 mb-2">
+                  <span class="icon has-text-info mr-2"><i class="fa-brands fa-google-drive"></i></span>
+                  部員用 Google Drive
+                </h3>
+                <p>
+                  作品類は共有ドライブにまとめています。まだフォルダが開けない部員は「権限を申請」から申請してください。
+                </p>
+              </div>
+              <div class="column is-4 has-text-right-tablet">
+                <div class="buttons is-right">
+                  <a id="card-drive-link" href="#" target="_blank" rel="noopener" class="button is-info">
+                    <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    <span>ドライブを開く</span>
+                  </a>
+                  <button class="button is-info is-light" onclick="openDriveModal()">
+                    <span class="icon"><i class="fa-solid fa-key"></i></span>
+                    <span>権限を申請</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 登録済み SNS・外部サイトリンク一覧 -->
+        <div id="sns-links-wrapper" class="mb-4" data-portal-section="sns">
+          <hr />
+          <h2 class="title is-3 mb-2">
+            <span class="icon has-text-info mr-2"><i class="fa-solid fa-link"></i></span>
+            外部リンク・SNS一覧
+          </h2>
+          <p class="subtitle is-6 has-text-grey mb-4">公式SNS・関連サイトへのリンク集です</p>
+          <div id="sns-links-section"></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="portal-footer-host"></div>
+  </div>
+
+  <!-- モーダル：Google Drive 権限申請 -->
+  <div id="drive-modal" class="modal">
+    <div class="modal-background" onclick="closeModal('drive-modal')"></div>
+    <div class="modal-card">
+      <header class="modal-card-head">
+        <p class="modal-card-title">Google Drive 閲覧権限の申請</p>
+        <button class="delete" aria-label="close" onclick="closeModal('drive-modal')"></button>
+      </header>
+      <section class="modal-card-body">
+        <p class="mb-4">部員用Google Driveの閲覧権限を付与します。Googleアカウントのメールアドレスを入力してください。</p>
+
+        <div id="google-autofill-box" class="filter-settings-box mb-4 hidden">
+          <p class="is-size-7 mb-2 has-text-weight-semibold">Googleアカウントからメールアドレスと名前を自動取得：</p>
+          <div id="google-signin-btn-container"></div>
+        </div>
+
+        <div class="field">
+          <label class="label">Googleメールアドレス（必須）</label>
+          <div class="control has-icons-left">
+            <input id="req-email" class="input" type="email" placeholder="example@gmail.com" />
+            <span class="icon is-small is-left"><i class="fa-solid fa-envelope"></i></span>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label">学年・氏名（任意）</label>
+          <div class="control">
+            <input id="req-note" class="input" type="text" placeholder="例：1年 山田花子" />
+          </div>
+        </div>
+      </section>
+      <footer class="modal-card-foot">
+        <button class="button is-info" onclick="submitDriveRequest()">申請を送信する</button>
+        <button class="button" onclick="closeModal('drive-modal')">キャンセル</button>
+      </footer>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/portal-auth.js"></script>
+  <script src="/js/portal-home.js"></script>
+</body>
+</html>

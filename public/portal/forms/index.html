@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>アンケート・フォーム | 情報技術部 部内ポータル</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/css/common.css" />
+</head>
+<body>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <div id="main-app-container" class="hidden">
+    <header id="portal-navbar-host"></header>
+
+    <section id="forms-hero-section" class="hero is-small hero-aqua is-default-theme">
+      <div class="hero-body">
+        <div class="container">
+          <h1 class="title is-2 has-text-white mb-2">
+            <span class="icon mr-2"><i class="fa-solid fa-square-poll-vertical"></i></span>
+            アンケート・フォーム
+          </h1>
+          <p class="subtitle is-5 has-text-white mb-0" style="opacity: 0.92;">
+            部内アンケート・出欠確認・各種回答フォーム
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div id="forms-list-container">
+          <div class="notification is-info is-light">
+            現在公開中のアンケートはありません。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="portal-footer-host"></div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/portal-auth.js"></script>
+  <script src="/js/portal-forms.js"></script>
+</body>
+</html>

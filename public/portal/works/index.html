@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>部員の作品一覧 | 情報技術部 部内ポータル</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/css/common.css" />
+</head>
+<body>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <div id="main-app-container" class="hidden">
+    <header id="portal-navbar-host"></header>
+
+    <section id="works-hero-section" class="hero is-small hero-aqua is-default-theme">
+      <div class="hero-body">
+        <div class="container">
+          <div class="level">
+            <div class="level-left">
+              <div>
+                <h1 class="title is-2 has-text-white mb-2">
+                  <span class="icon mr-2"><i class="fa-solid fa-code-branch"></i></span>
+                  部員の作品一覧
+                </h1>
+                <p class="subtitle is-5 has-text-white mb-0" style="opacity: 0.9;">
+                  部員が制作したWebアプリ・ゲーム・ツールアーカイブ
+                </p>
+              </div>
+            </div>
+            <div class="level-right">
+              <button class="button is-warning has-text-weight-bold" onclick="openWorkRequestModal()">
+                <span class="icon"><i class="fa-solid fa-paper-plane"></i></span>
+                <span>作品を登録申請する</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="box mb-5">
+          <div class="columns is-multiline">
+            <div class="column is-12-tablet is-4-desktop">
+              <label class="label is-small">キーワード・タグ検索</label>
+              <div class="control has-icons-left">
+                <input
+                  id="works-search-input"
+                  class="input"
+                  type="text"
+                  placeholder="タイトル・制作者・タグ..."
+                  oninput="renderWorks()"
+                />
+                <span class="icon is-small is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
+              </div>
+            </div>
+
+            <div class="column is-6-tablet is-3-desktop">
+              <label class="label is-small">属性で絞り込み</label>
+              <div id="dd-works-filter-attr" class="custom-dropdown"></div>
+            </div>
+
+            <div class="column is-6-tablet is-2-desktop">
+              <label class="label is-small">タグで絞り込み</label>
+              <div id="dd-works-filter-tag" class="custom-dropdown"></div>
+            </div>
+
+            <div class="column is-12-tablet is-3-desktop">
+              <label class="label is-small">並び替え（属性順・作成日時順）</label>
+              <div id="dd-works-sort" class="custom-dropdown"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="works-list" class="columns is-multiline">
+          <div class="column is-12">
+            <p class="has-text-grey">読み込み中...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="portal-footer-host"></div>
+  </div>
+
+  <!-- モーダル：部員からの作品登録申請（Admin同等エディタ・再編集対応） -->
+  <div id="work-request-modal" class="modal">
+    <div class="modal-background" onclick="closeModal('work-request-modal')"></div>
+    <div class="modal-card" style="max-width: 840px;">
+      <header class="modal-card-head">
+        <p class="modal-card-title" id="req-work-modal-title">部員の作品 登録申請</p>
+        <button class="delete" aria-label="close" onclick="closeModal('work-request-modal')"></button>
+      </header>
+      <section class="modal-card-body">
+        <p class="is-size-7 has-text-grey mb-4">
+          制作した作品を作品一覧に掲載するための申請フォームです。管理画面と同じ詳細ページエディタ・テンプレートを使って作成でき、承認前であれば申請内容の編集も行えます。
+        </p>
+
+        <!-- 承認待ち申請の一覧（クリックで編集読み込み） -->
+        <div id="req-pending-list-wrapper" class="box p-3 mb-4 hidden" style="border-left: 4px solid #f59e0b;">
+          <div class="level is-mobile mb-2">
+            <div class="level-left">
+              <p class="has-text-weight-bold is-size-6">
+                <span class="icon has-text-warning mr-1"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                承認待ちの申請一覧（内容を編集できます）
+              </p>
+            </div>
+            <div class="level-right">
+              <button id="req-work-cancel-edit-btn" type="button" class="button is-small is-light hidden"
+                onclick="resetWorkRequestForm()">
+                新規申請に戻る
+              </button>
+            </div>
+          </div>
+          <div id="req-pending-list"></div>
+        </div>
+
+        <input type="hidden" id="req-work-edit-id" value="" />
+
+        <div class="columns">
+          <div class="column is-6">
+            <div class="field">
+              <label class="label">作品タイトル（必須）</label>
+              <div class="control">
+                <input id="req-work-title" class="input" type="text" placeholder="例：文化祭シューティングゲーム" />
+              </div>
+            </div>
+          </div>
+          <div class="column is-6">
+            <div class="field">
+              <label class="label">制作者名・学年（必須）</label>
+              <div class="control">
+                <input id="req-work-author" class="input" type="text" placeholder="例：2年 情報太郎" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="columns">
+          <div class="column is-6">
+            <div class="field">
+              <label class="label">属性選択（任意）</label>
+              <div id="dd-req-work-attr" class="custom-dropdown"></div>
+            </div>
+          </div>
+          <div class="column is-6">
+            <div class="field">
+              <label class="label">タグ（カンマ区切りで複数入力可）</label>
+              <div class="control">
+                <input id="req-work-tags" class="input" type="text" placeholder="例：Python, Unity, 文化祭2026" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label">作品URL（任意・外部公開先がある場合）</label>
+          <div class="control">
+            <input id="req-work-url" class="input" type="url" placeholder="https://...（詳細ページのみの場合は空欄可）" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label">作品の説明・一言概要（一覧カードに表示）</label>
+          <div class="control">
+            <input id="req-work-desc" class="input" type="text" placeholder="使用言語や遊び方などの短い紹介文" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="checkbox has-text-weight-semibold">
+            <input type="checkbox" id="req-work-is-public" />
+            一般公開ギャラリー（showcase.html）にもこの作品を公開する
+          </label>
+          <p class="help">オンにすると、幹部の承認後に部員ポータルだけでなく一般公開ページの「作品展示ギャラリー」にも表示されます。</p>
+        </div>
+
+        <!-- 作品詳細ページ作成・カスタマイズエリア（Adminと同等） -->
+        <div class="filter-settings-box mt-4 mb-2">
+          <div class="level mb-3">
+            <div class="level-left">
+              <div>
+                <h4 class="title is-5 mb-1">
+                  <span class="icon has-text-info mr-1"><i class="fa-solid fa-file-pen"></i></span>
+                  作品詳細ページの設定（ポータル内「詳細を見る」ページ）
+                </h4>
+                <p class="is-size-7 has-text-grey">
+                  テンプレートを選んで操作方法や技術解説、スクリーンショットなどを自由に作成できます。
+                </p>
+              </div>
+            </div>
+            <div class="level-right">
+              <div class="buttons has-addons mb-0">
+                <button id="btn-req-work-mode-edit" type="button" class="button is-small is-info"
+                  onclick="switchReqWorkPageEditorMode('edit')">
+                  <span class="icon is-small"><i class="fa-solid fa-pen-to-square"></i></span>
+                  <span>編集</span>
+                </button>
+                <button id="btn-req-work-mode-preview" type="button" class="button is-small"
+                  onclick="switchReqWorkPageEditorMode('preview')">
+                  <span class="icon is-small"><i class="fa-solid fa-eye"></i></span>
+                  <span>プレビュー</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="columns is-vcentered mb-3">
+            <div class="column is-8">
+              <label class="label is-small">ページデザイン＆構成テンプレート</label>
+              <div id="dd-req-work-page-template" class="custom-dropdown"></div>
+            </div>
+            <div class="column is-4">
+              <label class="label is-small">&nbsp;</label>
+              <button type="button" class="button is-info is-light is-fullwidth" onclick="applyReqWorkPageTemplate()">
+                <span class="icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                <span>テンプレートを本文に挿入</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 編集ペイン -->
+          <div id="req-work-page-editor-pane">
+            <div class="rich-toolbar">
+              <button type="button" class="button is-small" title="大見出し（H2）"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'H2')">
+                <strong>H2</strong>
+              </button>
+              <button type="button" class="button is-small" title="中見出し（H3）"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'H3')">
+                <strong>H3</strong>
+              </button>
+              <button type="button" class="button is-small" title="通常段落"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'P')">
+                <span>本文</span>
+              </button>
+
+              <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
+
+              <button type="button" class="button is-small" title="太字"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('bold')">
+                <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
+              </button>
+              <button type="button" class="button is-small" title="斜体"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('italic')">
+                <span class="icon is-small"><i class="fa-solid fa-italic"></i></span>
+              </button>
+              <button type="button" class="button is-small" title="下線"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('underline')">
+                <span class="icon is-small"><i class="fa-solid fa-underline"></i></span>
+              </button>
+              <button type="button" class="button is-small" title="箇条書き"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('insertUnorderedList')">
+                <span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span>
+              </button>
+              <button type="button" class="button is-small" title="番号付きリスト"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('insertOrderedList')">
+                <span class="icon is-small"><i class="fa-solid fa-list-ol"></i></span>
+              </button>
+              <button type="button" class="button is-small" title="引用ブロック"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'BLOCKQUOTE')">
+                <span class="icon is-small"><i class="fa-solid fa-quote-left"></i></span>
+              </button>
+
+              <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
+
+              <button type="button" class="button is-small is-info is-light" onclick="insertReqWorkPageTable()">
+                <span class="icon is-small"><i class="fa-solid fa-table"></i></span>
+                <span>表を挿入</span>
+              </button>
+              <button type="button" class="button is-small is-link is-light" onclick="insertReqWorkPageImage()">
+                <span class="icon is-small"><i class="fa-regular fa-image"></i></span>
+                <span>画像URL</span>
+              </button>
+              <button type="button" class="button is-small is-info is-light" onclick="insertReqWorkPageLink()">
+                <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
+                <span>リンク</span>
+              </button>
+              <button type="button" class="button is-small" title="書式リセット"
+                onmousedown="event.preventDefault(); execReqWorkPageCmd('removeFormat')">
+                <span class="icon is-small"><i class="fa-solid fa-eraser"></i></span>
+              </button>
+            </div>
+            <div id="req-work-page-rich-editor" class="rich-editor work-detail-body" contenteditable="true"
+              style="min-height: 220px; background-color: var(--bulma-scheme-main, #ffffff);"
+              data-placeholder="「テンプレートを本文に挿入」を押すか、ここに作品の詳細説明・操作方法・こだわりポイントなどを自由に記入してください。"></div>
+          </div>
+
+          <!-- プレビューペイン -->
+          <div id="req-work-page-preview-pane" class="hidden">
+            <div class="box p-4" style="min-height: 220px;">
+              <div id="req-work-page-preview-content" class="work-detail-body"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <footer class="modal-card-foot is-justify-content-flex-end">
+        <button class="button" onclick="closeModal('work-request-modal')">キャンセル</button>
+        <button id="req-work-submit-btn" class="button is-info" onclick="submitWorkRequest()">
+          <span class="icon"><i class="fa-solid fa-paper-plane"></i></span>
+          <span id="req-work-submit-label">登録を申請する</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- モーダル：カスタム確認ダイアログ -->
+  <div id="confirm-modal" class="modal">
+    <div class="modal-background" onclick="resolveConfirmModal(false)"></div>
+    <div class="modal-card" style="max-width: 440px;">
+      <header class="modal-card-head">
+        <p class="modal-card-title" id="confirm-modal-title">操作の確認</p>
+        <button class="delete" aria-label="close" onclick="resolveConfirmModal(false)"></button>
+      </header>
+      <section class="modal-card-body">
+        <p id="confirm-modal-message" class="is-size-6"></p>
+      </section>
+      <footer class="modal-card-foot is-justify-content-flex-end">
+        <button class="button" onclick="resolveConfirmModal(false)">キャンセル</button>
+        <button class="button is-danger" id="confirm-modal-ok-btn" onclick="resolveConfirmModal(true)">削除する</button>
+      </footer>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/portal-auth.js"></script>
+  <script src="/js/portal-works.js"></script>
+</body>
+</html>

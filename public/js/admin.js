@@ -744,7 +744,7 @@ async function shareAnnouncement(id) {
   const target = (appData.announcements || []).find((a) => Number(a.id) === Number(id));
   if (!target) return;
 
-  const shareUrl = `${window.location.origin}/portal.html?news=${target.id}`;
+  const shareUrl = `${window.location.origin}/portal?news=${target.id}`;
   const shareText = `新しいお知らせを投稿しました！\n【${target.title}】\n${shareUrl}`;
 
   if (navigator.share) {
