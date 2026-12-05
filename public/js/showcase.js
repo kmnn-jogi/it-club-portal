@@ -210,7 +210,7 @@ function renderShowcaseItems() {
     const folderRows = folders
       .map(
         (folder) => `
-        <tr style="cursor: pointer;" onclick="openShowcaseFolder('${escapeHtml(folder.id)}', '${escapeHtml(folder.name)}')">
+        <tr style="cursor: pointer;" onclick="openMediaPlayer(window.__currentShowcaseFiles, ${idx}, { allowDownload: ${Boolean(ShowcaseState.config?.allowDownload)}, videoMode: '${escapeHtml(ShowcaseState.config?.videoMode || 'drive_blob')}', r2BaseUrl: '${escapeHtml(ShowcaseState.config?.r2BaseUrl || '')}' })">
           <td>
             <span class="icon has-text-warning mr-2"><i class="fa-solid fa-folder fa-lg"></i></span>
             <strong>${escapeHtml(folder.name)}</strong>
@@ -227,7 +227,7 @@ function renderShowcaseItems() {
       .map((file, idx) => {
         const plugin = getMatchedPlugin(file);
         return `
-          <tr style="cursor: pointer;" onclick="openMediaPlayer(window.__currentShowcaseFiles, ${idx}, { allowDownload: ${Boolean(ShowcaseState.config?.allowDownload)} })">
+          <tr style="cursor: pointer;" onclick="openMediaPlayer(window.__currentShowcaseFiles, ${idx}, { allowDownload: ${Boolean(ShowcaseState.config?.allowDownload)}, videoMode: '${escapeHtml(ShowcaseState.config?.videoMode || 'drive_blob')}', r2BaseUrl: '${escapeHtml(ShowcaseState.config?.r2BaseUrl || '')}' })">
             <td>
               <span class="icon mr-2" style="color: ${escapeHtml(plugin?.color || '#0ea5e9')};">
                 <i class="${escapeHtml(plugin?.icon || 'fa-solid fa-file')}"></i>
@@ -344,7 +344,7 @@ function renderShowcaseItems() {
             const hasThumb = Boolean(file.thumbnailUrl);
             return `
               <div class="column is-12-mobile is-6-tablet is-4-desktop">
-                <div class="box showcase-file-card p-0" onclick="openMediaPlayer(window.__currentShowcaseFiles, ${idx}, { allowDownload: ${Boolean(ShowcaseState.config?.allowDownload)} })">
+                <div class="box showcase-file-card p-0" onclick="openMediaPlayer(window.__currentShowcaseFiles, ${idx}, { allowDownload: ${Boolean(ShowcaseState.config?.allowDownload)}, videoMode: '${escapeHtml(ShowcaseState.config?.videoMode || 'drive_blob')}', r2BaseUrl: '${escapeHtml(ShowcaseState.config?.r2BaseUrl || '')}' })">
                   <div class="showcase-thumb-box" style="background: linear-gradient(135deg, ${escapeHtml(plugin?.color || '#0ea5e9')}22, #0f172a18);">
                     ${
                       hasThumb

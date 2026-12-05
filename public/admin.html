@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -17,11 +18,13 @@
       --aqua-deep: #0284c7;
       --card-hover-shadow: 0 8px 24px rgba(14, 165, 233, 0.16);
     }
+
     html {
       scroll-behavior: smooth;
       overflow-x: hidden;
       max-width: 100%;
     }
+
     body {
       overflow-x: hidden;
       max-width: 100%;
@@ -64,6 +67,7 @@
       max-width: 100%;
       gap: 0.75rem;
     }
+
     .level-left,
     .level-right,
     .level-item {
@@ -84,17 +88,21 @@
       padding-bottom: 0.45em;
       overflow-wrap: anywhere;
     }
+
     .button.is-small {
       min-height: 2em;
       padding-top: 0.35em;
       padding-bottom: 0.35em;
     }
+
     .button.is-medium {
       min-height: 2.75em;
     }
+
     .button .icon {
       flex-shrink: 0;
     }
+
     .buttons {
       max-width: 100%;
     }
@@ -110,6 +118,7 @@
       padding-bottom: 0.25em;
       overflow-wrap: anywhere;
     }
+
     .tags {
       max-width: 100%;
     }
@@ -121,6 +130,7 @@
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
     }
+
     .table td,
     .table th {
       overflow-wrap: anywhere;
@@ -131,6 +141,7 @@
       width: calc(100vw - 1.5rem);
       margin: 0 auto;
     }
+
     .modal-card-title {
       flex-shrink: 1;
       line-height: 1.35;
@@ -145,6 +156,7 @@
       align-items: center;
       gap: 0.25rem;
     }
+
     .navbar-item {
       min-width: 0;
       max-width: 100%;
@@ -154,55 +166,69 @@
       .section {
         padding: 2rem 1rem;
       }
+
       .hero.is-medium .hero-body {
         padding: 3rem 1.25rem;
       }
+
       .hero .title.is-1 {
         font-size: 2rem;
       }
+
       .hero .title.is-2 {
         font-size: 1.65rem;
       }
+
       .hero .subtitle.is-4,
       .hero .subtitle.is-5 {
         font-size: 1.05rem;
       }
+
       .title.is-2 {
         font-size: 1.6rem;
       }
+
       .title.is-3 {
         font-size: 1.35rem;
       }
+
       .title.is-4 {
         font-size: 1.15rem;
       }
+
       /* スマホ時は .level を縦積みにしてボタン押しやすさを確保 */
       .level:not(.is-mobile) {
         display: flex;
         flex-direction: column;
         align-items: stretch;
       }
-      .level:not(.is-mobile) .level-left + .level-right {
+
+      .level:not(.is-mobile) .level-left+.level-right {
         margin-top: 0.75rem;
       }
+
       .level:not(.is-mobile) .level-right .buttons {
         justify-content: flex-start;
         width: 100%;
       }
+
       .level:not(.is-mobile) .level-right .buttons .button {
         flex: 1 1 auto;
       }
+
       /* カード内アクションボタンのスマホ最適化 */
       .portal-link-box .buttons,
       .sns-link-box .buttons {
         width: 100%;
         justify-content: flex-start !important;
       }
+
       .portal-link-box .buttons .button,
       .sns-link-box .buttons .button,
       .sns-link-box .sns-open-btn {
         width: 100%;
       }
+
       /* 管理画面タブのスマホ見やすさ */
       .tabs.is-medium {
         font-size: 0.9rem;
@@ -220,12 +246,15 @@
       background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%);
       padding: 1rem;
     }
+
     @media (prefers-color-scheme: dark) {
+
       #site-lock-screen,
       #admin-login-screen {
         background: linear-gradient(135deg, #0369a1 0%, #0f172a 100%);
       }
     }
+
     .lock-card {
       max-width: 460px;
       width: 100%;
@@ -242,12 +271,14 @@
       position: relative;
       transition: background 0.3s ease;
     }
+
     @media (prefers-color-scheme: dark) {
       .hero-aqua.is-default-theme {
         background: linear-gradient(135deg, #0369a1 0%, #0c4a6e 100%);
         color: #f0f9ff;
       }
     }
+
     .hero-aqua.has-bg-image::before {
       content: "";
       position: absolute;
@@ -255,6 +286,7 @@
       background: rgba(15, 23, 42, 0.45);
       pointer-events: none;
     }
+
     .hero-aqua .hero-body {
       position: relative;
       z-index: 1;
@@ -266,6 +298,7 @@
       width: 100%;
       min-width: 0;
     }
+
     .custom-dropdown-trigger {
       width: 100%;
       max-width: 100%;
@@ -285,13 +318,16 @@
       text-align: left;
       transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
+
     .custom-dropdown-trigger:hover {
       border-color: var(--aqua-primary);
     }
+
     .custom-dropdown.is-open .custom-dropdown-trigger {
       border-color: var(--aqua-primary);
       box-shadow: 0 0 0 0.15em rgba(14, 165, 233, 0.25);
     }
+
     .custom-dropdown-trigger-text {
       display: flex;
       align-items: center;
@@ -300,12 +336,14 @@
       flex: 1 1 auto;
       overflow: hidden;
     }
+
     .custom-dropdown-trigger-label {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       min-width: 0;
     }
+
     .custom-dropdown-menu {
       display: none;
       position: absolute;
@@ -322,9 +360,11 @@
       padding: 0.35rem;
       animation: fadeInDown 0.15s ease;
     }
+
     .custom-dropdown.is-open .custom-dropdown-menu {
       display: block;
     }
+
     .custom-dropdown-item {
       display: flex;
       align-items: center;
@@ -337,13 +377,16 @@
       overflow-wrap: anywhere;
       transition: background-color 0.12s ease;
     }
+
     .custom-dropdown-item:hover {
       background-color: rgba(14, 165, 233, 0.12);
     }
+
     .custom-dropdown-item.is-selected {
       background-color: rgba(14, 165, 233, 0.18);
       font-weight: 600;
     }
+
     .attr-color-pill {
       display: inline-block;
       width: 12px;
@@ -359,6 +402,7 @@
       height: 100%;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
+
     .schedule-card:hover {
       transform: translateY(-2px);
       box-shadow: var(--card-hover-shadow);
@@ -370,18 +414,22 @@
       transition: all 0.25s ease;
       border-left: 4px solid transparent;
     }
+
     .news-card.is-pinned {
       border-left: 5px solid #f59e0b;
       background-color: rgba(245, 158, 11, 0.05);
     }
+
     .news-card:hover {
       border-left-color: var(--aqua-light);
       box-shadow: var(--card-hover-shadow);
     }
+
     .news-card.is-expanded {
       border-left-color: var(--aqua-primary);
       box-shadow: 0 10px 28px rgba(14, 165, 233, 0.2);
     }
+
     .news-detail-body {
       display: none;
       margin-top: 1rem;
@@ -392,49 +440,59 @@
       word-break: break-word;
       cursor: text;
     }
+
     .news-detail-body a {
       color: #0284c7;
       text-decoration: underline;
       font-weight: 600;
     }
+
     @media (prefers-color-scheme: dark) {
       .news-detail-body a {
         color: #38bdf8;
       }
     }
+
     .news-detail-body ul {
       list-style: disc;
       margin-left: 1.5rem;
       margin-top: 0.4rem;
       margin-bottom: 0.4rem;
     }
+
     .news-detail-body ol {
       list-style: decimal;
       margin-left: 1.5rem;
       margin-top: 0.4rem;
       margin-bottom: 0.4rem;
     }
+
     .news-detail-body iframe {
       max-width: 100%;
       border-radius: 8px;
       margin-top: 0.5rem;
       margin-bottom: 0.5rem;
     }
+
     .news-card.is-expanded .news-detail-body {
       display: block;
       animation: fadeInDown 0.22s ease;
     }
+
     .news-chevron {
       transition: transform 0.25s ease;
     }
+
     .news-card.is-expanded .news-chevron {
       transform: rotate(180deg);
     }
+
     @keyframes fadeInDown {
       from {
         opacity: 0;
         transform: translateY(-6px);
       }
+
       to {
         opacity: 1;
         transform: translateY(0);
@@ -448,6 +506,7 @@
       border: 1px solid rgba(14, 165, 233, 0.4);
       background-color: rgba(14, 165, 233, 0.08);
     }
+
     @media (prefers-color-scheme: dark) {
       .filter-settings-box {
         background-color: rgba(14, 165, 233, 0.14);
@@ -467,6 +526,7 @@
       background-color: rgba(14, 165, 233, 0.08);
       align-items: center;
     }
+
     .rich-editor {
       min-height: 160px;
       max-height: 400px;
@@ -478,23 +538,28 @@
       outline: none;
       overflow-wrap: anywhere;
     }
+
     .rich-editor:focus {
       border-color: var(--aqua-primary);
       box-shadow: 0 0 0 0.125em rgba(14, 165, 233, 0.25);
     }
+
     .rich-editor:empty::before {
       content: attr(data-placeholder);
       color: #94a3b8;
       pointer-events: none;
     }
+
     .rich-editor ul {
       list-style: disc;
       margin-left: 1.5rem;
     }
+
     .rich-editor ol {
       list-style: decimal;
       margin-left: 1.5rem;
     }
+
     .color-dot {
       width: 14px;
       height: 14px;
@@ -508,18 +573,22 @@
       border-left: 5px solid var(--aqua-primary);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
+
     .portal-link-box:hover {
       transform: translateY(-2px);
       box-shadow: var(--card-hover-shadow);
     }
+
     .sns-link-box {
       border-left: 5px solid var(--aqua-primary);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
+
     .sns-link-box:hover {
       transform: translateY(-2px);
       box-shadow: var(--card-hover-shadow);
     }
+
     .site-icon-wrapper {
       width: 44px;
       height: 44px;
@@ -530,20 +599,24 @@
       background-color: rgba(14, 165, 233, 0.08);
       flex-shrink: 0;
     }
+
     .site-favicon-img {
       width: 28px;
       height: 28px;
       object-fit: contain;
       border-radius: 4px;
     }
+
     .site-favicon-img.is-small {
       width: 18px;
       height: 18px;
     }
+
     @media (prefers-color-scheme: dark) {
       .sns-brand-dark {
         color: #f8fafc !important;
       }
+
       .site-icon-wrapper {
         background-color: rgba(148, 163, 184, 0.14);
       }
@@ -557,6 +630,7 @@
       border-top: 4px solid var(--aqua-light);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
+
     .work-card:hover {
       transform: translateY(-3px);
       box-shadow: var(--card-hover-shadow);
@@ -579,13 +653,15 @@
       overflow: hidden;
       border: 1px solid rgba(128, 128, 128, 0.3);
     }
+
     .hero-preview-box.has-img::before {
       content: "";
       position: absolute;
       inset: 0;
       background: rgba(15, 23, 42, 0.45);
     }
-    .hero-preview-box > * {
+
+    .hero-preview-box>* {
       position: relative;
       z-index: 1;
     }
@@ -603,6 +679,7 @@
       background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(139, 92, 246, 0.12));
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
+
     .gemini-sparkle {
       background: linear-gradient(135deg, #38bdf8, #818cf8, #c084fc);
       -webkit-background-clip: text;
@@ -622,6 +699,7 @@
       max-width: 380px;
       pointer-events: none;
     }
+
     .toast-popup {
       pointer-events: auto;
       display: flex;
@@ -638,21 +716,26 @@
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
       animation: toastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+
     .toast-popup.is-success {
       background-color: #16a34a;
       border-left: 5px solid #86efac;
     }
+
     .toast-popup.is-error {
       background-color: #dc2626;
       border-left: 5px solid #fca5a5;
     }
+
     .toast-popup.is-info {
       background-color: #0284c7;
       border-left: 5px solid #7dd3fc;
     }
+
     .toast-popup.is-hiding {
       animation: toastFadeOut 0.28s ease forwards;
     }
+
     .toast-close-btn {
       background: transparent;
       border: none;
@@ -663,24 +746,29 @@
       line-height: 1;
       flex-shrink: 0;
     }
+
     .toast-close-btn:hover {
       color: #ffffff;
     }
+
     @keyframes toastSlideIn {
       from {
         opacity: 0;
         transform: translateX(-24px) translateY(8px);
       }
+
       to {
         opacity: 1;
         transform: translateX(0) translateY(0);
       }
     }
+
     @keyframes toastFadeOut {
       from {
         opacity: 1;
         transform: translateY(0);
       }
+
       to {
         opacity: 0;
         transform: translateY(10px);
@@ -697,6 +785,7 @@
       min-height: calc(100vh - 68px);
       position: relative;
     }
+
     .admin-sidebar {
       width: 260px;
       flex-shrink: 0;
@@ -706,12 +795,15 @@
       transition: transform 0.25s ease, margin-left 0.25s ease;
       z-index: 35;
     }
+
     .admin-sidebar.is-collapsed-desktop {
       margin-left: -260px;
     }
+
     .admin-sidebar-group {
       margin-bottom: 1.25rem;
     }
+
     .admin-sidebar-group-title {
       font-size: 0.72rem;
       font-weight: 700;
@@ -724,6 +816,7 @@
       align-items: center;
       gap: 0.4rem;
     }
+
     .admin-sidebar-list {
       list-style: none;
       margin: 0;
@@ -732,6 +825,7 @@
       flex-direction: column;
       gap: 0.2rem;
     }
+
     .admin-sidebar-item {
       display: flex;
       align-items: center;
@@ -748,30 +842,36 @@
       cursor: pointer;
       transition: background-color 0.15s ease, color 0.15s ease;
     }
+
     .admin-sidebar-item:hover {
       background-color: rgba(14, 165, 233, 0.1);
       color: #0284c7;
     }
+
     .admin-sidebar-item.is-active {
       background-color: #0ea5e9;
       color: #ffffff;
       font-weight: 700;
       box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
     }
+
     .admin-sidebar-item.is-active .icon {
       color: #ffffff !important;
     }
+
     .admin-sidebar-item-left {
       display: flex;
       align-items: center;
       gap: 0.6rem;
       min-width: 0;
     }
+
     .admin-main-content {
       flex: 1 1 auto;
       min-width: 0;
       padding: 1.75rem 1.5rem 3rem;
     }
+
     .admin-sidebar-backdrop {
       display: none;
       position: fixed;
@@ -779,9 +879,11 @@
       background: rgba(15, 23, 42, 0.45);
       z-index: 30;
     }
+
     .admin-sidebar-backdrop.is-active {
       display: block;
     }
+
     .hamburger-toggle-btn {
       display: inline-flex;
       align-items: center;
@@ -796,9 +898,11 @@
       margin-right: 0.65rem;
       transition: background-color 0.15s ease;
     }
+
     .hamburger-toggle-btn:hover {
       background-color: rgba(14, 165, 233, 0.12);
     }
+
     @media screen and (max-width: 1023px) {
       .admin-sidebar {
         position: fixed;
@@ -811,9 +915,11 @@
         margin-left: 0 !important;
         box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
       }
+
       .admin-sidebar.is-open-mobile {
         transform: translateX(0);
       }
+
       .admin-main-content {
         padding: 1.25rem 1rem 2.5rem;
       }
@@ -824,14 +930,17 @@
       transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
       border: 1px solid transparent;
     }
+
     .sns-admin-card.is-dragging {
       opacity: 0.45;
       border: 1px dashed #0ea5e9;
     }
+
     .sns-admin-card.is-drag-over {
       border-top: 3px solid #0ea5e9;
       background-color: rgba(14, 165, 233, 0.04);
     }
+
     .sns-drag-handle {
       cursor: grab;
       color: #94a3b8;
@@ -842,10 +951,12 @@
       justify-content: center;
       user-select: none;
     }
+
     .sns-drag-handle:hover {
       background-color: rgba(148, 163, 184, 0.16);
       color: #475569;
     }
+
     .sns-drag-handle:active {
       cursor: grabbing;
     }
@@ -856,6 +967,7 @@
       font-size: 1rem;
       overflow-wrap: anywhere;
     }
+
     .work-detail-body h2 {
       font-size: 1.35rem;
       font-weight: 700;
@@ -864,28 +976,34 @@
       padding-bottom: 0.35rem;
       border-bottom: 2px solid rgba(14, 165, 233, 0.35);
     }
+
     .work-detail-body h2:first-child {
       margin-top: 0;
     }
+
     .work-detail-body h3 {
       font-size: 1.15rem;
       font-weight: 700;
       margin-top: 1.15rem;
       margin-bottom: 0.45rem;
     }
+
     .work-detail-body p {
       margin-bottom: 0.85rem;
     }
+
     .work-detail-body ul {
       list-style: disc;
       margin-left: 1.5rem;
       margin-bottom: 0.9rem;
     }
+
     .work-detail-body ol {
       list-style: decimal;
       margin-left: 1.5rem;
       margin-bottom: 0.9rem;
     }
+
     .work-detail-body blockquote {
       border-left: 4px solid var(--aqua-primary);
       background: rgba(14, 165, 233, 0.08);
@@ -893,23 +1011,27 @@
       border-radius: 0 8px 8px 0;
       margin: 0.9rem 0;
     }
+
     .work-detail-body img {
       max-width: 100%;
       height: auto;
       border-radius: 8px;
       margin: 0.65rem 0;
     }
+
     .work-detail-body table {
       width: 100%;
       border-collapse: collapse;
       margin: 0.9rem 0;
     }
+
     .work-detail-body th,
     .work-detail-body td {
       border: 1px solid rgba(148, 163, 184, 0.35);
       padding: 0.55rem 0.75rem;
       text-align: left;
     }
+
     .work-detail-body th {
       background: rgba(14, 165, 233, 0.12);
       font-weight: 700;
@@ -918,6 +1040,7 @@
 
 
 </head>
+
 <body>
   <!-- 左下トースト通知コンテナ -->
   <div id="toast-container" aria-live="polite"></div>
@@ -936,13 +1059,8 @@
       <div class="field">
         <label class="label is-small">幹部パスワード</label>
         <div class="control has-icons-left">
-          <input
-            id="admin-password-input"
-            class="input"
-            type="password"
-            placeholder="パスワードを入力"
-            onkeydown="if(event.key==='Enter') loginAdmin()"
-          />
+          <input id="admin-password-input" class="input" type="password" placeholder="パスワードを入力"
+            onkeydown="if(event.key==='Enter') loginAdmin()" />
           <span class="icon is-small is-left"><i class="fa-solid fa-key"></i></span>
         </div>
       </div>
@@ -968,10 +1086,12 @@
     <nav class="navbar has-shadow" role="navigation" aria-label="main navigation" style="padding: 0.45rem 1rem;">
       <div class="is-flex is-align-items-center is-justify-content-space-between" style="width: 100%;">
         <div class="is-flex is-align-items-center">
-          <button type="button" class="hamburger-toggle-btn" onclick="toggleAdminSidebar()" aria-label="メニュー開閉" title="メニューを開く/閉じる">
+          <button type="button" class="hamburger-toggle-btn" onclick="toggleAdminSidebar()" aria-label="メニュー開閉"
+            title="メニューを開く/閉じる">
             <i class="fa-solid fa-bars fa-lg"></i>
           </button>
-          <a class="is-flex is-align-items-center has-text-weight-bold is-size-4" href="/portal.html" style="color: inherit;">
+          <a class="is-flex is-align-items-center has-text-weight-bold is-size-4" href="/portal.html"
+            style="color: inherit;">
             <span class="icon is-medium has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
             <span>情報技術部</span>
           </a>
@@ -1014,7 +1134,8 @@
           </div>
           <ul class="admin-sidebar-list">
             <li>
-              <button type="button" class="admin-sidebar-item is-active" data-tab="tab-news" data-group="コンテンツ管理" data-label="お知らせ管理" onclick="switchAdminTab('tab-news')">
+              <button type="button" class="admin-sidebar-item is-active" data-tab="tab-news" data-group="コンテンツ管理"
+                data-label="お知らせ管理" onclick="switchAdminTab('tab-news')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-bullhorn"></i></span>
                   <span>お知らせ管理</span>
@@ -1022,7 +1143,8 @@
               </button>
             </li>
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-works" data-group="コンテンツ管理" data-label="作品・属性管理" onclick="switchAdminTab('tab-works')">
+              <button type="button" class="admin-sidebar-item" data-tab="tab-works" data-group="コンテンツ管理"
+                data-label="作品・属性管理" onclick="switchAdminTab('tab-works')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-laptop-code"></i></span>
                   <span>作品・属性管理</span>
@@ -1030,7 +1152,8 @@
               </button>
             </li>
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-sns" data-group="コンテンツ管理" data-label="外部リンク・SNS管理" onclick="switchAdminTab('tab-sns')">
+              <button type="button" class="admin-sidebar-item" data-tab="tab-sns" data-group="コンテンツ管理"
+                data-label="外部リンク・SNS管理" onclick="switchAdminTab('tab-sns')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-link"></i></span>
                   <span>外部リンク・SNS管理</span>
@@ -1048,7 +1171,8 @@
           </div>
           <ul class="admin-sidebar-list">
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-work-requests" data-group="申請・承認" data-label="作品登録申請" onclick="switchAdminTab('tab-work-requests')">
+              <button type="button" class="admin-sidebar-item" data-tab="tab-work-requests" data-group="申請・承認"
+                data-label="作品登録申請" onclick="switchAdminTab('tab-work-requests')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-inbox"></i></span>
                   <span>作品登録申請</span>
@@ -1057,7 +1181,8 @@
               </button>
             </li>
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-drive" data-group="申請・承認" data-label="Drive権限申請" onclick="switchAdminTab('tab-drive')">
+              <button type="button" class="admin-sidebar-item" data-tab="tab-drive" data-group="申請・承認"
+                data-label="Drive権限申請" onclick="switchAdminTab('tab-drive')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-brands fa-google-drive"></i></span>
                   <span>Drive権限申請</span>
@@ -1075,7 +1200,8 @@
           </div>
           <ul class="admin-sidebar-list">
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-showcase" data-group="サイト設定・分析" data-label="一般公開・作品展示設定" onclick="switchAdminTab('tab-showcase')">
+              <button type="button" class="admin-sidebar-item" data-tab="tab-showcase" data-group="サイト設定・分析"
+                data-label="一般公開・作品展示設定" onclick="switchAdminTab('tab-showcase')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-warning"><i class="fa-solid fa-display"></i></span>
                   <span>一般公開・作品展示設定</span>
@@ -1083,7 +1209,8 @@
               </button>
             </li>
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-settings" data-group="サイト設定・分析" data-label="URL・日程・デザイン" onclick="switchAdminTab('tab-settings')">
+              <button type="button" class="admin-sidebar-item" data-tab="tab-settings" data-group="サイト設定・分析"
+                data-label="URL・日程・デザイン" onclick="switchAdminTab('tab-settings')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-palette"></i></span>
                   <span>URL・日程・デザイン</span>
@@ -1091,7 +1218,8 @@
               </button>
             </li>
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-security" data-group="サイト設定・分析" data-label="デプロイ情報・閲覧数" onclick="switchAdminTab('tab-security')">
+              <button type="button" class="admin-sidebar-item" data-tab="tab-security" data-group="サイト設定・分析"
+                data-label="デプロイ情報・閲覧数" onclick="switchAdminTab('tab-security')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-chart-line"></i></span>
                   <span>デプロイ情報・閲覧数</span>
@@ -1117,709 +1245,779 @@
             <h1 class="title is-3 mb-1" id="admin-section-heading">お知らせ管理</h1>
           </div>
 
-        <!-- タブ1: お知らせ管理 -->
-        <div id="tab-news" class="admin-tab-pane">
-          <div class="box mb-5" id="news-form-box">
-            <div class="level mb-3">
-              <div class="level-left">
-                <h3 class="title is-4 mb-0" id="news-form-heading">新規お知らせの投稿</h3>
-              </div>
-              <div class="level-right">
-                <button id="news-cancel-edit-btn" class="button is-small is-light hidden" onclick="cancelEditAnnouncement()">
-                  編集をキャンセル
-                </button>
-              </div>
-            </div>
-            <input type="hidden" id="news-edit-id" value="" />
-
-            <div class="field">
-              <label class="label">タイトル（必須）</label>
-              <div class="control">
-                <input id="news-title" class="input" type="text" placeholder="例：文化祭の展示作品募集について" />
-              </div>
-            </div>
-            <div class="field">
-              <label class="label">サブタイトル（カード一覧に表示される要約）</label>
-              <div class="control">
-                <input id="news-subtitle" class="input" type="text" placeholder="例：提出期限は10月15日（金）までです" />
-              </div>
-            </div>
-            <div class="field">
-              <label class="checkbox has-text-weight-semibold">
-                <input id="news-pinned" type="checkbox" />
-                <span class="icon has-text-warning ml-1"><i class="fa-solid fa-thumbtack"></i></span>
-                このお知らせを一番上にピン留めする
-              </label>
-            </div>
-            <div class="field">
-              <label class="label">詳細内容（文字装飾・色変更・リンク・埋め込みコード対応）</label>
-              <div class="rich-toolbar">
-                <button type="button" class="button is-small" title="太字" onmousedown="formatText(event, 'bold')">
-                  <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
-                </button>
-                <button type="button" class="button is-small" title="斜体" onmousedown="formatText(event, 'italic')">
-                  <span class="icon is-small"><i class="fa-solid fa-italic"></i></span>
-                </button>
-                <button type="button" class="button is-small" title="下線" onmousedown="formatText(event, 'underline')">
-                  <span class="icon is-small"><i class="fa-solid fa-underline"></i></span>
-                </button>
-                <button type="button" class="button is-small" title="打ち消し線" onmousedown="formatText(event, 'strikeThrough')">
-                  <span class="icon is-small"><i class="fa-solid fa-strikethrough"></i></span>
-                </button>
-                <button type="button" class="button is-small" title="箇条書き" onmousedown="formatText(event, 'insertUnorderedList')">
-                  <span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span>
-                </button>
-
-                <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 4px;"></span>
-
-                <button type="button" class="button is-small" title="赤色（重要）" onmousedown="formatColor(event, '#ef4444')">
-                  <span class="color-dot" style="background: #ef4444;"></span>
-                </button>
-                <button type="button" class="button is-small" title="水色（アクセント）" onmousedown="formatColor(event, '#0284c7')">
-                  <span class="color-dot" style="background: #0284c7;"></span>
-                </button>
-                <button type="button" class="button is-small" title="緑色" onmousedown="formatColor(event, '#16a34a')">
-                  <span class="color-dot" style="background: #16a34a;"></span>
-                </button>
-                <button type="button" class="button is-small" title="オレンジ色" onmousedown="formatColor(event, '#ea580c')">
-                  <span class="color-dot" style="background: #ea580c;"></span>
-                </button>
-                <button type="button" class="button is-small" title="書式をリセット" onmousedown="formatText(event, 'removeFormat')">
-                  <span class="icon is-small"><i class="fa-solid fa-eraser"></i></span>
-                </button>
-
-                <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 4px;"></span>
-
-                <button type="button" class="button is-small is-info is-light" onmousedown="openInsertLinkModal(event)">
-                  <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
-                  <span>リンク挿入</span>
-                </button>
-
-                <button type="button" class="button is-small is-link is-light" onmousedown="openEmbedCodeModal(event)">
-                  <span class="icon is-small"><i class="fa-solid fa-code"></i></span>
-                  <span>埋め込みコード</span>
-                </button>
-              </div>
-              <div
-                id="news-content-editor"
-                class="rich-editor"
-                contenteditable="true"
-                data-placeholder="詳しい日時や場所、注意事項を入力してください。GoogleフォームやYouTube等のiframe埋め込みコードも「埋め込みコード」ボタンから挿入できます。"
-              ></div>
-            </div>
-            <button id="news-submit-btn" class="button is-info" onclick="saveAnnouncement()">
-              <span class="icon"><i class="fa-solid fa-plus"></i></span>
-              <span id="news-submit-label">お知らせを公開する</span>
-            </button>
-          </div>
-
-          <h3 class="title is-4">公開中のお知らせ一覧</h3>
-          <div id="admin-news-list"></div>
-        </div>
-
-        <!-- タブ2: 作品・属性管理 -->
-        <div id="tab-works" class="admin-tab-pane hidden">
-          <!-- 属性の追加・管理エリア -->
-          <div class="box mb-5">
-            <h3 class="title is-4 mb-2">
-              <span class="icon has-text-info mr-1"><i class="fa-solid fa-swatchbook"></i></span>
-              属性（ジャンル・カテゴリ）の追加と管理
-            </h3>
-            <p class="is-size-7 has-text-grey mb-3">作品に設定できる属性名（例：ゲーム、Webアプリ、ツール）とバッジカラーを登録できます。</p>
-            <div class="columns is-vcentered">
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label is-small">属性名</label>
-                  <div class="control">
-                    <input id="attr-name-input" class="input" type="text" placeholder="例：ゲーム / Webアプリ / AIツール" />
-                  </div>
-                </div>
-              </div>
-              <div class="column is-3">
-                <div class="field">
-                  <label class="label is-small">属性カラー</label>
-                  <div class="control">
-                    <input id="attr-color-input" class="input" type="color" value="#0ea5e9" style="height: 40px; padding: 4px;" />
-                  </div>
-                </div>
-              </div>
-              <div class="column is-3">
-                <div class="field">
-                  <label class="label is-small">&nbsp;</label>
-                  <button type="button" class="button is-info is-fullwidth" onclick="addWorkAttribute()">
-                    <span class="icon"><i class="fa-solid fa-plus"></i></span>
-                    <span>属性を追加</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div id="admin-attributes-list" class="tags mt-2"></div>
-          </div>
-
-          <!-- 作品の追加・編集フォーム -->
-          <div class="box mb-5" id="work-form-box">
-            <div class="level mb-3">
-              <div class="level-left">
-                <h3 class="title is-4 mb-0" id="work-form-heading">部員の作品を追加</h3>
-              </div>
-              <div class="level-right">
-                <button id="work-cancel-edit-btn" class="button is-small is-light hidden" onclick="cancelEditWork()">
-                  編集をキャンセル
-                </button>
-              </div>
-            </div>
-            <input type="hidden" id="work-edit-id" value="" />
-
-            <div class="columns">
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label">作品タイトル（必須）</label>
-                  <div class="control">
-                    <input id="work-title" class="input" type="text" placeholder="例：文化祭シューティングゲーム" />
-                  </div>
-                </div>
-              </div>
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label">制作者名・学年（必須）</label>
-                  <div class="control">
-                    <input id="work-author" class="input" type="text" placeholder="例：2年 情報太郎" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="columns">
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label">属性選択（任意）</label>
-                  <div id="dd-admin-work-attr" class="custom-dropdown"></div>
-                </div>
-              </div>
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label">タグ（カンマ区切りで複数入力可）</label>
-                  <div class="control">
-                    <input id="work-tags" class="input" type="text" placeholder="例：Python, Unity, 文化祭2026" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="field">
-              <label class="label">作品URL（任意・外部公開先がある場合）</label>
-              <div class="control">
-                <input id="work-url" class="input" type="url" placeholder="https://...（詳細ページのみの場合は空欄可）" />
-              </div>
-            </div>
-            <div class="field">
-              <label class="label">作品の説明・一言概要（一覧カードに表示）</label>
-              <div class="control">
-                <input id="work-desc" class="input" type="text" placeholder="使用言語や遊び方などの短い紹介文" />
-              </div>
-            </div>
-            <div class="field">
-              <label class="checkbox has-text-weight-semibold">
-                <input type="checkbox" id="work-is-public" />
-                一般公開ギャラリー（showcase.html）にもこの作品を公開する
-              </label>
-              <p class="help">オンにすると、部員ポータルだけでなく一般公開ページの「作品展示ギャラリー」にも表示されます。</p>
-            </div>
-
-            <!-- 作品詳細ページ作成・カスタマイズエリア -->
-            <div class="filter-settings-box mt-4 mb-4">
+          <!-- タブ1: お知らせ管理 -->
+          <div id="tab-news" class="admin-tab-pane">
+            <div class="box mb-5" id="news-form-box">
               <div class="level mb-3">
                 <div class="level-left">
-                  <div>
-                    <h4 class="title is-5 mb-1">
-                      <span class="icon has-text-info mr-1"><i class="fa-solid fa-file-pen"></i></span>
-                      作品詳細ページの設定（ポータル内「詳細を見る」ページ）
-                    </h4>
-                    <p class="is-size-7 has-text-grey">
-                      テンプレートを選んで操作方法や技術解説、スクリーンショットなどを自由に作成できます。
-                    </p>
-                  </div>
+                  <h3 class="title is-4 mb-0" id="news-form-heading">新規お知らせの投稿</h3>
                 </div>
                 <div class="level-right">
-                  <div class="buttons has-addons mb-0">
-                    <button id="btn-work-mode-edit" type="button" class="button is-small is-info" onclick="switchWorkPageEditorMode('edit')">
-                      <span class="icon is-small"><i class="fa-solid fa-pen-to-square"></i></span>
-                      <span>編集</span>
-                    </button>
-                    <button id="btn-work-mode-preview" type="button" class="button is-small" onclick="switchWorkPageEditorMode('preview')">
-                      <span class="icon is-small"><i class="fa-solid fa-eye"></i></span>
-                      <span>プレビュー</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="columns is-vcentered mb-3">
-                <div class="column is-8">
-                  <label class="label is-small">ページデザイン＆構成テンプレート</label>
-                  <div id="dd-work-page-template" class="custom-dropdown"></div>
-                </div>
-                <div class="column is-4">
-                  <label class="label is-small">&nbsp;</label>
-                  <button type="button" class="button is-info is-light is-fullwidth" onclick="applyWorkPageTemplate()">
-                    <span class="icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
-                    <span>テンプレートを本文に挿入</span>
+                  <button id="news-cancel-edit-btn" class="button is-small is-light hidden"
+                    onclick="cancelEditAnnouncement()">
+                    編集をキャンセル
                   </button>
                 </div>
               </div>
+              <input type="hidden" id="news-edit-id" value="" />
 
-              <!-- 編集ペイン -->
-              <div id="work-page-editor-pane">
+              <div class="field">
+                <label class="label">タイトル（必須）</label>
+                <div class="control">
+                  <input id="news-title" class="input" type="text" placeholder="例：文化祭の展示作品募集について" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="label">サブタイトル（カード一覧に表示される要約）</label>
+                <div class="control">
+                  <input id="news-subtitle" class="input" type="text" placeholder="例：提出期限は10月15日（金）までです" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="checkbox has-text-weight-semibold">
+                  <input id="news-pinned" type="checkbox" />
+                  <span class="icon has-text-warning ml-1"><i class="fa-solid fa-thumbtack"></i></span>
+                  このお知らせを一番上にピン留めする
+                </label>
+              </div>
+              <div class="field">
+                <label class="label">詳細内容（文字装飾・色変更・リンク・埋め込みコード対応）</label>
                 <div class="rich-toolbar">
-                  <button type="button" class="button is-small" title="大見出し（H2）" onmousedown="event.preventDefault(); execWorkPageCmd('formatBlock', 'H2')">
-                    <strong>H2</strong>
-                  </button>
-                  <button type="button" class="button is-small" title="中見出し（H3）" onmousedown="event.preventDefault(); execWorkPageCmd('formatBlock', 'H3')">
-                    <strong>H3</strong>
-                  </button>
-                  <button type="button" class="button is-small" title="通常段落" onmousedown="event.preventDefault(); execWorkPageCmd('formatBlock', 'P')">
-                    <span>本文</span>
-                  </button>
-
-                  <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
-
-                  <button type="button" class="button is-small" title="太字" onmousedown="event.preventDefault(); execWorkPageCmd('bold')">
+                  <button type="button" class="button is-small" title="太字" onmousedown="formatText(event, 'bold')">
                     <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
                   </button>
-                  <button type="button" class="button is-small" title="斜体" onmousedown="event.preventDefault(); execWorkPageCmd('italic')">
+                  <button type="button" class="button is-small" title="斜体" onmousedown="formatText(event, 'italic')">
                     <span class="icon is-small"><i class="fa-solid fa-italic"></i></span>
                   </button>
-                  <button type="button" class="button is-small" title="下線" onmousedown="event.preventDefault(); execWorkPageCmd('underline')">
+                  <button type="button" class="button is-small" title="下線" onmousedown="formatText(event, 'underline')">
                     <span class="icon is-small"><i class="fa-solid fa-underline"></i></span>
                   </button>
-                  <button type="button" class="button is-small" title="箇条書き" onmousedown="event.preventDefault(); execWorkPageCmd('insertUnorderedList')">
+                  <button type="button" class="button is-small" title="打ち消し線"
+                    onmousedown="formatText(event, 'strikeThrough')">
+                    <span class="icon is-small"><i class="fa-solid fa-strikethrough"></i></span>
+                  </button>
+                  <button type="button" class="button is-small" title="箇条書き"
+                    onmousedown="formatText(event, 'insertUnorderedList')">
                     <span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span>
                   </button>
-                  <button type="button" class="button is-small" title="番号付きリスト" onmousedown="event.preventDefault(); execWorkPageCmd('insertOrderedList')">
-                    <span class="icon is-small"><i class="fa-solid fa-list-ol"></i></span>
-                  </button>
-                  <button type="button" class="button is-small" title="引用ブロック" onmousedown="event.preventDefault(); execWorkPageCmd('formatBlock', 'BLOCKQUOTE')">
-                    <span class="icon is-small"><i class="fa-solid fa-quote-left"></i></span>
-                  </button>
 
-                  <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
+                  <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 4px;"></span>
 
-                  <button type="button" class="button is-small is-info is-light" onclick="insertWorkPageTable()">
-                    <span class="icon is-small"><i class="fa-solid fa-table"></i></span>
-                    <span>表を挿入</span>
+                  <button type="button" class="button is-small" title="赤色（重要）"
+                    onmousedown="formatColor(event, '#ef4444')">
+                    <span class="color-dot" style="background: #ef4444;"></span>
                   </button>
-                  <button type="button" class="button is-small is-link is-light" onclick="insertWorkPageImage()">
-                    <span class="icon is-small"><i class="fa-regular fa-image"></i></span>
-                    <span>画像URL</span>
+                  <button type="button" class="button is-small" title="水色（アクセント）"
+                    onmousedown="formatColor(event, '#0284c7')">
+                    <span class="color-dot" style="background: #0284c7;"></span>
                   </button>
-                  <button type="button" class="button is-small is-info is-light" onclick="insertWorkPageLink()">
-                    <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
-                    <span>リンク</span>
+                  <button type="button" class="button is-small" title="緑色" onmousedown="formatColor(event, '#16a34a')">
+                    <span class="color-dot" style="background: #16a34a;"></span>
                   </button>
-                  <button type="button" class="button is-small" title="書式リセット" onmousedown="event.preventDefault(); execWorkPageCmd('removeFormat')">
+                  <button type="button" class="button is-small" title="オレンジ色"
+                    onmousedown="formatColor(event, '#ea580c')">
+                    <span class="color-dot" style="background: #ea580c;"></span>
+                  </button>
+                  <button type="button" class="button is-small" title="書式をリセット"
+                    onmousedown="formatText(event, 'removeFormat')">
                     <span class="icon is-small"><i class="fa-solid fa-eraser"></i></span>
                   </button>
-                </div>
-                <div
-                  id="work-page-rich-editor"
-                  class="rich-editor work-detail-body"
-                  contenteditable="true"
-                  style="min-height: 220px; background-color: var(--bulma-scheme-main, #ffffff);"
-                  data-placeholder="「テンプレートを本文に挿入」を押すか、ここに作品の詳細説明・操作方法・こだわりポイントなどを自由に記入してください。"
-                ></div>
-              </div>
 
-              <!-- プレビューペイン -->
-              <div id="work-page-preview-pane" class="hidden">
-                <div class="box p-4" style="min-height: 220px;">
-                  <div id="work-page-preview-content" class="work-detail-body"></div>
+                  <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 4px;"></span>
+
+                  <button type="button" class="button is-small is-info is-light"
+                    onmousedown="openInsertLinkModal(event)">
+                    <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
+                    <span>リンク挿入</span>
+                  </button>
+
+                  <button type="button" class="button is-small is-link is-light"
+                    onmousedown="openEmbedCodeModal(event)">
+                    <span class="icon is-small"><i class="fa-solid fa-code"></i></span>
+                    <span>埋め込みコード</span>
+                  </button>
+                </div>
+                <div id="news-content-editor" class="rich-editor" contenteditable="true"
+                  data-placeholder="詳しい日時や場所、注意事項を入力してください。GoogleフォームやYouTube等のiframe埋め込みコードも「埋め込みコード」ボタンから挿入できます。">
                 </div>
               </div>
+              <button id="news-submit-btn" class="button is-info" onclick="saveAnnouncement()">
+                <span class="icon"><i class="fa-solid fa-plus"></i></span>
+                <span id="news-submit-label">お知らせを公開する</span>
+              </button>
             </div>
 
-            <button id="work-submit-btn" class="button is-info" onclick="saveWork()">
-              <span class="icon"><i class="fa-solid fa-plus"></i></span>
-              <span id="work-submit-label">作品を追加する</span>
-            </button>
+            <h3 class="title is-4">公開中のお知らせ一覧</h3>
+            <div id="admin-news-list"></div>
           </div>
 
-          <h3 class="title is-4">登録済みの作品一覧</h3>
-          <div id="admin-works-list"></div>
-        </div>
-
-        <!-- タブ2-2: 作品登録申請の管理 -->
-        <div id="tab-work-requests" class="admin-tab-pane hidden">
-          <div class="box">
-            <h3 class="title is-4 mb-2">
-              <span class="icon has-text-info mr-1"><i class="fa-solid fa-inbox"></i></span>
-              部員からの作品登録申請一覧
-            </h3>
-            <p class="mb-4 has-text-grey">
-              部員が作品一覧ページから申請した内容を確認し、「承認して作品一覧に追加」を押すと公開ページへ登録されます。不要な申請は「削除」でリストから消去できます。
-            </p>
-            <div id="admin-work-requests-list">
-              <p class="has-text-grey">読み込み中...</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- タブ3: Drive権限申請管理 -->
-        <div id="tab-drive" class="admin-tab-pane hidden">
-          <div class="box">
-            <h3 class="title is-4">Google Drive 閲覧権限の申請一覧</h3>
-            <p class="mb-4 has-text-grey">Google Drive側で共有設定を追加したら「付与済みにする」を押してください。不要になった履歴は「削除」でリストから消せます。</p>
-            <div class="table-container">
-              <table class="table is-fullwidth is-striped is-hoverable">
-                <thead>
-                  <tr>
-                    <th>申請日時</th>
-                    <th>メールアドレス</th>
-                    <th>学年・備考</th>
-                    <th>ステータス</th>
-                    <th class="has-text-right">操作</th>
-                  </tr>
-                </thead>
-                <tbody id="admin-drive-tbody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <!-- タブ3-2: 外部リンク・SNSリンク管理（SNS・HP・各種サイト自動アイコン対応） -->
-        <div id="tab-sns" class="admin-tab-pane hidden">
-          <div class="box mb-5" id="sns-form-box">
-            <div class="level mb-3">
-              <div class="level-left">
-                <h3 class="title is-4 mb-0" id="sns-form-heading">新規外部リンク・SNSの追加</h3>
-              </div>
-              <div class="level-right">
-                <button id="sns-cancel-edit-btn" class="button is-small is-light hidden" onclick="cancelEditSnsLink()">
-                  編集をキャンセル
-                </button>
-              </div>
-            </div>
-            <p class="is-size-7 has-text-grey mb-4">
-              SNS（X / Instagram / YouTube / Discord 等）はもちろん、<strong>公式HP・ブログ・Notion・Googleフォーム・学校サイト・一般のWebサイト</strong>などもサイト名やURLから自動でアイコン・ファビコンを判定します。
-            </p>
-            <input type="hidden" id="sns-edit-id" value="" />
-
-            <div class="columns">
-              <div class="column is-5">
-                <div class="field">
-                  <label class="label">サイト名（必須）</label>
-                  <div class="control">
-                    <input
-                      id="sns-name"
-                      class="input"
-                      type="text"
-                      placeholder="例：公式HP / 活動ブログ / 公式X / アンケート"
-                      oninput="updateSnsIconPreview()"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div class="column is-7">
-                <div class="field">
-                  <label class="label">URL（必須）</label>
-                  <div class="control">
-                    <input
-                      id="sns-url"
-                      class="input"
-                      type="url"
-                      placeholder="https://..."
-                      oninput="updateSnsIconPreview()"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="mb-4">
-              <div class="field mb-4">
-              <label class="checkbox has-text-weight-semibold">
-                <input id="sns-show-on-index" type="checkbox" checked />
-                <span class="icon has-text-info ml-1"><i class="fa-solid fa-globe"></i></span>
-                <span>一般公開トップページ（index.html）にもこのリンクを表示する</span>
-              </label>
-              <p class="help">※チェックを外すと、部員専用ポータル（portal.html）内だけに表示されます。</p>
-            </div>
-              <p class="is-size-7 has-text-grey mb-1">自動判定アイコンプレビュー（一般サイトはサイト固有アイコンも自動取得します）：</p>
-              <div id="sns-icon-preview" class="tag is-medium is-light">
-                <span class="icon mr-1 has-text-info"><i class="fa-solid fa-globe"></i></span>
-                <span>Webサイト（標準）</span>
-              </div>
-            </div>
-
-            <button id="sns-submit-btn" class="button is-info" onclick="saveSnsLink()">
-              <span class="icon"><i class="fa-solid fa-plus"></i></span>
-              <span id="sns-submit-label">リンクを追加する</span>
-            </button>
-          </div>
-
-          <div class="level mb-3">
-            <div class="level-left">
-              <div>
-                <h3 class="title is-4 mb-1">登録済みの外部リンク・SNS一覧</h3>
-                <p class="is-size-7 has-text-grey">「↑」「↓」ボタンまたはドラッグ＆ドロップで表示順を変更できます（即座に公開ページへ反映されます）</p>
-              </div>
-            </div>
-          </div>
-          <div id="admin-sns-list"></div>
-        </div>
-
-        <!-- タブ: 一般公開・作品展示ギャラリー設定 -->
-        <div id="tab-showcase" class="admin-tab-pane hidden">
-          <div class="box">
-            <h3 class="title is-4 mb-2">
-              <span class="icon has-text-warning mr-1"><i class="fa-solid fa-display"></i></span>
-              一般公開・作品展示ギャラリー設定
-            </h3>
-            <p class="is-size-7 has-text-grey mb-4">
-              文化祭や学校説明会の期間中だけ外部向けに作品展示ページ（<code>/showcase.html</code>）を公開できます。OFFの間は外部からアクセスしても遮断されます。
-            </p>
-
-            <div class="filter-settings-box mb-4">
-              <label class="checkbox is-size-5 has-text-weight-bold">
-                <input id="set-showcase-enabled" type="checkbox" />
-                <span class="ml-2">作品展示ギャラリーを一般公開する（ON / OFF）</span>
-              </label>
-              <p class="is-size-7 has-text-grey mt-1">
-                ※チェックを外して保存すると、トップページから展示ボタンが消え、ギャラリーAPIも即時停止します。
-              </p>
-            </div>
-
-            <div class="field">
-              <label class="label">展示用 Google Drive フォルダ URL（必須）</label>
-              <div class="control">
-                <input id="set-showcase-drive-url" class="input" type="url" placeholder="https://drive.google.com/drive/folders/..." />
-              </div>
-              <p class="help">
-                ※必ず<strong>「一般に見せてもよい作品だけを入れた専用フォルダ」</strong>を指定し、Drive側で「リンクを知っている全員（閲覧者）」に設定してください。サブフォルダ階層も自動表示されます。
-              </p>
-            </div>
-
-            <div class="columns">
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label">展示イベント名（タイトル）</label>
-                  <div class="control">
-                    <input id="set-showcase-title" class="input" type="text" placeholder="例：令和8年度 文化祭 情報技術部 作品展" />
-                  </div>
-                </div>
-              </div>
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label">ダウンロード許可設定</label>
-                  <label class="checkbox mt-2">
-                    <input id="set-showcase-allow-download" type="checkbox" />
-                    <span class="ml-1">来場者に作品ファイルのダウンロードを許可する</span>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div class="field">
-              <label class="label">展示ページの説明文</label>
-              <div class="control">
-                <input id="set-showcase-description" class="input" type="text" placeholder="例：部員が制作したゲーム・映像・音楽・スライド資料を公開しています。" />
-              </div>
-            </div>
-
-            <button class="button is-info is-medium mt-3" onclick="saveShowcaseSettings()">
-              <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
-              <span>一般公開・展示設定を保存する</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- タブ4: URL・日程・サイトデザイン設定 -->
-        <div id="tab-settings" class="admin-tab-pane hidden">
-          <!-- サイトデザイン設定 -->
-          <div class="box mb-5">
-            <h3 class="title is-4 mb-2">
-              <span class="icon has-text-info mr-1"><i class="fa-solid fa-palette"></i></span>
-              サイトのデザイン設定（トップ見出し背景）
-            </h3>
-            <p class="is-size-7 has-text-grey mb-4">トップページ上部の「情報技術部 / 部員専用ポータル…」部分の背景を変更できます。</p>
-
-            <div class="columns">
-              <div class="column is-6">
-                <div class="field">
-                  <label class="label">背景スタイル選択</label>
-                  <div id="dd-hero-bg-mode" class="custom-dropdown"></div>
-                </div>
-
-                <div id="hero-color-picker-field" class="field hidden">
-                  <label class="label">背景カラーを選択</label>
-                  <div class="field has-addons">
+          <!-- タブ2: 作品・属性管理 -->
+          <div id="tab-works" class="admin-tab-pane hidden">
+            <!-- 属性の追加・管理エリア -->
+            <div class="box mb-5">
+              <h3 class="title is-4 mb-2">
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-swatchbook"></i></span>
+                属性（ジャンル・カテゴリ）の追加と管理
+              </h3>
+              <p class="is-size-7 has-text-grey mb-3">作品に設定できる属性名（例：ゲーム、Webアプリ、ツール）とバッジカラーを登録できます。</p>
+              <div class="columns is-vcentered">
+                <div class="column is-6">
+                  <div class="field">
+                    <label class="label is-small">属性名</label>
                     <div class="control">
-                      <input id="set-hero-bg-color" class="input" type="color" value="#0ea5e9" oninput="updateHeroPreview()" style="width: 70px; height: 40px; padding: 4px;" />
-                    </div>
-                    <div class="control is-expanded">
-                      <input id="set-hero-bg-color-text" class="input" type="text" value="#0ea5e9" oninput="syncHeroColorFromText(this.value)" />
+                      <input id="attr-name-input" class="input" type="text" placeholder="例：ゲーム / Webアプリ / AIツール" />
                     </div>
                   </div>
                 </div>
-
-                <div id="hero-image-picker-field" class="field hidden">
-                  <label class="label">背景写真の指定（URL入力 または 画像ファイルアップロード）</label>
-                  <div class="control mb-2">
-                    <input id="set-hero-bg-image" class="input" type="text" placeholder="https://example.com/photo.jpg" oninput="updateHeroPreview()" />
+                <div class="column is-3">
+                  <div class="field">
+                    <label class="label is-small">属性カラー</label>
+                    <div class="control">
+                      <input id="attr-color-input" class="input" type="color" value="#0ea5e9"
+                        style="height: 40px; padding: 4px;" />
+                    </div>
                   </div>
-                  <div class="file is-small is-info">
-                    <label class="file-label">
-                      <input class="file-input" type="file" accept="image/*" onchange="handleHeroImageFileUpload(event)" />
-                      <span class="file-cta">
-                        <span class="file-icon"><i class="fa-solid fa-upload"></i></span>
-                        <span class="file-label">パソコン・スマホから写真を選ぶ（自動圧縮）</span>
-                      </span>
-                    </label>
+                </div>
+                <div class="column is-3">
+                  <div class="field">
+                    <label class="label is-small">&nbsp;</label>
+                    <button type="button" class="button is-info is-fullwidth" onclick="addWorkAttribute()">
+                      <span class="icon"><i class="fa-solid fa-plus"></i></span>
+                      <span>属性を追加</span>
+                    </button>
                   </div>
                 </div>
               </div>
 
-              <div class="column is-6">
-                <label class="label">リアルタイムプレビュー</label>
-                <div id="hero-design-preview" class="hero-preview-box">
-                  <p class="has-text-weight-bold is-size-5 mb-1">情報技術部</p>
-                  <p class="is-size-7">部員専用ポータル・活動スケジュール・共有ドライブ・作品アーカイブ</p>
+              <div id="admin-attributes-list" class="tags mt-2"></div>
+            </div>
+
+            <!-- 作品の追加・編集フォーム -->
+            <div class="box mb-5" id="work-form-box">
+              <div class="level mb-3">
+                <div class="level-left">
+                  <h3 class="title is-4 mb-0" id="work-form-heading">部員の作品を追加</h3>
                 </div>
+                <div class="level-right">
+                  <button id="work-cancel-edit-btn" class="button is-small is-light hidden" onclick="cancelEditWork()">
+                    編集をキャンセル
+                  </button>
+                </div>
+              </div>
+              <input type="hidden" id="work-edit-id" value="" />
+
+              <div class="columns">
+                <div class="column is-6">
+                  <div class="field">
+                    <label class="label">作品タイトル（必須）</label>
+                    <div class="control">
+                      <input id="work-title" class="input" type="text" placeholder="例：文化祭シューティングゲーム" />
+                    </div>
+                  </div>
+                </div>
+                <div class="column is-6">
+                  <div class="field">
+                    <label class="label">制作者名・学年（必須）</label>
+                    <div class="control">
+                      <input id="work-author" class="input" type="text" placeholder="例：2年 情報太郎" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="columns">
+                <div class="column is-6">
+                  <div class="field">
+                    <label class="label">属性選択（任意）</label>
+                    <div id="dd-admin-work-attr" class="custom-dropdown"></div>
+                  </div>
+                </div>
+                <div class="column is-6">
+                  <div class="field">
+                    <label class="label">タグ（カンマ区切りで複数入力可）</label>
+                    <div class="control">
+                      <input id="work-tags" class="input" type="text" placeholder="例：Python, Unity, 文化祭2026" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="label">作品URL（任意・外部公開先がある場合）</label>
+                <div class="control">
+                  <input id="work-url" class="input" type="url" placeholder="https://...（詳細ページのみの場合は空欄可）" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="label">作品の説明・一言概要（一覧カードに表示）</label>
+                <div class="control">
+                  <input id="work-desc" class="input" type="text" placeholder="使用言語や遊び方などの短い紹介文" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="checkbox has-text-weight-semibold">
+                  <input type="checkbox" id="work-is-public" />
+                  一般公開ギャラリー（showcase.html）にもこの作品を公開する
+                </label>
+                <p class="help">オンにすると、部員ポータルだけでなく一般公開ページの「作品展示ギャラリー」にも表示されます。</p>
+              </div>
+
+              <!-- 作品詳細ページ作成・カスタマイズエリア -->
+              <div class="filter-settings-box mt-4 mb-4">
+                <div class="level mb-3">
+                  <div class="level-left">
+                    <div>
+                      <h4 class="title is-5 mb-1">
+                        <span class="icon has-text-info mr-1"><i class="fa-solid fa-file-pen"></i></span>
+                        作品詳細ページの設定（ポータル内「詳細を見る」ページ）
+                      </h4>
+                      <p class="is-size-7 has-text-grey">
+                        テンプレートを選んで操作方法や技術解説、スクリーンショットなどを自由に作成できます。
+                      </p>
+                    </div>
+                  </div>
+                  <div class="level-right">
+                    <div class="buttons has-addons mb-0">
+                      <button id="btn-work-mode-edit" type="button" class="button is-small is-info"
+                        onclick="switchWorkPageEditorMode('edit')">
+                        <span class="icon is-small"><i class="fa-solid fa-pen-to-square"></i></span>
+                        <span>編集</span>
+                      </button>
+                      <button id="btn-work-mode-preview" type="button" class="button is-small"
+                        onclick="switchWorkPageEditorMode('preview')">
+                        <span class="icon is-small"><i class="fa-solid fa-eye"></i></span>
+                        <span>プレビュー</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="columns is-vcentered mb-3">
+                  <div class="column is-8">
+                    <label class="label is-small">ページデザイン＆構成テンプレート</label>
+                    <div id="dd-work-page-template" class="custom-dropdown"></div>
+                  </div>
+                  <div class="column is-4">
+                    <label class="label is-small">&nbsp;</label>
+                    <button type="button" class="button is-info is-light is-fullwidth"
+                      onclick="applyWorkPageTemplate()">
+                      <span class="icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                      <span>テンプレートを本文に挿入</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 編集ペイン -->
+                <div id="work-page-editor-pane">
+                  <div class="rich-toolbar">
+                    <button type="button" class="button is-small" title="大見出し（H2）"
+                      onmousedown="event.preventDefault(); execWorkPageCmd('formatBlock', 'H2')">
+                      <strong>H2</strong>
+                    </button>
+                    <button type="button" class="button is-small" title="中見出し（H3）"
+                      onmousedown="event.preventDefault(); execWorkPageCmd('formatBlock', 'H3')">
+                      <strong>H3</strong>
+                    </button>
+                    <button type="button" class="button is-small" title="通常段落"
+                      onmousedown="event.preventDefault(); execWorkPageCmd('formatBlock', 'P')">
+                      <span>本文</span>
+                    </button>
+
+                    <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
+
+                    <button type="button" class="button is-small" title="太字"
+                      onmousedown="event.preventDefault(); execWorkPageCmd('bold')">
+                      <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
+                    </button>
+                    <button type="button" class="button is-small" title="斜体"
+                      onmousedown="event.preventDefault(); execWorkPageCmd('italic')">
+                      <span class="icon is-small"><i class="fa-solid fa-italic"></i></span>
+                    </button>
+                    <button type="button" class="button is-small" title="下線"
+                      onmousedown="event.preventDefault(); execWorkPageCmd('underline')">
+                      <span class="icon is-small"><i class="fa-solid fa-underline"></i></span>
+                    </button>
+                    <button type="button" class="button is-small" title="箇条書き"
+                      onmousedown="event.preventDefault(); execWorkPageCmd('insertUnorderedList')">
+                      <span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span>
+                    </button>
+                    <button type="button" class="button is-small" title="番号付きリスト"
+                      onmousedown="event.preventDefault(); execWorkPageCmd('insertOrderedList')">
+                      <span class="icon is-small"><i class="fa-solid fa-list-ol"></i></span>
+                    </button>
+                    <button type="button" class="button is-small" title="引用ブロック"
+                      onmousedown="event.preventDefault(); execWorkPageCmd('formatBlock', 'BLOCKQUOTE')">
+                      <span class="icon is-small"><i class="fa-solid fa-quote-left"></i></span>
+                    </button>
+
+                    <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
+
+                    <button type="button" class="button is-small is-info is-light" onclick="insertWorkPageTable()">
+                      <span class="icon is-small"><i class="fa-solid fa-table"></i></span>
+                      <span>表を挿入</span>
+                    </button>
+                    <button type="button" class="button is-small is-link is-light" onclick="insertWorkPageImage()">
+                      <span class="icon is-small"><i class="fa-regular fa-image"></i></span>
+                      <span>画像URL</span>
+                    </button>
+                    <button type="button" class="button is-small is-info is-light" onclick="insertWorkPageLink()">
+                      <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
+                      <span>リンク</span>
+                    </button>
+                    <button type="button" class="button is-small" title="書式リセット"
+                      onmousedown="event.preventDefault(); execWorkPageCmd('removeFormat')">
+                      <span class="icon is-small"><i class="fa-solid fa-eraser"></i></span>
+                    </button>
+                  </div>
+                  <div id="work-page-rich-editor" class="rich-editor work-detail-body" contenteditable="true"
+                    style="min-height: 220px; background-color: var(--bulma-scheme-main, #ffffff);"
+                    data-placeholder="「テンプレートを本文に挿入」を押すか、ここに作品の詳細説明・操作方法・こだわりポイントなどを自由に記入してください。"></div>
+                </div>
+
+                <!-- プレビューペイン -->
+                <div id="work-page-preview-pane" class="hidden">
+                  <div class="box p-4" style="min-height: 220px;">
+                    <div id="work-page-preview-content" class="work-detail-body"></div>
+                  </div>
+                </div>
+              </div>
+
+              <button id="work-submit-btn" class="button is-info" onclick="saveWork()">
+                <span class="icon"><i class="fa-solid fa-plus"></i></span>
+                <span id="work-submit-label">作品を追加する</span>
+              </button>
+            </div>
+
+            <h3 class="title is-4">登録済みの作品一覧</h3>
+            <div id="admin-works-list"></div>
+          </div>
+
+          <!-- タブ2-2: 作品登録申請の管理 -->
+          <div id="tab-work-requests" class="admin-tab-pane hidden">
+            <div class="box">
+              <h3 class="title is-4 mb-2">
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-inbox"></i></span>
+                部員からの作品登録申請一覧
+              </h3>
+              <p class="mb-4 has-text-grey">
+                部員が作品一覧ページから申請した内容を確認し、「承認して作品一覧に追加」を押すと公開ページへ登録されます。不要な申請は「削除」でリストから消去できます。
+              </p>
+              <div id="admin-work-requests-list">
+                <p class="has-text-grey">読み込み中...</p>
               </div>
             </div>
           </div>
 
-          <!-- 各種URL・スプレッドシート連携設定 -->
-          <div class="box">
-            <h3 class="title is-4">各種URL・スプレッドシート連携設定</h3>
-
-            <div class="field">
-              <label class="label">活動予定スプレッドシート URL</label>
-              <div class="control">
-                <input id="set-sheet-url" class="input" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." />
-              </div>
-              <p class="help">※スプレッドシートの共有設定を「リンクを知っている全員（閲覧者）」にしてください</p>
-            </div>
-
-            <div class="columns mt-2">
-              <div class="column is-4">
-                <div class="field">
-                  <label class="label">対象ページ（番号 または シート名）</label>
-                  <div class="control">
-                    <input id="set-sheet-page" class="input" type="text" placeholder="例：2 または 11月予定" />
-                  </div>
-                  <p class="help">何ページ目か（例: <code>2</code>）またはタブ名（例: <code>11月予定</code>）</p>
-                </div>
-              </div>
-              <div class="column is-4">
-                <div class="field">
-                  <label class="label">日程・曜日のセル範囲（A1形式）</label>
-                  <div class="control">
-                    <input id="set-sheet-date-range" class="input" type="text" placeholder="例：A2:A100" />
-                  </div>
-                </div>
-              </div>
-              <div class="column is-4">
-                <div class="field">
-                  <label class="label">活動時間のセル範囲（A1形式）</label>
-                  <div class="control">
-                    <input id="set-sheet-time-range" class="input" type="text" placeholder="例：B2:B100" />
-                  </div>
-                </div>
+          <!-- タブ3: Drive権限申請管理 -->
+          <div id="tab-drive" class="admin-tab-pane hidden">
+            <div class="box">
+              <h3 class="title is-4">Google Drive 閲覧権限の申請一覧</h3>
+              <p class="mb-4 has-text-grey">Google Drive側で共有設定を追加したら「付与済みにする」を押してください。不要になった履歴は「削除」でリストから消せます。</p>
+              <div class="table-container">
+                <table class="table is-fullwidth is-striped is-hoverable">
+                  <thead>
+                    <tr>
+                      <th>申請日時</th>
+                      <th>メールアドレス</th>
+                      <th>学年・備考</th>
+                      <th>ステータス</th>
+                      <th class="has-text-right">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-drive-tbody"></tbody>
+                </table>
               </div>
             </div>
+          </div>
 
-            <div class="filter-settings-box mt-3 mb-4">
-              <h4 class="title is-5 mb-3">
-                <span class="icon has-text-info mr-1"><i class="fa-solid fa-filter"></i></span>
-                日程の特定文言フィルタ設定
-              </h4>
+          <!-- タブ3-2: 外部リンク・SNSリンク管理（SNS・HP・各種サイト自動アイコン対応） -->
+          <div id="tab-sns" class="admin-tab-pane hidden">
+            <div class="box mb-5" id="sns-form-box">
+              <div class="level mb-3">
+                <div class="level-left">
+                  <h3 class="title is-4 mb-0" id="sns-form-heading">新規外部リンク・SNSの追加</h3>
+                </div>
+                <div class="level-right">
+                  <button id="sns-cancel-edit-btn" class="button is-small is-light hidden"
+                    onclick="cancelEditSnsLink()">
+                    編集をキャンセル
+                  </button>
+                </div>
+              </div>
+              <p class="is-size-7 has-text-grey mb-4">
+                SNS（X / Instagram / YouTube / Discord
+                等）はもちろん、<strong>公式HP・ブログ・Notion・Googleフォーム・学校サイト・一般のWebサイト</strong>などもサイト名やURLから自動でアイコン・ファビコンを判定します。
+              </p>
+              <input type="hidden" id="sns-edit-id" value="" />
+
               <div class="columns">
                 <div class="column is-5">
                   <div class="field">
-                    <label class="label">フィルタの動作</label>
-                    <div id="dd-sheet-filter-mode" class="custom-dropdown"></div>
+                    <label class="label">サイト名（必須）</label>
+                    <div class="control">
+                      <input id="sns-name" class="input" type="text" placeholder="例：公式HP / 活動ブログ / 公式X / アンケート"
+                        oninput="updateSnsIconPreview()" />
+                    </div>
                   </div>
                 </div>
                 <div class="column is-7">
                   <div class="field">
-                    <label class="label">対象キーワード（カンマ区切りで複数指定可）</label>
+                    <label class="label">URL（必須）</label>
                     <div class="control">
-                      <input id="set-sheet-filter-keywords" class="input" type="text" placeholder="例：休み, 中止, テスト期間" />
+                      <input id="sns-url" class="input" type="url" placeholder="https://..."
+                        oninput="updateSnsIconPreview()" />
                     </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <div class="field mb-4">
+                  <label class="checkbox has-text-weight-semibold">
+                    <input id="sns-show-on-index" type="checkbox" checked />
+                    <span class="icon has-text-info ml-1"><i class="fa-solid fa-globe"></i></span>
+                    <span>一般公開トップページ（index.html）にもこのリンクを表示する</span>
+                  </label>
+                  <p class="help">※チェックを外すと、部員専用ポータル（portal.html）内だけに表示されます。</p>
+                </div>
+                <p class="is-size-7 has-text-grey mb-1">自動判定アイコンプレビュー（一般サイトはサイト固有アイコンも自動取得します）：</p>
+                <div id="sns-icon-preview" class="tag is-medium is-light">
+                  <span class="icon mr-1 has-text-info"><i class="fa-solid fa-globe"></i></span>
+                  <span>Webサイト（標準）</span>
+                </div>
+              </div>
+
+              <button id="sns-submit-btn" class="button is-info" onclick="saveSnsLink()">
+                <span class="icon"><i class="fa-solid fa-plus"></i></span>
+                <span id="sns-submit-label">リンクを追加する</span>
+              </button>
+            </div>
+
+            <div class="level mb-3">
+              <div class="level-left">
+                <div>
+                  <h3 class="title is-4 mb-1">登録済みの外部リンク・SNS一覧</h3>
+                  <p class="is-size-7 has-text-grey">「↑」「↓」ボタンまたはドラッグ＆ドロップで表示順を変更できます（即座に公開ページへ反映されます）</p>
+                </div>
+              </div>
+            </div>
+            <div id="admin-sns-list"></div>
+          </div>
+
+          <!-- タブ: 一般公開・作品展示ギャラリー設定 -->
+          <div id="tab-showcase" class="admin-tab-pane hidden">
+            <div class="box">
+              <h3 class="title is-4 mb-2">
+                <span class="icon has-text-warning mr-1"><i class="fa-solid fa-display"></i></span>
+                一般公開・作品展示ギャラリー設定
+              </h3>
+              <p class="is-size-7 has-text-grey mb-4">
+                文化祭や学校説明会の期間中だけ外部向けに作品展示ページ（<code>/showcase.html</code>）を公開できます。OFFの間は外部からアクセスしても遮断されます。
+              </p>
+
+              <div class="filter-settings-box mb-4">
+                <label class="checkbox is-size-5 has-text-weight-bold">
+                  <input id="set-showcase-enabled" type="checkbox" />
+                  <span class="ml-2">作品展示ギャラリーを一般公開する（ON / OFF）</span>
+                </label>
+                <p class="is-size-7 has-text-grey mt-1">
+                  ※チェックを外して保存すると、トップページから展示ボタンが消え、ギャラリーAPIも即時停止します。
+                </p>
+              </div>
+
+              <div class="field">
+                <label class="label">展示用 Google Drive フォルダ URL（必須）</label>
+                <div class="control">
+                  <input id="set-showcase-drive-url" class="input" type="url"
+                    placeholder="https://drive.google.com/drive/folders/..." />
+                </div>
+                <p class="help">
+                  ※必ず<strong>「一般に見せてもよい作品だけを入れた専用フォルダ」</strong>を指定し、Drive側で「リンクを知っている全員（閲覧者）」に設定してください。サブフォルダ階層も自動表示されます。
+                </p>
+              </div>
+
+              <div class="columns">
+                <div class="column is-6">
+                  <div class="field">
+                    <label class="label">展示イベント名（タイトル）</label>
+                    <div class="control">
+                      <input id="set-showcase-title" class="input" type="text" placeholder="例：令和8年度 文化祭 情報技術部 作品展" />
+                    </div>
+                  </div>
+                </div>
+                <div class="column is-6">
+                  <div class="field">
+                    <label class="label">ダウンロード許可設定</label>
+                    <label class="checkbox mt-2">
+                      <input id="set-showcase-allow-download" type="checkbox" />
+                      <span class="ml-1">来場者に作品ファイルのダウンロードを許可する</span>
+                    </label>
+                  </div>
+                  <div class="box p-4 mt-4" style="border-left: 4px solid #0ea5e9;">
+                    <h4 class="title is-5 mb-2">
+                      <span class="icon has-text-info mr-1"><i class="fa-solid fa-film"></i></span>
+                      展示ギャラリーの動画配信方式
+                    </h4>
+                    <p class="is-size-7 has-text-grey mb-3">
+                      複数台のPCで同時に動画を再生する際の負荷・403制限対策を切り替えられます。独自プレイヤーのデザインはそのまま維持されます。
+                    </p>
+
+                    <div class="field">
+                      <label class="label is-small">配信モード選択</label>
+                      <div class="control">
+                        <label class="radio is-block mb-2">
+                          <input type="radio" name="showcase-video-mode" value="drive_blob" checked
+                            onchange="toggleShowcaseR2Field()" />
+                          <strong>方法1：Google Drive 一括メモリ読み込み（推奨・標準）</strong>
+                          <span class="is-size-7 has-text-grey is-block ml-4">
+                            動画を最初の1回だけ一括取得して再生します。ループ再生やシーク時の追加通信をゼロにし、API制限を防ぎます。
+                          </span>
+                        </label>
+
+                        <label class="radio is-block mb-2">
+                          <input type="radio" name="showcase-video-mode" value="r2"
+                            onchange="toggleShowcaseR2Field()" />
+                          <strong>方法2：Cloudflare R2 優先配信（大規模展示・同時再生向け）</strong>
+                          <span class="is-size-7 has-text-grey is-block ml-4">
+                            R2バケット上の同名動画ファイルを直接配信します（転送量無料・同時接続制限なし）。R2に無い動画は自動で方法1にフォールバックします。
+                          </span>
+                        </label>
+
+                        <label class="radio is-block">
+                          <input type="radio" name="showcase-video-mode" value="drive_stream"
+                            onchange="toggleShowcaseR2Field()" />
+                          <strong>従来方式：Google Drive 分割ストリーミング</strong>
+                          <span class="is-size-7 has-text-grey is-block ml-4">
+                            従来の分割読み込み方式です（少数端末での確認用）。
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div id="showcase-r2-url-field" class="field mt-3 hidden">
+                      <label class="label is-small">Cloudflare R2 公開ベースURL</label>
+                      <div class="control has-icons-left">
+                        <input id="setting-showcase-r2-url" class="input" type="url"
+                          placeholder="例：https://pub-xxxxxxxxxxxxxxxx.r2.dev" />
+                        <span class="icon is-small is-left"><i class="fa-solid fa-cloud"></i></span>
+                      </div>
+                      <p class="help">
+                        Google
+                        Driveフォルダ内の動画と同じファイル名（例：<code>demo.mp4</code>）でR2にアップロードしておくと、<code>ベースURL/demo.mp4</code>
+                        から自動再生されます。
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="label">展示ページの説明文</label>
+                <div class="control">
+                  <input id="set-showcase-description" class="input" type="text"
+                    placeholder="例：部員が制作したゲーム・映像・音楽・スライド資料を公開しています。" />
+                </div>
+              </div>
+
+              <button class="button is-info is-medium mt-3" onclick="saveShowcaseSettings()">
+                <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
+                <span>一般公開・展示設定を保存する</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- タブ4: URL・日程・サイトデザイン設定 -->
+          <div id="tab-settings" class="admin-tab-pane hidden">
+            <!-- サイトデザイン設定 -->
+            <div class="box mb-5">
+              <h3 class="title is-4 mb-2">
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-palette"></i></span>
+                サイトのデザイン設定（トップ見出し背景）
+              </h3>
+              <p class="is-size-7 has-text-grey mb-4">トップページ上部の「情報技術部 / 部員専用ポータル…」部分の背景を変更できます。</p>
+
+              <div class="columns">
+                <div class="column is-6">
+                  <div class="field">
+                    <label class="label">背景スタイル選択</label>
+                    <div id="dd-hero-bg-mode" class="custom-dropdown"></div>
+                  </div>
+
+                  <div id="hero-color-picker-field" class="field hidden">
+                    <label class="label">背景カラーを選択</label>
+                    <div class="field has-addons">
+                      <div class="control">
+                        <input id="set-hero-bg-color" class="input" type="color" value="#0ea5e9"
+                          oninput="updateHeroPreview()" style="width: 70px; height: 40px; padding: 4px;" />
+                      </div>
+                      <div class="control is-expanded">
+                        <input id="set-hero-bg-color-text" class="input" type="text" value="#0ea5e9"
+                          oninput="syncHeroColorFromText(this.value)" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="hero-image-picker-field" class="field hidden">
+                    <label class="label">背景写真の指定（URL入力 または 画像ファイルアップロード）</label>
+                    <div class="control mb-2">
+                      <input id="set-hero-bg-image" class="input" type="text"
+                        placeholder="https://example.com/photo.jpg" oninput="updateHeroPreview()" />
+                    </div>
+                    <div class="file is-small is-info">
+                      <label class="file-label">
+                        <input class="file-input" type="file" accept="image/*"
+                          onchange="handleHeroImageFileUpload(event)" />
+                        <span class="file-cta">
+                          <span class="file-icon"><i class="fa-solid fa-upload"></i></span>
+                          <span class="file-label">パソコン・スマホから写真を選ぶ（自動圧縮）</span>
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="column is-6">
+                  <label class="label">リアルタイムプレビュー</label>
+                  <div id="hero-design-preview" class="hero-preview-box">
+                    <p class="has-text-weight-bold is-size-5 mb-1">情報技術部</p>
+                    <p class="is-size-7">部員専用ポータル・活動スケジュール・共有ドライブ・作品アーカイブ</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            <hr />
+            <!-- 各種URL・スプレッドシート連携設定 -->
+            <div class="box">
+              <h3 class="title is-4">各種URL・スプレッドシート連携設定</h3>
 
-            <div class="field">
-              <label class="label">Google Drive 共有フォルダ URL</label>
-              <div class="control">
-                <input id="set-drive-url" class="input" type="url" placeholder="https://drive.google.com/..." />
+              <div class="field">
+                <label class="label">活動予定スプレッドシート URL</label>
+                <div class="control">
+                  <input id="set-sheet-url" class="input" type="url"
+                    placeholder="https://docs.google.com/spreadsheets/d/..." />
+                </div>
+                <p class="help">※スプレッドシートの共有設定を「リンクを知っている全員（閲覧者）」にしてください</p>
               </div>
-            </div>
 
-            <button class="button is-info is-medium mt-3" onclick="saveUrlAndSheetSettings()">
-              <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
-              <span>URL・日程・デザイン設定を保存する</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- タブ5: Cloudflare Pagesデプロイ情報・本日の閲覧数（時間帯ごと） -->
-        <div id="tab-security" class="admin-tab-pane hidden">
-          <div class="box mb-5">
-            <div class="level mb-3">
-              <div class="level-left">
-                <div>
-                  <h3 class="title is-4 mb-1">
-                    <span class="icon has-text-info mr-2"><i class="fa-solid fa-chart-column"></i></span>
-                    本日の閲覧数（時間帯ごと / JST）
-                  </h3>
-                  <p class="is-size-7 has-text-grey" id="hourly-views-summary">読み込み中...</p>
+              <div class="columns mt-2">
+                <div class="column is-4">
+                  <div class="field">
+                    <label class="label">対象ページ（番号 または シート名）</label>
+                    <div class="control">
+                      <input id="set-sheet-page" class="input" type="text" placeholder="例：2 または 11月予定" />
+                    </div>
+                    <p class="help">何ページ目か（例: <code>2</code>）またはタブ名（例: <code>11月予定</code>）</p>
+                  </div>
+                </div>
+                <div class="column is-4">
+                  <div class="field">
+                    <label class="label">日程・曜日のセル範囲（A1形式）</label>
+                    <div class="control">
+                      <input id="set-sheet-date-range" class="input" type="text" placeholder="例：A2:A100" />
+                    </div>
+                  </div>
+                </div>
+                <div class="column is-4">
+                  <div class="field">
+                    <label class="label">活動時間のセル範囲（A1形式）</label>
+                    <div class="control">
+                      <input id="set-sheet-time-range" class="input" type="text" placeholder="例：B2:B100" />
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div class="level-right">
-                <button class="button is-small is-light" onclick="loadHourlyViews()">
-                  <span class="icon"><i class="fa-solid fa-rotate"></i></span>
-                  <span>再読み込み</span>
-                </button>
+
+              <div class="filter-settings-box mt-3 mb-4">
+                <h4 class="title is-5 mb-3">
+                  <span class="icon has-text-info mr-1"><i class="fa-solid fa-filter"></i></span>
+                  日程の特定文言フィルタ設定
+                </h4>
+                <div class="columns">
+                  <div class="column is-5">
+                    <div class="field">
+                      <label class="label">フィルタの動作</label>
+                      <div id="dd-sheet-filter-mode" class="custom-dropdown"></div>
+                    </div>
+                  </div>
+                  <div class="column is-7">
+                    <div class="field">
+                      <label class="label">対象キーワード（カンマ区切りで複数指定可）</label>
+                      <div class="control">
+                        <input id="set-sheet-filter-keywords" class="input" type="text" placeholder="例：休み, 中止, テスト期間" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-            <div id="hourly-views-container">
-              <p class="has-text-grey">閲覧データを読み込み中...</p>
+
+              <hr />
+
+              <div class="field">
+                <label class="label">Google Drive 共有フォルダ URL</label>
+                <div class="control">
+                  <input id="set-drive-url" class="input" type="url" placeholder="https://drive.google.com/..." />
+                </div>
+              </div>
+
+              <button class="button is-info is-medium mt-3" onclick="saveUrlAndSheetSettings()">
+                <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
+                <span>URL・日程・デザイン設定を保存する</span>
+              </button>
             </div>
           </div>
 
-          <div class="box">
-            <div class="level mb-3">
-              <div class="level-left">
-                <h3 class="title is-4 mb-0">
-                  <span class="icon has-text-info mr-2"><i class="fa-solid fa-cloud"></i></span>
-                  Cloudflare Pages デプロイ情報
-                </h3>
+          <!-- タブ5: Cloudflare Pagesデプロイ情報・本日の閲覧数（時間帯ごと） -->
+          <div id="tab-security" class="admin-tab-pane hidden">
+            <div class="box mb-5">
+              <div class="level mb-3">
+                <div class="level-left">
+                  <div>
+                    <h3 class="title is-4 mb-1">
+                      <span class="icon has-text-info mr-2"><i class="fa-solid fa-chart-column"></i></span>
+                      本日の閲覧数（時間帯ごと / JST）
+                    </h3>
+                    <p class="is-size-7 has-text-grey" id="hourly-views-summary">読み込み中...</p>
+                  </div>
+                </div>
+                <div class="level-right">
+                  <button class="button is-small is-light" onclick="loadHourlyViews()">
+                    <span class="icon"><i class="fa-solid fa-rotate"></i></span>
+                    <span>再読み込み</span>
+                  </button>
+                </div>
               </div>
-              <div class="level-right">
-                <button class="button is-small is-light" onclick="loadSystemInfo()">
-                  <span class="icon"><i class="fa-solid fa-rotate"></i></span>
-                  <span>最新情報を再取得</span>
-                </button>
+              <div id="hourly-views-container">
+                <p class="has-text-grey">閲覧データを読み込み中...</p>
               </div>
             </div>
 
-            <div class="table-container">
-              <table class="table is-fullwidth is-bordered">
-                <tbody id="system-info-tbody">
-                  <tr>
-                    <td class="has-text-grey">デプロイ情報を読み込み中...</td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="box">
+              <div class="level mb-3">
+                <div class="level-left">
+                  <h3 class="title is-4 mb-0">
+                    <span class="icon has-text-info mr-2"><i class="fa-solid fa-cloud"></i></span>
+                    Cloudflare Pages デプロイ情報
+                  </h3>
+                </div>
+                <div class="level-right">
+                  <button class="button is-small is-light" onclick="loadSystemInfo()">
+                    <span class="icon"><i class="fa-solid fa-rotate"></i></span>
+                    <span>最新情報を再取得</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="table-container">
+                <table class="table is-fullwidth is-bordered">
+                  <tbody id="system-info-tbody">
+                    <tr>
+                      <td class="has-text-grey">デプロイ情報を読み込み中...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
-        </div>
         </div>
       </main>
     </div>
@@ -1866,14 +2064,16 @@
         <div class="field">
           <label class="label">リンク先 URL（必須）</label>
           <div class="control has-icons-left">
-            <input id="link-modal-url" class="input" type="url" placeholder="https://..." onkeydown="if(event.key==='Enter') confirmInsertLink()" />
+            <input id="link-modal-url" class="input" type="url" placeholder="https://..."
+              onkeydown="if(event.key==='Enter') confirmInsertLink()" />
             <span class="icon is-small is-left"><i class="fa-solid fa-link"></i></span>
           </div>
         </div>
         <div class="field" id="link-modal-label-field">
           <label class="label">表示テキスト（任意・空欄ならURLを表示）</label>
           <div class="control">
-            <input id="link-modal-label" class="input" type="text" placeholder="例：応募フォームはこちら" onkeydown="if(event.key==='Enter') confirmInsertLink()" />
+            <input id="link-modal-label" class="input" type="text" placeholder="例：応募フォームはこちら"
+              onkeydown="if(event.key==='Enter') confirmInsertLink()" />
           </div>
         </div>
       </section>
@@ -1898,12 +2098,8 @@
         </p>
         <div class="field">
           <div class="control">
-            <textarea
-              id="embed-code-textarea"
-              class="textarea is-family-monospace is-size-7"
-              rows="5"
-              placeholder='<iframe src="https://docs.google.com/forms/..." width="100%" height="500" frameborder="0"></iframe>'
-            ></textarea>
+            <textarea id="embed-code-textarea" class="textarea is-family-monospace is-size-7" rows="5"
+              placeholder='<iframe src="https://docs.google.com/forms/..." width="100%" height="500" frameborder="0"></iframe>'></textarea>
           </div>
         </div>
       </section>
@@ -1918,4 +2114,5 @@
   <script src="/js/common.js"></script>
   <script src="/js/admin.js"></script>
 </body>
+
 </html>

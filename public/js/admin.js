@@ -464,6 +464,7 @@ function renderAdminLists() {
     document.getElementById('set-showcase-description').value = s.showcase_description || '';
     document.getElementById('set-showcase-allow-download').checked =
       s.showcase_allow_download === '1' || s.showcase_allow_download === 'true';
+      applyShowcaseVideoSettingsToForm(s);
   }
 }
 
@@ -1347,6 +1348,8 @@ async function saveShowcaseSettings() {
     showcase_title: document.getElementById('set-showcase-title').value.trim(),
     showcase_description: document.getElementById('set-showcase-description').value.trim(),
     showcase_allow_download: document.getElementById('set-showcase-allow-download').checked ? '1' : '0',
+    showcase_video_mode: document.querySelector('input[name="showcase-video-mode"]:checked')?.value || 'drive_blob',
+    showcase_r2_base_url: (document.getElementById('setting-showcase-r2-url')?.value || '').trim().replace(/\/+$/, ''),
   };
   const res = await memberFetch('/api/admin/settings', {
     method: 'POST',
@@ -1576,3 +1579,28 @@ function insertWorkPageLink() {
     `<a href="${escapeHtml(linkUrl.trim())}" target="_blank" rel="noopener noreferrer">${escapeHtml(linkText)}</a>`
   );
 }
+
+// R2 URL入力欄の表示切替
+function toggleShowcaseR2Field() {
+  const mode = document.querySelector('input[name="showcase-video-mode"]:checked')?.value || 'drive_blob';
+  const r2Field = document.getElementById('showcase-r2-url-field');
+  if (r2Field) {
+    r2Field.classList.toggle('hidden', mode !== 'r2');
+  }
+}
+
+// 【設定読み込み処理内に追加】
+function applyShowcaseVideoSettingsToForm(s) {
+  const mode = s.showcase_video_mode || 'drive_blob';
+  const radio = document.querySelector(`input[name="showcase-video-mode"][value="${mode}"]`);
+  if (radio) radio.checked = true;
+
+  const r2Input = document.getElementById('setting-showcase-r2-url');
+  if (r2Input) r2Input.value = s.showcase_r2_base_url || '';
+
+  toggleShowcaseR2Field();
+}
+
+// 【設定保存処理（POST /api/admin/settings の body）に追加する値】
+// showcase_video_mode: document.querySelector('input[name="showcase-video-mode"]:checked')?.value || 'drive_blob',
+// showcase_r2_base_url: (document.getElementById('setting-showcase-r2-url')?.value || '').trim().replace(/\/+$/, ''),

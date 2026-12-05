@@ -3,6 +3,7 @@
 // ・全画像の確実なズーム＆上下左右パン移動（背面スクロール防止）
 // ・カスタムコントロールを維持した動画フルスクリーン拡大
 // ・STL / 3MF 3Dモデルビューア（Three.js）対応
+// ・方法1（Drive一括Blob取得）/ 方法2（Cloudflare R2優先配信）対応
 // =============================================================
 
 const MediaPlayerRegistry = {
@@ -10,6 +11,8 @@ const MediaPlayerRegistry = {
   currentFiles: [],
   currentIndex: -1,
   allowDownload: false,
+  videoMode: 'drive_blob',
+  r2BaseUrl: '',
   activeObjectUrls: [],
   activeAudioCtx: null,
   activeCleanups: [],
@@ -56,6 +59,8 @@ function openMediaPlayer(files, index, options = {}) {
   MediaPlayerRegistry.currentFiles = files;
   MediaPlayerRegistry.currentIndex = index;
   MediaPlayerRegistry.allowDownload = Boolean(options.allowDownload);
+  MediaPlayerRegistry.videoMode = options.videoMode || 'drive_blob';
+  MediaPlayerRegistry.r2BaseUrl = (options.r2BaseUrl || '').replace(/\/+$/, '');
 
   document.documentElement.classList.add('is-mp-open');
   document.body.classList.add('is-mp-open');
@@ -201,7 +206,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 // =============================================================
-// 1. 映像プラグイン（自作カスタムUIのままフルスクリーン拡大対応）
+// 1. 映像プラグイン（自作カスタムUIのままフルスクリーン拡大＋方法1・方法2対応）
 // =============================================================
 registerMediaPlugin({
   id: 'video',
@@ -213,7 +218,7 @@ registerMediaPlugin({
     const n = (f.name || '').toLowerCase();
     return m.startsWith('video/') || /\.(mp4|webm|mov|m4v|avi|mkv)$/.test(n);
   },
-  render: (file, container, ctxHelper) => {
+  render: async (file, container, ctxHelper) => {
     const canDownload = Boolean(MediaPlayerRegistry.allowDownload);
     const guardAttrs = canDownload
       ? ''
@@ -221,9 +226,13 @@ registerMediaPlugin({
 
     container.innerHTML = `
       <div id="mp-video-wrapper" class="mp-video-wrapper">
+        <div id="mp-video-loading-overlay" style="position: absolute; inset: 0; background: rgba(2, 6, 23, 0.82); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; padding: 1.5rem; text-align: center;">
+          <span class="icon is-large has-text-info"><i class="fa-solid fa-spinner fa-spin fa-2x"></i></span>
+          <p id="mp-video-loading-text" class="mt-3 has-text-grey-light is-size-6">動画データを読み込んでいます...</p>
+        </div>
+
         <video
           id="mp-video-el"
-          src="${escapeHtml(file.streamUrl)}"
           autoplay
           loop
           playsinline
@@ -261,6 +270,8 @@ registerMediaPlugin({
 
     const wrapperEl = document.getElementById('mp-video-wrapper');
     const videoEl = document.getElementById('mp-video-el');
+    const loadingOverlay = document.getElementById('mp-video-loading-overlay');
+    const loadingText = document.getElementById('mp-video-loading-text');
     const playBtn = document.getElementById('mp-video-play-btn');
     const muteBtn = document.getElementById('mp-video-mute-btn');
     const volSlider = document.getElementById('mp-video-vol');
@@ -270,6 +281,40 @@ registerMediaPlugin({
     const fsBtn = document.getElementById('mp-video-fs-btn');
 
     if (!videoEl || !wrapperEl) return;
+
+    // 読み込み中止用 AbortController（モーダルを閉じたり別動画へ移った時に通信を中断）
+    const abortController = new AbortController();
+    let isDisposed = false;
+    ctxHelper.registerCleanup(() => {
+      isDisposed = true;
+      abortController.abort();
+      videoEl.pause();
+      videoEl.removeAttribute('src');
+      videoEl.load();
+    });
+
+    const hideLoading = () => {
+      if (loadingOverlay) loadingOverlay.classList.add('hidden');
+    };
+
+    const showVideoError = (statusMsg) => {
+      if (!loadingOverlay) return;
+      loadingOverlay.classList.remove('hidden');
+      const driveFallbackBtn = file.id
+        ? `<a href="https://drive.google.com/file/d/${encodeURIComponent(file.id)}/preview" target="_blank" rel="noopener noreferrer" class="button is-small is-info mt-3">
+             <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+             <span>別タブのDriveプレイヤーで開く</span>
+           </a>`
+        : '';
+      loadingOverlay.innerHTML = `
+        <span class="icon is-large has-text-warning mb-2"><i class="fa-solid fa-triangle-exclamation fa-2x"></i></span>
+        <p class="has-text-white has-text-weight-bold mb-1">動画を読み込めませんでした（${escapeHtml(statusMsg)}）</p>
+        <p class="is-size-7 has-text-grey-light" style="max-width: 420px;">
+          Google Driveの短時間アクセス上限に達しているか、共有権限が制限されている可能性があります。
+        </p>
+        ${driveFallbackBtn}
+      `;
+    };
 
     if (!canDownload) {
       videoEl.disablePictureInPicture = true;
@@ -404,7 +449,6 @@ registerMediaPlugin({
             wrapperEl.classList.add('is-pseudo-fullscreen');
           }
         } catch (_) {
-          // iPhone Safari等で要素単位のFullscreen APIが拒否された場合は疑似全画面へフォールバック
           wrapperEl.classList.add('is-pseudo-fullscreen');
         }
         updateFsButtonState();
@@ -417,9 +461,79 @@ registerMediaPlugin({
       document.removeEventListener('fullscreenchange', updateFsButtonState);
       document.removeEventListener('webkitfullscreenchange', updateFsButtonState);
     });
+
+    // =========================================================
+    // 動画データ読み込み制御（方法1: Drive一括Blob / 方法2: R2優先）
+    // =========================================================
+    const videoMode = MediaPlayerRegistry.videoMode || 'drive_blob';
+    const r2BaseUrl = MediaPlayerRegistry.r2BaseUrl || '';
+
+    // 方法1：Google Driveから1回だけ一括取得（Blob URL）して再生
+    const loadViaDriveBlob = async () => {
+      if (isDisposed) return;
+      if (loadingText) loadingText.textContent = '動画データを一括読み込みしています...';
+      try {
+        const res = await fetch(file.streamUrl, { signal: abortController.signal });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const blob = await res.blob();
+        if (isDisposed) return;
+
+        const blobUrl = URL.createObjectURL(blob);
+        ctxHelper.registerObjectUrl(blobUrl);
+        videoEl.src = blobUrl;
+        hideLoading();
+        await videoEl.play().catch(() => {});
+        syncPlayIcon();
+      } catch (err) {
+        if (err.name === 'AbortError' || isDisposed) return;
+        showVideoError(err.message || '403 Forbidden');
+      }
+    };
+
+    // 方法2：Cloudflare R2 直接配信（R2に無い動画は自動で方法1にフォールバック）
+    if (videoMode === 'r2' && r2BaseUrl) {
+      if (loadingText) loadingText.textContent = 'Cloudflare R2 から動画を読み込んでいます...';
+      const r2Url = `${r2BaseUrl}/${encodeURIComponent(file.name)}`;
+
+      videoEl.onloadeddata = () => {
+        if (isDisposed) return;
+        hideLoading();
+        videoEl.play().catch(() => {});
+        syncPlayIcon();
+      };
+      videoEl.onerror = async () => {
+        if (isDisposed) return;
+        videoEl.onerror = null;
+        videoEl.onloadeddata = null;
+        await loadViaDriveBlob();
+      };
+
+      videoEl.src = r2Url;
+      return;
+    }
+
+    // 従来方式：分割ストリーミング
+    if (videoMode === 'drive_stream') {
+      videoEl.onloadeddata = () => {
+        if (isDisposed) return;
+        hideLoading();
+        videoEl.play().catch(() => {});
+        syncPlayIcon();
+      };
+      videoEl.onerror = () => {
+        if (isDisposed) return;
+        showVideoError('403 Forbidden');
+      };
+      videoEl.src = file.streamUrl;
+      return;
+    }
+
+    // デフォルト（方法1）：Drive一括Blob読み込み
+    await loadViaDriveBlob();
   },
 });
-
 // =============================================================
 // 2. オーディオプラグイン（リアルタイム波形スペクトラム付き）
 // =============================================================

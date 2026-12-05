@@ -150,7 +150,7 @@ export async function onRequest(context) {
     if (path === '/landing-info' && method === 'GET') {
       const settingsRes = await env.DB.prepare(
         `SELECT key, value FROM settings
-         WHERE key IN ('hero_bg_mode', 'hero_bg_color', 'hero_bg_image', 'showcase_enabled', 'showcase_title', 'showcase_description')`
+         WHERE key IN ('showcase_enabled', 'showcase_drive_url', 'showcase_title', 'showcase_description', 'showcase_allow_download', 'showcase_video_mode', 'showcase_r2_base_url')`
       ).all();
       const settings = {};
       settingsRes.results.forEach((row) => (settings[row.key] = row.value));
@@ -169,7 +169,7 @@ export async function onRequest(context) {
     if (path === '/showcase/browse' && method === 'GET') {
       const settingsRes = await env.DB.prepare(
         `SELECT key, value FROM settings
-         WHERE key IN ('showcase_enabled', 'showcase_drive_url', 'showcase_title', 'showcase_description', 'showcase_allow_download')`
+         WHERE key IN ('showcase_enabled', 'showcase_drive_url', 'showcase_title', 'showcase_description', 'showcase_allow_download', 'showcase_video_mode', 'showcase_r2_base_url')`
       ).all();
       const s = {};
       settingsRes.results.forEach((r) => (s[r.key] = r.value));
@@ -200,15 +200,17 @@ export async function onRequest(context) {
         if (publicWorks.length > 0) {
           return json({
             enabled: true,
-            rootFolderId: 'root',
-            currentFolderId: 'root',
+            rootFolderId,
+            currentFolderId: actualFolderId,
             config: {
               title: s.showcase_title || '情報技術部 作品展示ギャラリー',
               description: s.showcase_description || '',
               allowDownload: s.showcase_allow_download === '1' || s.showcase_allow_download === 'true',
+              videoMode: s.showcase_video_mode || 'drive_blob',
+              r2BaseUrl: (s.showcase_r2_base_url || '').replace(/\/+$/, ''),
             },
-            folders: [],
-            files: [],
+            folders,
+            files,
             publicWorks,
           });
         }
@@ -350,7 +352,7 @@ export async function onRequest(context) {
       } else {
         fetchTargetUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(
           actualFileId
-        )}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(apiKey)}`;
+        )}?alt=media&acknowledgeAbuse=true&supportsAllDrives=true&key=${encodeURIComponent(apiKey)}`;
       }
 
       const rangeHeader = request.headers.get('Range');
@@ -711,6 +713,8 @@ export async function onRequest(context) {
         'showcase_title',
         'showcase_description',
         'showcase_allow_download',
+        'showcase_video_mode',
+        'showcase_r2_base_url',
       ];
       for (const k of keys) {
         if (body[k] !== undefined) {
