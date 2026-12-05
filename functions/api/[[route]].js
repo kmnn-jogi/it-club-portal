@@ -67,6 +67,9 @@ async function ensureSchema(db) {
       url TEXT NOT NULL,
       attribute_id INTEGER,
       tags TEXT DEFAULT '',
+      is_public INTEGER DEFAULT 0,
+      page_template TEXT DEFAULT 'standard',
+      page_content TEXT DEFAULT '',
       status TEXT DEFAULT '未承認',
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`
@@ -92,6 +95,9 @@ async function ensureSchema(db) {
     'ALTER TABLE works ADD COLUMN is_public INTEGER DEFAULT 0',
     "ALTER TABLE works ADD COLUMN page_template TEXT DEFAULT 'standard'",
     "ALTER TABLE works ADD COLUMN page_content TEXT DEFAULT ''",
+    'ALTER TABLE work_requests ADD COLUMN is_public INTEGER DEFAULT 0',
+    "ALTER TABLE work_requests ADD COLUMN page_template TEXT DEFAULT 'standard'",
+    "ALTER TABLE work_requests ADD COLUMN page_content TEXT DEFAULT ''",
   ];
   for (const q of alterQueries) {
     try {
@@ -576,17 +582,106 @@ export async function onRequest(context) {
       return json({ success: true });
     }
 
-    // 4-2. 部員からの作品登録申請（属性の新規追加は不可・既存属性IDのみ指定可）
+    // 4-2. 部員からの作品登録申請（一覧取得・新規申請・申請中の編集）
+    if (path === '/work-requests' && method === 'GET') {
+      const res = await env.DB.prepare(
+        `SELECT r.id, r.title, r.author, r.description, r.url, r.attribute_id, r.tags,
+                COALESCE(r.is_public, 0) AS is_public,
+                COALESCE(r.page_template, 'standard') AS page_template,
+                COALESCE(r.page_content, '') AS page_content,
+                r.status, r.created_at,
+                a.name AS attribute_name, a.color AS attribute_color
+         FROM work_requests r
+         LEFT JOIN work_attributes a ON r.attribute_id = a.id
+         WHERE r.status != '追加済み'
+         ORDER BY r.id DESC`
+      ).all();
+      return json({ requests: res.results || [] });
+    }
+
     if (path === '/work-request' && method === 'POST') {
-      const { title, author, description, url: workUrl, attribute_id, tags } = await request.json();
-      if (!title || !title.trim() || !author || !author.trim() || !workUrl || !workUrl.trim()) {
-        return json({ success: false, message: 'タイトル・制作者・URLは必須です' }, 400);
+      const {
+        title,
+        author,
+        description,
+        url: workUrl,
+        attribute_id,
+        tags,
+        is_public,
+        page_template,
+        page_content,
+      } = await request.json();
+      if (!title || !title.trim() || !author || !author.trim()) {
+        return json({ success: false, message: '作品タイトルと制作者名は必須です' }, 400);
       }
       const attrVal = attribute_id ? parseInt(attribute_id, 10) : null;
+      const pubVal = Number(is_public) === 1 ? 1 : 0;
+      const tplVal = (page_template || 'standard').trim();
+      const contentVal = page_content || '';
       await env.DB.prepare(
-        'INSERT INTO work_requests (title, author, description, url, attribute_id, tags) VALUES (?, ?, ?, ?, ?, ?)'
+        `INSERT INTO work_requests (title, author, description, url, attribute_id, tags, is_public, page_template, page_content)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-        .bind(title.trim(), author.trim(), (description || '').trim(), workUrl.trim(), attrVal, (tags || '').trim())
+        .bind(
+          title.trim(),
+          author.trim(),
+          (description || '').trim(),
+          (workUrl || '').trim(),
+          attrVal,
+          (tags || '').trim(),
+          pubVal,
+          tplVal,
+          contentVal
+        )
+        .run();
+      return json({ success: true });
+    }
+
+    if (path.startsWith('/work-requests/') && method === 'PUT') {
+      const id = path.split('/').pop();
+      const existing = await env.DB.prepare('SELECT status FROM work_requests WHERE id = ?').bind(id).first();
+      if (!existing) {
+        return json({ success: false, message: '対象の申請が見つかりません' }, 404);
+      }
+      if (existing.status === '追加済み') {
+        return json({ success: false, message: '既に承認・追加済みの申請は編集できません' }, 400);
+      }
+
+      const {
+        title,
+        author,
+        description,
+        url: workUrl,
+        attribute_id,
+        tags,
+        is_public,
+        page_template,
+        page_content,
+      } = await request.json();
+      if (!title || !title.trim() || !author || !author.trim()) {
+        return json({ success: false, message: '作品タイトルと制作者名は必須です' }, 400);
+      }
+      const attrVal = attribute_id ? parseInt(attribute_id, 10) : null;
+      const pubVal = Number(is_public) === 1 ? 1 : 0;
+      const tplVal = (page_template || 'standard').trim();
+      const contentVal = page_content || '';
+      await env.DB.prepare(
+        `UPDATE work_requests
+         SET title = ?, author = ?, description = ?, url = ?, attribute_id = ?, tags = ?, is_public = ?, page_template = ?, page_content = ?
+         WHERE id = ?`
+      )
+        .bind(
+          title.trim(),
+          author.trim(),
+          (description || '').trim(),
+          (workUrl || '').trim(),
+          attrVal,
+          (tags || '').trim(),
+          pubVal,
+          tplVal,
+          contentVal,
+          id
+        )
         .run();
       return json({ success: true });
     }
@@ -685,7 +780,6 @@ export async function onRequest(context) {
       return json({ success: true });
     }
 
-    // 8. 作品URLの追加・編集・公開切替・削除
     // 8. 作品URL・詳細ページの追加・編集・公開切替・削除
     if (path === '/admin/works' && method === 'POST') {
       const {
@@ -754,7 +848,11 @@ export async function onRequest(context) {
     // 8-2. 作品登録申請の一覧取得・承認追加・削除
     if (path === '/admin/work-requests' && method === 'GET') {
       const res = await env.DB.prepare(
-        `SELECT r.id, r.title, r.author, r.description, r.url, r.attribute_id, r.tags, r.status, r.created_at,
+        `SELECT r.id, r.title, r.author, r.description, r.url, r.attribute_id, r.tags,
+                COALESCE(r.is_public, 0) AS is_public,
+                COALESCE(r.page_template, 'standard') AS page_template,
+                COALESCE(r.page_content, '') AS page_content,
+                r.status, r.created_at,
                 a.name AS attribute_name, a.color AS attribute_color
          FROM work_requests r
          LEFT JOIN work_attributes a ON r.attribute_id = a.id
@@ -769,9 +867,20 @@ export async function onRequest(context) {
       if (!reqRow) return json({ success: false, message: '申請が見つかりません' }, 404);
 
       await env.DB.prepare(
-        'INSERT INTO works (title, author, description, url, attribute_id, tags) VALUES (?, ?, ?, ?, ?, ?)'
+        `INSERT INTO works (title, author, description, url, attribute_id, tags, is_public, page_template, page_content)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-        .bind(reqRow.title, reqRow.author, reqRow.description || '', reqRow.url, reqRow.attribute_id, reqRow.tags || '')
+        .bind(
+          reqRow.title,
+          reqRow.author,
+          reqRow.description || '',
+          reqRow.url || '',
+          reqRow.attribute_id,
+          reqRow.tags || '',
+          Number(reqRow.is_public) === 1 ? 1 : 0,
+          reqRow.page_template || 'standard',
+          reqRow.page_content || ''
+        )
         .run();
 
       await env.DB.prepare("UPDATE work_requests SET status = '追加済み' WHERE id = ?").bind(id).run();
