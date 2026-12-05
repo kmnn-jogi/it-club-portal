@@ -2660,72 +2660,9 @@
               <div id="admin-calendars-list"></div>
             </div>
 
-            <!-- 各種URL・スプレッドシート連携設定 -->
             <div class="box">
-              <h3 class="title is-4">各種URL・スプレッドシート連携設定</h3>
-
-              <div class="field">
-                <label class="label">活動予定スプレッドシート URL</label>
-                <div class="control">
-                  <input id="set-sheet-url" class="input" type="url"
-                    placeholder="https://docs.google.com/spreadsheets/d/..." />
-                </div>
-                <p class="help">※スプレッドシートの共有設定を「リンクを知っている全員（閲覧者）」にしてください</p>
-              </div>
-
-              <div class="columns mt-2">
-                <div class="column is-4">
-                  <div class="field">
-                    <label class="label">対象ページ（番号 または シート名）</label>
-                    <div class="control">
-                      <input id="set-sheet-page" class="input" type="text" placeholder="例：2 または 11月予定" />
-                    </div>
-                    <p class="help">何ページ目か（例: <code>2</code>）またはタブ名（例: <code>11月予定</code>）</p>
-                  </div>
-                </div>
-                <div class="column is-4">
-                  <div class="field">
-                    <label class="label">日程・曜日のセル範囲（A1形式）</label>
-                    <div class="control">
-                      <input id="set-sheet-date-range" class="input" type="text" placeholder="例：A2:A100" />
-                    </div>
-                  </div>
-                </div>
-                <div class="column is-4">
-                  <div class="field">
-                    <label class="label">活動時間のセル範囲（A1形式）</label>
-                    <div class="control">
-                      <input id="set-sheet-time-range" class="input" type="text" placeholder="例：B2:B100" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="filter-settings-box mt-3 mb-4">
-                <h4 class="title is-5 mb-3">
-                  <span class="icon has-text-info mr-1"><i class="fa-solid fa-filter"></i></span>
-                  日程の特定文言フィルタ設定
-                </h4>
-                <div class="columns">
-                  <div class="column is-5">
-                    <div class="field">
-                      <label class="label">フィルタの動作</label>
-                      <div id="dd-sheet-filter-mode" class="custom-dropdown"></div>
-                    </div>
-                  </div>
-                  <div class="column is-7">
-                    <div class="field">
-                      <label class="label">対象キーワード（カンマ区切りで複数指定可）</label>
-                      <div class="control">
-                        <input id="set-sheet-filter-keywords" class="input" type="text" placeholder="例：休み, 中止, テスト期間" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
+              <h3 class="title is-4">共有ドライブ設定</h3>
               <hr />
-
               <div class="field">
                 <label class="label">Google Drive 共有フォルダ URL</label>
                 <div class="control">
