@@ -229,21 +229,40 @@
   </footer>
 
   <script src="/js/common.js"></script>
+  <script src="/js/common.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const isEnabled = (val) =>
         val === undefined || val === null || val === '' || val === '1' || val === 'true';
 
       try {
-        const res = await fetch('/api/landing-info');
-        if (!res.ok) return;
-        const data = await res.json();
-        const s = data.settings || {};
+        // 公開トップ情報とサイト全体設定（ブランディング）の両方を取得
+        const [landingRes, brandingRes] = await Promise.all([
+          fetch('/api/landing-info'),
+          fetch('/api/site-branding'),
+        ]);
+
+        const landingData = landingRes.ok ? await landingRes.json() : {};
+        const brandingData = brandingRes.ok ? await brandingRes.json() : {};
+
+        // 両方の設定を統合（site_name, site_main_color, index_show_* 等がすべて揃う）
+        const s = Object.assign(
+          {},
+          brandingData.branding || {},
+          landingData.settings || {}
+        );
+
+        // キャッシュも最新状態で更新
+        try {
+          localStorage.setItem('it_club_site_branding_cache', JSON.stringify(s));
+        } catch (_) {}
 
         // ヒーロー背景の反映
         const hero = document.getElementById('landing-hero');
         if (hero) {
           hero.classList.remove('is-default-theme', 'has-bg-image');
+          hero.style.background = '';
+          hero.style.backgroundImage = '';
           if (s.hero_bg_mode === 'color' && s.hero_bg_color) {
             hero.style.background = s.hero_bg_color;
           } else if (s.hero_bg_mode === 'image' && s.hero_bg_image) {
@@ -253,14 +272,6 @@
             hero.classList.add('is-default-theme');
           }
         }
-
-        // 各セクションの表示・非表示を確実に反映
-        document.querySelectorAll('[data-index-section="showcase"]').forEach((el) => {
-          el.classList.toggle('hidden', !isEnabled(s.index_show_showcase));
-        });
-        document.querySelectorAll('[data-index-section="portal"]').forEach((el) => {
-          el.classList.toggle('hidden', !isEnabled(s.index_show_portal_link));
-        });
 
         // 展示ギャラリー状態反映
         if (s.showcase_title) {
@@ -274,7 +285,7 @@
         }
 
         // 管理画面で「indexに表示」かつ「SNSセクション表示ON」のときのみ描画
-        const links = data.snsLinks || [];
+        const links = landingData.snsLinks || [];
         const wrapper = document.getElementById('landing-sns-wrapper');
         const listEl = document.getElementById('landing-sns-list');
 
@@ -309,9 +320,11 @@
               `;
             })
             .join('');
+        } else if (wrapper) {
+          wrapper.classList.add('hidden');
         }
 
-        // 最新設定で表示制御・サイト名・ロゴを再適用
+        // サイト名・ロゴ・メインカラー・各セクション表示制御を適用
         if (typeof applySiteBrandingAndTheme === 'function') {
           applySiteBrandingAndTheme(s);
         }

@@ -72,7 +72,12 @@ export async function onRequest(context) {
     if (env && env.DB) {
       try {
         const rows = await env.DB.prepare(
-          "SELECT key, value FROM settings WHERE key IN ('direct_portal_mode', 'site_name', 'site_subtitle', 'site_logo_mode', 'site_logo_icon', 'site_logo_image', 'site_main_color')"
+          `SELECT key, value FROM settings WHERE key IN (
+            'direct_portal_mode', 'site_name', 'site_subtitle',
+            'site_logo_mode', 'site_logo_icon', 'site_logo_image', 'site_main_color',
+            'index_show_about', 'index_show_showcase', 'index_show_sns', 'index_show_portal_link',
+            'portal_show_schedule', 'portal_show_news', 'portal_show_works', 'portal_show_drive', 'portal_show_sns'
+          )`
         ).all();
         for (const row of rows.results || []) {
           s[row.key] = row.value;
@@ -120,6 +125,15 @@ export async function onRequest(context) {
       site_logo_icon: logoIcon,
       site_logo_image: logoImage,
       site_main_color: mainColor,
+      index_show_about: s.index_show_about,
+      index_show_showcase: s.index_show_showcase,
+      index_show_sns: s.index_show_sns,
+      index_show_portal_link: s.index_show_portal_link,
+      portal_show_schedule: s.portal_show_schedule,
+      portal_show_news: s.portal_show_news,
+      portal_show_works: s.portal_show_works,
+      portal_show_drive: s.portal_show_drive,
+      portal_show_sns: s.portal_show_sns,
     }).replace(/</g, '\\u003c');
 
     const injectedHeadHtml = `

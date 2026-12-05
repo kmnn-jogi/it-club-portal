@@ -1703,10 +1703,6 @@ function applyShowcaseVideoSettingsToForm(s) {
   toggleShowcaseR2Field();
 }
 
-// 【設定保存処理（POST /api/admin/settings の body）に追加する値】
-// showcase_video_mode: document.querySelector('input[name="showcase-video-mode"]:checked')?.value || 'drive_blob',
-// showcase_r2_base_url: (document.getElementById('setting-showcase-r2-url')?.value || '').trim().replace(/\/+$/, ''),
-
 
 // =============================================================
 // リンクプロフィール（SNSリンク一覧ページ）管理機能
