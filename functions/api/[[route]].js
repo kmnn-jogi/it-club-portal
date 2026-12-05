@@ -740,71 +740,54 @@ export async function onRequest(context) {
 
     // 3. Google スプレッドシートから予定を取得
     // 3. 複数カレンダー（スプレッドシート＋iCal）から活動予定を統合取得
+    // 3. 活動予定の統合取得（複数スプレッドシート ＋ iCalカレンダー対応）
     if (path === '/schedule' && method === 'GET') {
-      const limitParam = parseInt(url.searchParams.get('limit') || '0', 10);
-      const sourcesRes = await env.DB.prepare(
-        'SELECT * FROM calendar_sources WHERE COALESCE(is_active, 1) = 1 ORDER BY sort_order ASC, id ASC'
-      ).all();
-      let sources = sourcesRes.results || [];
+      const isAll = url.searchParams.get('all') === '1';
 
-      // 旧単一スプレッドシート設定の自動フォールバック移行
-      if (sources.length === 0) {
-        const settingsRes = await env.DB.prepare('SELECT key, value FROM settings').all();
-        // 各追加項目列（extraColumns）のセル配列を rowIndex ごとに結合する例
-        const extraColumnsData = await Promise.all(
-          (cal.extraColumns || []).map(async (col) => {
-            if (!col.label || !col.range) return { label: col.label, values: [] };
-            const values = await fetchSheetColumnValues(sheetId, cal.sheetPage, col.range);
-            return { label: col.label, values };
-          })
-        );
+      const settingsRes = await env.DB.prepare('SELECT key, value FROM settings').all();
+      const settings = {};
+      (settingsRes.results || []).forEach((row) => (settings[row.key] = row.value));
 
-        // 各行のスケジュールオブジェクト生成時（i は行インデックス）
-        const extras = extraColumnsData
-          .map((col) => ({
-            label: col.label,
-            value: col.values[i] !== undefined ? String(col.values[i]).trim() : '',
-          }))
-          .filter((ex) => ex.label && ex.value !== '');
-
-        schedules.push({
-          calendarName: cal.name || '',
-          color: cal.color || '#0ea5e9',
-          isoDate,
-          date: dateVal,
-          time: timeVal,
-          extras, 
-        });
-        const s = {};
-        (settingsRes.results || []).forEach((r) => (s[r.key] = r.value));
-        if (s.sheet_url) {
-          sources = [
-            {
-              id: 0,
-              name: '活動予定',
-              source_type: 'sheet',
-              color: s.site_main_color || '#0ea5e9',
-              url: s.sheet_url,
-              sheet_page: s.sheet_page || '',
-              date_range: s.sheet_date_range || 'A2:A100',
-              time_range: s.sheet_time_range || 'B2:B100',
-              extra_columns: '[]',
-              filter_mode: s.sheet_filter_mode || 'exclude',
-              filter_keywords: s.sheet_filter_keywords || '',
-            },
-          ];
-        }
+      // 複数カレンダー設定を取得
+      let calendars = [];
+      try {
+        const calRes = await env.DB.prepare(
+          'SELECT * FROM schedule_calendars WHERE COALESCE(is_active, 1) = 1 ORDER BY id ASC'
+        ).all();
+        calendars = calRes.results || [];
+      } catch (_) {
+        calendars = [];
       }
 
-      if (sources.length === 0) {
-        return json({ schedules: [], sources: [] });
+      // 複数カレンダーが未登録なら従来の単一スプレッドシート設定をフォールバック使用
+      if (calendars.length === 0 && settings.sheet_url) {
+        calendars = [
+          {
+            name: '活動予定',
+            source_type: 'sheet',
+            color: '#0ea5e9',
+            url: settings.sheet_url,
+            sheet_page: settings.sheet_page || '',
+            date_range: settings.sheet_date_range || 'A2:A100',
+            time_range: settings.sheet_time_range || 'B2:B100',
+            extra_columns: '[]',
+            filter_mode: settings.sheet_filter_mode || 'exclude',
+            filter_keywords: settings.sheet_filter_keywords || '',
+          },
+        ];
+      }
+
+      if (calendars.length === 0) {
+        return json({ schedules: [] });
       }
 
       const nowJst = new Date(Date.now() + 9 * 60 * 60 * 1000);
-      const todayStart = new Date(Date.UTC(nowJst.getUTCFullYear(), nowJst.getUTCMonth(), nowJst.getUTCDate()));
+      const todayStart = new Date(
+        Date.UTC(nowJst.getUTCFullYear(), nowJst.getUTCMonth(), nowJst.getUTCDate())
+      );
 
-      const parseSheetDate = (str) => {
-        const m = str.match(/(?:(\d{4})[\/\-年])?\s*(\d{1,2})[\/\-月](\d{1,2})/);
+      const parseScheduleDate = (str) => {
+        const m = String(str || '').match(/(?:(\d{4})[\/\-年])?\s*(\d{1,2})[\/\-月](\d{1,2})/);
         if (!m) return null;
         const y = m[1] ? parseInt(m[1], 10) : nowJst.getUTCFullYear();
         const mo = parseInt(m[2], 10) - 1;
@@ -816,124 +799,160 @@ export async function onRequest(context) {
         return dt;
       };
 
-      const fetchSourceEvents = async (src) => {
-        try {
-          if (src.source_type === 'ical') {
-            const targetUrl = src.url.trim().replace(/^webcal:\/\//i, 'https://');
-            const res = await fetch(targetUrl);
-            if (!res.ok) return [];
-            const icsText = await res.text();
-            return parseIcalEvents(icsText, src, todayStart);
-          }
+      const toIsoDate = (dt) => {
+        if (!dt || isNaN(dt.getTime())) return '';
+        const y = dt.getUTCFullYear();
+        const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(dt.getUTCDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      };
 
-          const match = (src.url || '').match(/\/d\/([a-zA-Z0-9-_]+)/);
-          if (!match) return [];
-          const spreadsheetId = match[1];
-          const sheetPage = (src.sheet_page || '').trim();
-          let csvUrl = '';
-          if (sheetPage !== '') {
-            if (/^\d+$/.test(sheetPage)) {
-              const sheetIndex = Math.max(0, parseInt(sheetPage, 10) - 1);
-              csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${sheetIndex}`;
-            } else {
-              csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetPage)}`;
-            }
-          } else {
-            const gidMatch = src.url.match(/[?&#]gid=(\d+)/);
-            const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : '';
-            csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv${gidParam}`;
-          }
+      const allSchedules = [];
 
-          const csvRes = await fetch(csvUrl);
-          if (!csvRes.ok) return [];
-          const csvText = await csvRes.text();
-          const rows = csvText.split(/\r?\n/).map(parseCSVLine);
-
-          const dateRange = parseA1Range(src.date_range || 'A2:A100', 0, 1, 99);
-          const timeRange = parseA1Range(src.time_range || 'B2:B100', 1, 1, 99);
-          let extraDefs = [];
-          try {
-            extraDefs = JSON.parse(src.extra_columns || '[]');
-            if (!Array.isArray(extraDefs)) extraDefs = [];
-          } catch (_) {
-            extraDefs = [];
-          }
-          const parsedExtras = extraDefs
-            .filter((d) => d && d.label && d.range)
-            .map((d) => ({
-              label: d.label.trim(),
-              range: parseA1Range(d.range, 2, dateRange.startRow, dateRange.endRow),
-            }));
-
-          const filterMode = src.filter_mode || 'exclude';
-          const keywords = (src.filter_keywords || '')
+      // 各カレンダーを並列で取得・解析
+      await Promise.all(
+        calendars.map(async (cal) => {
+          const sourceType = (cal.source_type || 'sheet').toLowerCase();
+          const filterMode = cal.filter_mode || 'exclude';
+          const keywords = String(cal.filter_keywords || '')
             .split(/[,、\n]/)
             .map((k) => k.trim())
             .filter(Boolean);
 
-          const items = [];
-          const count = dateRange.endRow - dateRange.startRow + 1;
-          for (let i = 0; i < count; i++) {
-            const dRowIdx = dateRange.startRow + i;
-            const tRowIdx = timeRange.startRow + i;
-            if (dRowIdx >= rows.length) break;
+          const matchFilter = (text) => {
+            if (keywords.length === 0) return true;
+            const hit = keywords.some((kw) => text.includes(kw));
+            return filterMode === 'exclude' ? !hit : hit;
+          };
 
-            const dateVal = (rows[dRowIdx][dateRange.col] || '').trim();
-            if (!dateVal) continue;
+          // (A) Google / iCloud カレンダー (iCal) の場合
+          if (sourceType === 'ical') {
+            try {
+              const icsUrl = normalizeIcalUrl(cal.url);
+              if (!icsUrl) return;
+              const icsRes = await fetch(icsUrl);
+              if (!icsRes.ok) return;
 
-            const timeVal =
-              tRowIdx < rows.length && rows[tRowIdx][timeRange.col] ? rows[tRowIdx][timeRange.col].trim() : '';
+              const icsText = await icsRes.text();
+              if (!icsText.includes('BEGIN:VCALENDAR')) return;
 
-            const parsedDate = parseSheetDate(dateVal);
-            if (parsedDate && parsedDate.getTime() < todayStart.getTime()) continue;
-
-            const extras = [];
-            for (const ex of parsedExtras) {
-              const exRowIdx = ex.range.startRow + i;
-              const val = exRowIdx < rows.length && rows[exRowIdx][ex.range.col] ? rows[exRowIdx][ex.range.col].trim() : '';
-              if (val) extras.push({ label: ex.label, value: val });
-            }
-
-            if (keywords.length > 0) {
-              const extraText = extras.map((e) => e.value).join(' ');
-              const combined = `${dateVal} ${timeVal} ${extraText}`;
-              const hit = keywords.some((kw) => combined.includes(kw));
-              if (filterMode === 'exclude' && hit) continue;
-              if (filterMode === 'include' && !hit) continue;
-            }
-
-            items.push({
-              sourceId: src.id,
-              sourceName: src.name,
-              sourceColor: src.color || '#0ea5e9',
-              sourceType: 'sheet',
-              isoDate: parsedDate ? parsedDate.toISOString().slice(0, 10) : '',
-              sortTs: parsedDate ? parsedDate.getTime() : Number.MAX_SAFE_INTEGER,
-              date: dateVal,
-              time: timeVal || '時間未定',
-              title: extras.length > 0 ? extras[0].value : '',
-              extras,
-            });
+              const icalEvents = parseIcalEvents(icsText, cal);
+              for (const ev of icalEvents) {
+                const combined = `${ev.date} ${ev.time} ${(ev.extras || []).map((x) => x.value).join(' ')}`;
+                if (!matchFilter(combined)) continue;
+                allSchedules.push(ev);
+              }
+            } catch (_) {}
+            return;
           }
-          return items;
-        } catch (_) {
-          return [];
-        }
-      };
 
-      const nested = await Promise.all(sources.map(fetchSourceEvents));
-      const allSchedules = nested.flat().sort((a, b) => a.sortTs - b.sortTs);
-      const sliced = limitParam > 0 ? allSchedules.slice(0, limitParam) : allSchedules;
+          // (B) Google スプレッドシートの場合
+          try {
+            const sheetUrl = String(cal.url || '');
+            const match = sheetUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
+            if (!match) return;
 
-      return json({
-        schedules: sliced,
-        sources: sources.map((s) => ({
-          id: s.id,
-          name: s.name,
-          color: s.color || '#0ea5e9',
-          sourceType: s.source_type || 'sheet',
-        })),
-      });
+            const spreadsheetId = match[1];
+            const sheetPage = String(cal.sheet_page || '').trim();
+
+            let csvUrl = '';
+            if (sheetPage !== '') {
+              if (/^\d+$/.test(sheetPage)) {
+                const sheetIndex = Math.max(0, parseInt(sheetPage, 10) - 1);
+                csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${sheetIndex}`;
+              } else {
+                csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetPage)}`;
+              }
+            } else {
+              const gidMatch = sheetUrl.match(/[?&#]gid=(\d+)/);
+              const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : '';
+              csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv${gidParam}`;
+            }
+
+            const csvRes = await fetch(csvUrl);
+            if (!csvRes.ok) return;
+
+            const csvText = await csvRes.text();
+            const rows = csvText.split(/\r?\n/).map(parseCSVLine);
+
+            const dateRange = parseA1Range(cal.date_range || 'A2:A100', 0, 1, 99);
+            const timeRange = parseA1Range(cal.time_range || 'B2:B100', 1, 1, 99);
+
+            // 追加表示項目（任意列）の解析
+            let extraDefs = [];
+            try {
+              extraDefs = Array.isArray(cal.extra_columns)
+                ? cal.extra_columns
+                : JSON.parse(cal.extra_columns || '[]');
+            } catch (_) {
+              extraDefs = [];
+            }
+            const parsedExtras = extraDefs
+              .filter((ex) => ex && ex.label && ex.range)
+              .map((ex) => ({
+                label: String(ex.label).trim(),
+                rangeObj: parseA1Range(ex.range, 2, dateRange.startRow, dateRange.endRow),
+              }));
+
+            const count = dateRange.endRow - dateRange.startRow + 1;
+            for (let i = 0; i < count; i++) {
+              const dRowIdx = dateRange.startRow + i;
+              const tRowIdx = timeRange.startRow + i;
+              if (dRowIdx >= rows.length) break;
+
+              const dateVal = (rows[dRowIdx][dateRange.col] || '').trim();
+              if (!dateVal) continue;
+
+              const timeVal =
+                tRowIdx < rows.length && rows[tRowIdx][timeRange.col]
+                  ? rows[tRowIdx][timeRange.col].trim()
+                  : '';
+
+              if (!matchFilter(`${dateVal} ${timeVal}`)) continue;
+
+              const parsedDate = parseScheduleDate(dateVal);
+              const isoDate = parsedDate ? toIsoDate(parsedDate) : '';
+
+              // 各行の追加項目を「{ label: 名前, value: セルの値 }」として抽出
+              const extras = [];
+              for (const ex of parsedExtras) {
+                const exRowIdx = ex.rangeObj.startRow + i;
+                const cellVal =
+                  exRowIdx < rows.length && rows[exRowIdx][ex.rangeObj.col]
+                    ? String(rows[exRowIdx][ex.rangeObj.col]).trim()
+                    : '';
+                if (cellVal !== '') {
+                  extras.push({ label: ex.label, value: cellVal });
+                }
+              }
+
+              allSchedules.push({
+                calendarName: cal.name || '',
+                color: cal.color || '#0ea5e9',
+                isoDate,
+                date: dateVal,
+                time: timeVal || '時間未定',
+                extras,
+              });
+            }
+          } catch (_) {}
+        })
+      );
+
+      // 日付順（isoDate昇順）に並び替え
+      allSchedules.sort((a, b) => (a.isoDate || '9999-99-99').localeCompare(b.isoDate || '9999-99-99'));
+
+      // カレンダー画面（?all=1）は全件返却、ホーム画面は今日以降の直近3件のみ返却
+      if (isAll) {
+        return json({ schedules: allSchedules });
+      }
+
+      const todayIso = toIsoDate(todayStart);
+      const upcoming = allSchedules
+        .filter((item) => !item.isoDate || item.isoDate >= todayIso)
+        .slice(0, 3);
+
+      return json({ schedules: upcoming });
     }
 
     // 3-2. 公開中アンケート・フォーム一覧取得（部員向け）
@@ -1605,4 +1624,132 @@ export async function onRequest(context) {
   } catch (err) {
     return json({ error: err.message }, 500);
   }
+}
+
+// Googleカレンダーの共有URL(?cid=...)・埋め込みURL・IDを自動で公開iCal(.ics) URLに変換
+function normalizeIcalUrl(rawUrl) {
+  let u = String(rawUrl || '').trim();
+  if (!u) return '';
+  if (u.startsWith('webcal://')) {
+    u = 'https://' + u.slice('webcal://'.length);
+  }
+
+  try {
+    // 1. 共有招待リンク (?cid=Base64) の場合
+    if (u.includes('calendar.google.com') && u.includes('cid=')) {
+      const parsed = new URL(u);
+      const cid = parsed.searchParams.get('cid');
+      if (cid) {
+        const base64 = cid.replace(/-/g, '+').replace(/_/g, '/');
+        const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+        const calendarId = atob(padded);
+        return `https://calendar.google.com/calendar/ical/${encodeURIComponent(calendarId)}/public/basic.ics`;
+      }
+    }
+
+    // 2. 埋め込みURL (/calendar/embed?src=...) の場合
+    if (u.includes('calendar.google.com/calendar/embed')) {
+      const parsed = new URL(u);
+      const src = parsed.searchParams.get('src');
+      if (src) {
+        return `https://calendar.google.com/calendar/ical/${encodeURIComponent(src)}/public/basic.ics`;
+      }
+    }
+
+    // 3. カレンダーID（xxx@group.calendar.google.com 等）のみ入力された場合
+    if (!u.startsWith('http://') && !u.startsWith('https://') && u.includes('@')) {
+      return `https://calendar.google.com/calendar/ical/${encodeURIComponent(u)}/public/basic.ics`;
+    }
+  } catch (_) {}
+
+  return u;
+}
+
+// iCal(.ics)テキストを解析してスケジュール配列に変換（JST日本時間・終日・詳細項目対応）
+function parseIcalEvents(icsText, calMeta = {}) {
+  // RFC 5545 の折り返し行（改行＋空白）を連結
+  const unfolded = String(icsText || '').replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '');
+  const blocks = unfolded.split('BEGIN:VEVENT').slice(1);
+  const events = [];
+
+  const unescapeIcal = (str) =>
+    String(str || '')
+      .replace(/\\n/gi, '\n')
+      .replace(/\\,/g, ',')
+      .replace(/\\;/g, ';')
+      .replace(/\\\\/g, '\\')
+      .trim();
+
+  const parseIcalDateTime = (rawVal) => {
+    const val = String(rawVal || '').trim();
+    // 終日予定: YYYYMMDD
+    if (/^\d{8}$/.test(val)) {
+      const isoDate = `${val.slice(0, 4)}-${val.slice(4, 6)}-${val.slice(6, 8)}`;
+      return { isoDate, timeStr: '終日', isAllDay: true };
+    }
+    // 日時指定: YYYYMMDDTHHMMSS(Z)
+    const m = val.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/);
+    if (!m) return null;
+
+    let year = parseInt(m[1], 10);
+    let month = parseInt(m[2], 10) - 1;
+    let day = parseInt(m[3], 10);
+    let hour = parseInt(m[4], 10);
+    let min = parseInt(m[5], 10);
+
+    // UTC(Z) の場合は日本時間(JST = UTC+9)に変換
+    if (m[7] === 'Z') {
+      const jst = new Date(Date.UTC(year, month, day, hour + 9, min));
+      year = jst.getUTCFullYear();
+      month = jst.getUTCMonth();
+      day = jst.getUTCDate();
+      hour = jst.getUTCHours();
+      min = jst.getUTCMinutes();
+    }
+
+    const isoDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const timeStr = `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    return { isoDate, timeStr, isAllDay: false };
+  };
+
+  for (const block of blocks) {
+    const body = block.split('END:VEVENT')[0];
+    const props = {};
+    for (const line of body.split(/\r?\n/)) {
+      const colonIdx = line.indexOf(':');
+      if (colonIdx === -1) continue;
+      const keyPart = line.slice(0, colonIdx).split(';')[0].trim().toUpperCase();
+      const valPart = line.slice(colonIdx + 1);
+      props[keyPart] = valPart;
+    }
+
+    const start = parseIcalDateTime(props.DTSTART);
+    if (!start) continue;
+
+    const end = parseIcalDateTime(props.DTEND);
+    const summary = unescapeIcal(props.SUMMARY) || '予定';
+    const location = unescapeIcal(props.LOCATION);
+    const description = unescapeIcal(props.DESCRIPTION);
+
+    let timeLabel = start.timeStr;
+    if (!start.isAllDay && end && !end.isAllDay && end.timeStr !== start.timeStr) {
+      timeLabel = `${start.timeStr}〜${end.timeStr}`;
+    }
+
+    // 日付クリック時の詳細モーダルで「名前: 内容」として表示する項目
+    const extras = [{ label: '予定', value: summary }];
+    if (location) extras.push({ label: '場所', value: location });
+    if (description) extras.push({ label: '詳細', value: description });
+
+    events.push({
+      calendarName: calMeta.name || 'Googleカレンダー',
+      color: calMeta.color || '#0ea5e9',
+      isoDate: start.isoDate,
+      date: start.isoDate.replace(/-/g, '/'),
+      time: `${timeLabel} ${summary}`,
+      extras,
+    });
+  }
+
+  return events;
 }
