@@ -750,6 +750,31 @@ export async function onRequest(context) {
       // 旧単一スプレッドシート設定の自動フォールバック移行
       if (sources.length === 0) {
         const settingsRes = await env.DB.prepare('SELECT key, value FROM settings').all();
+        // 各追加項目列（extraColumns）のセル配列を rowIndex ごとに結合する例
+        const extraColumnsData = await Promise.all(
+          (cal.extraColumns || []).map(async (col) => {
+            if (!col.label || !col.range) return { label: col.label, values: [] };
+            const values = await fetchSheetColumnValues(sheetId, cal.sheetPage, col.range);
+            return { label: col.label, values };
+          })
+        );
+
+        // 各行のスケジュールオブジェクト生成時（i は行インデックス）
+        const extras = extraColumnsData
+          .map((col) => ({
+            label: col.label,
+            value: col.values[i] !== undefined ? String(col.values[i]).trim() : '',
+          }))
+          .filter((ex) => ex.label && ex.value !== '');
+
+        schedules.push({
+          calendarName: cal.name || '',
+          color: cal.color || '#0ea5e9',
+          isoDate,
+          date: dateVal,
+          time: timeVal,
+          extras, // ← フロント側で「名前:そのセルに書いてあること」として描画されます
+        });
         const s = {};
         (settingsRes.results || []).forEach((r) => (s[r.key] = r.value));
         if (s.sheet_url) {

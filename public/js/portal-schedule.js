@@ -1,213 +1,228 @@
-let allScheduleEvents = [];
-let allCalendarSources = [];
-let hiddenSourceIds = new Set();
-let currentViewMode = 'calendar';
-let currentYear = new Date().getFullYear();
-let currentMonth = new Date().getMonth();
+// =============================================================
+// 活動予定ページ専用スクリプト（/portal/schedule/index.html）
+// =============================================================
+
+let allSchedules = [];
+let currentCalYear = new Date().getFullYear();
+let currentCalMonth = new Date().getMonth(); // 0-11
 
 document.addEventListener('DOMContentLoaded', async () => {
   if (!(await requirePortalAuth())) return;
   document.getElementById('main-app-container')?.classList.remove('hidden');
 
+  ensureScheduleDetailModal();
   await fetchPortalPublicData();
   applyHeroDesign(appData.settings || {}, 'schedule-hero-section');
   await loadFullSchedule();
 });
 
+// 詳細モーダルDOMを自動生成（HTML側に未設置でも動作）
+function ensureScheduleDetailModal() {
+  if (document.getElementById('schedule-detail-modal')) return;
+  const modalHtml = `
+    <div id="schedule-detail-modal" class="modal">
+      <div class="modal-background" onclick="closeModal('schedule-detail-modal')"></div>
+      <div class="modal-card">
+        <header class="modal-card-head">
+          <p class="modal-card-title" id="schedule-detail-modal-title">活動予定の詳細</p>
+          <button class="delete" aria-label="close" onclick="closeModal('schedule-detail-modal')"></button>
+        </header>
+        <section class="modal-card-body" id="schedule-detail-modal-body"></section>
+        <footer class="modal-card-foot is-justify-content-flex-end">
+          <button type="button" class="button is-info is-small" onclick="closeModal('schedule-detail-modal')">閉じる</button>
+        </footer>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+}
+
 async function loadFullSchedule() {
+  const container = document.getElementById('schedule-page-list');
+  if (!container) return;
   try {
-    const res = await memberFetch('/api/schedule');
+    const res = await memberFetch('/api/schedule?all=1');
     const data = await res.json();
-    allScheduleEvents = data.schedules || [];
-    allCalendarSources = data.sources || [];
-    renderSourceFilterChips();
-    renderScheduleViews();
-  } catch (_) {
-    showToast('活動予定の読み込みに失敗しました', 'error');
+    allSchedules = data.schedules || [];
+
+    // 予定があれば最初の予定の年月に合わせる
+    if (allSchedules.length > 0 && allSchedules[0].isoDate) {
+      const [y, m] = allSchedules[0].isoDate.split('-').map(Number);
+      if (y && m) {
+        currentCalYear = y;
+        currentCalMonth = m - 1;
+      }
+    }
+
+    renderScheduleCalendar();
+  } catch (e) {
+    container.innerHTML = `<div class="column is-12"><div class="notification is-danger is-light">予定の読み込みに失敗しました。</div></div>`;
   }
 }
 
-function renderSourceFilterChips() {
-  const host = document.getElementById('schedule-source-filters');
-  if (!host) return;
-  if (allCalendarSources.length <= 1) {
-    host.innerHTML = '';
-    return;
+function changeScheduleMonth(delta) {
+  currentCalMonth += delta;
+  if (currentCalMonth < 0) {
+    currentCalMonth = 11;
+    currentCalYear -= 1;
+  } else if (currentCalMonth > 11) {
+    currentCalMonth = 0;
+    currentCalYear += 1;
   }
-  host.innerHTML = allCalendarSources
-    .map((src) => {
-      const active = !hiddenSourceIds.has(src.id);
-      const style = active
-        ? `background-color: ${escapeHtml(src.color)}; border-color: ${escapeHtml(src.color)}; color: #fff;`
-        : 'opacity: 0.55;';
-      return `
-        <button type="button" class="button is-rounded" style="${style}" onclick="toggleSourceFilter(${src.id})">
-          <span class="icon is-small"><i class="fa-solid ${active ? 'fa-check' : 'fa-eye-slash'}"></i></span>
-          <span>${escapeHtml(src.name)}</span>
-        </button>
-      `;
-    })
-    .join('');
+  renderScheduleCalendar();
 }
 
-function toggleSourceFilter(sourceId) {
-  if (hiddenSourceIds.has(sourceId)) hiddenSourceIds.delete(sourceId);
-  else hiddenSourceIds.add(sourceId);
-  renderSourceFilterChips();
-  renderScheduleViews();
-}
-
-function switchScheduleView(mode) {
-  currentViewMode = mode;
-  document.getElementById('btn-view-calendar').classList.toggle('is-info', mode === 'calendar');
-  document.getElementById('btn-view-list').classList.toggle('is-info', mode === 'list');
-  document.getElementById('schedule-calendar-view').classList.toggle('hidden', mode !== 'calendar');
-  document.getElementById('schedule-list-view').classList.toggle('hidden', mode !== 'list');
-}
-
-function changeCalMonth(delta) {
-  currentMonth += delta;
-  if (currentMonth < 0) {
-    currentMonth = 11;
-    currentYear -= 1;
-  } else if (currentMonth > 11) {
-    currentMonth = 0;
-    currentYear += 1;
+function normalizeIsoDate(item) {
+  if (item.isoDate && /^\d{4}-\d{2}-\d{2}$/.test(item.isoDate)) return item.isoDate;
+  const raw = String(item.date || '');
+  const mFull = raw.match(/(\d{4})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/);
+  if (mFull) {
+    return `${mFull[1]}-${String(mFull[2]).padStart(2, '0')}-${String(mFull[3]).padStart(2, '0')}`;
   }
-  renderCalendarGrid();
-}
-
-function resetCalToday() {
-  const now = new Date();
-  currentYear = now.getFullYear();
-  currentMonth = now.getMonth();
-  renderCalendarGrid();
-}
-
-function getVisibleEvents() {
-  return allScheduleEvents.filter((ev) => !hiddenSourceIds.has(ev.sourceId));
-}
-
-function renderScheduleViews() {
-  renderCalendarGrid();
-  renderScheduleListCards();
-}
-
-function renderCalendarGrid() {
-  const titleEl = document.getElementById('cal-month-title');
-  const gridHost = document.getElementById('cal-grid-host');
-  if (!titleEl || !gridHost) return;
-
-  titleEl.textContent = `${currentYear}年 ${currentMonth + 1}月`;
-  const events = getVisibleEvents();
-  const byIso = {};
-  for (const ev of events) {
-    if (!ev.isoDate) continue;
-    if (!byIso[ev.isoDate]) byIso[ev.isoDate] = [];
-    byIso[ev.isoDate].push(ev);
+  const mShort = raw.match(/(\d{1,2})[\/\-月](\d{1,2})/);
+  if (mShort) {
+    return `${currentCalYear}-${String(mShort[1]).padStart(2, '0')}-${String(mShort[2]).padStart(2, '0')}`;
   }
+  return '';
+}
 
-  const firstDay = new Date(currentYear, currentMonth, 1);
-  const startOffset = firstDay.getDay();
-  const gridStart = new Date(currentYear, currentMonth, 1 - startOffset);
+function renderScheduleCalendar() {
+  const container = document.getElementById('schedule-page-list');
+  if (!container) return;
 
-  const now = new Date();
-  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const year = currentCalYear;
+  const month = currentCalMonth;
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
-  let html = '<div class="cal-grid">';
-  weekdays.forEach((w, idx) => {
-    const colorClass = idx === 0 ? 'has-text-danger' : idx === 6 ? 'has-text-info' : '';
-    html += `<div class="cal-weekday ${colorClass}">${w}</div>`;
+  // 日付ごとの予定マップを作成
+  const eventsByDate = {};
+  allSchedules.forEach((item) => {
+    const key = normalizeIsoDate(item);
+    if (!key) return;
+    if (!eventsByDate[key]) eventsByDate[key] = [];
+    eventsByDate[key].push(item);
   });
 
-  for (let i = 0; i < 42; i++) {
-    const cellDate = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
-    const iso = `${cellDate.getFullYear()}-${String(cellDate.getMonth() + 1).padStart(2, '0')}-${String(cellDate.getDate()).padStart(2, '0')}`;
-    const isOther = cellDate.getMonth() !== currentMonth;
-    const isToday = iso === todayIso;
-    const dayEvents = byIso[iso] || [];
+  const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+  let cellsHtml = '';
 
-    const pills = dayEvents
-      .map(
-        (ev) => `
-          <span class="cal-event-pill" style="background-color: ${escapeHtml(ev.sourceColor)};" title="${escapeHtml(ev.sourceName)}: ${escapeHtml(ev.time)} ${escapeHtml(ev.title || '')}">
-            ${escapeHtml(ev.title || ev.time)}
-          </span>`
-      )
+  // 月初の空白セル
+  for (let i = 0; i < firstDay; i++) {
+    cellsHtml += `<div class="schedule-cal-cell" style="opacity: 0.35; cursor: default;"></div>`;
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const dayEvents = eventsByDate[iso] || [];
+
+    // カレンダーマス目には「追加項目（extras）」を表示せず、タイトル/時間のみを表示
+    const badgesHtml = dayEvents
+      .map((ev) => {
+        const bgColor = ev.color || '#0ea5e9';
+        const shortLabel = ev.calendarName
+          ? `${ev.calendarName}${ev.time ? ' ' + ev.time : ''}`
+          : ev.time || '活動あり';
+        return `<span class="schedule-cal-badge" style="background-color: ${escapeHtml(bgColor)};">${escapeHtml(shortLabel)}</span>`;
+      })
       .join('');
 
-    html += `
-      <div class="cal-cell ${isOther ? 'is-other-month' : ''} ${isToday ? 'is-today' : ''}" onclick="openDayDetail('${iso}')">
-        <span class="cal-day-num">${cellDate.getDate()}</span>
-        ${pills}
+    cellsHtml += `
+      <div class="schedule-cal-cell" onclick="openScheduleDayDetail('${iso}')">
+        <div class="has-text-weight-bold is-size-7">${d}</div>
+        ${badgesHtml}
       </div>
     `;
   }
-  html += '</div>';
-  gridHost.innerHTML = html;
-}
 
-function openDayDetail(isoDate) {
-  const events = getVisibleEvents().filter((ev) => ev.isoDate === isoDate);
-  if (events.length === 0) return;
-
-  document.getElementById('day-detail-title').textContent = `${isoDate} の活動予定（${events.length}件）`;
-  document.getElementById('day-detail-body').innerHTML = events
-    .map(
-      (ev) => `
-      <div class="box mb-3" style="border-left: 5px solid ${escapeHtml(ev.sourceColor)};">
-        <span class="tag has-text-white mb-2" style="background-color: ${escapeHtml(ev.sourceColor)};">
-          ${escapeHtml(ev.sourceName)}
-        </span>
-        <p class="title is-5 mb-1">${escapeHtml(ev.date)}</p>
-        <p class="subtitle is-6 has-text-grey mb-2">
-          <span class="icon is-small mr-1"><i class="fa-regular fa-clock"></i></span>
-          ${escapeHtml(ev.time)}
-        </p>
-        ${(ev.extras || [])
-          .map(
-            (ex) => `
-            <p class="is-size-6 mb-1">
-              <strong>${escapeHtml(ex.label)}：</strong>${escapeHtml(ex.value)}
-            </p>`
-          )
-          .join('')}
-      </div>`
-    )
-    .join('');
-  openModal('day-detail-modal');
-}
-
-function renderScheduleListCards() {
-  const container = document.getElementById('schedule-page-list');
-  if (!container) return;
-  const events = getVisibleEvents();
-  if (events.length === 0) {
-    container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">表示できる活動予定はありません。</div></div>`;
-    return;
-  }
-  container.innerHTML = events
-    .map(
-      (item, idx) => `
-      <div class="column is-12-tablet is-6-desktop is-4-desktop">
-        <div class="box schedule-card" style="border-top: 4px solid ${escapeHtml(item.sourceColor)};">
-          <div class="mb-2">
-            <span class="tag has-text-white mr-1" style="background-color: ${escapeHtml(item.sourceColor)};">${escapeHtml(item.sourceName)}</span>
-            ${idx === 0 ? '<span class="tag is-info is-light">直近</span>' : ''}
+  container.innerHTML = `
+    <div class="column is-12">
+      <div class="box">
+        <div class="level is-mobile mb-4">
+          <div class="level-left">
+            <button type="button" class="button is-small is-light" onclick="changeScheduleMonth(-1)">
+              <span class="icon"><i class="fa-solid fa-chevron-left"></i></span>
+              <span>前月</span>
+            </button>
           </div>
-          <p class="title is-4 mb-1">${escapeHtml(item.date)}</p>
-          <p class="subtitle is-6 has-text-grey mb-2">
-            <span class="icon is-small mr-1"><i class="fa-regular fa-clock"></i></span>
-            ${escapeHtml(item.time)}
-          </p>
-          ${(item.extras || [])
+          <div class="level-center">
+            <h2 class="title is-4 mb-0">${year}年 ${month + 1}月</h2>
+          </div>
+          <div class="level-right">
+            <button type="button" class="button is-small is-light" onclick="changeScheduleMonth(1)">
+              <span>次月</span>
+              <span class="icon"><i class="fa-solid fa-chevron-right"></i></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="schedule-cal-grid mb-2 has-text-centered has-text-weight-bold is-size-7">
+          ${weekdays
             .map(
-              (ex) => `<p class="is-size-7 mb-1"><strong>${escapeHtml(ex.label)}：</strong>${escapeHtml(ex.value)}</p>`
+              (w, i) =>
+                `<div class="${i === 0 ? 'has-text-danger' : i === 6 ? 'has-text-info' : ''}">${w}</div>`
             )
             .join('')}
         </div>
-      </div>`
-    )
-    .join('');
+
+        <div class="schedule-cal-grid">
+          ${cellsHtml}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// 日付クリック時の詳細モーダル表示（追加項目を「名前: そのセルに書いてあること」で表示）
+function openScheduleDayDetail(isoDate) {
+  const dayEvents = allSchedules.filter((item) => normalizeIsoDate(item) === isoDate);
+  const titleEl = document.getElementById('schedule-detail-modal-title');
+  const bodyEl = document.getElementById('schedule-detail-modal-body');
+  if (!titleEl || !bodyEl) return;
+
+  const [y, m, d] = isoDate.split('-').map(Number);
+  titleEl.textContent = `${y}年${m}月${d}日の予定詳細`;
+
+  if (dayEvents.length === 0) {
+    bodyEl.innerHTML = `<p class="has-text-grey">この日の活動予定はありません。</p>`;
+  } else {
+    bodyEl.innerHTML = dayEvents
+      .map((ev) => {
+        const badgeColor = ev.color || '#0ea5e9';
+        const extras = Array.isArray(ev.extras) ? ev.extras : [];
+
+        // 追加項目を「名前:そのセルに書いてあること」の形式で組み立て
+        const extrasHtml = extras
+          .filter((ex) => ex && ex.label && String(ex.value || '').trim() !== '')
+          .map(
+            (ex) =>
+              `<div class="mb-1"><strong>${escapeHtml(ex.label)}:</strong>${escapeHtml(String(ex.value).trim())}</div>`
+          )
+          .join('');
+
+        return `
+          <div class="box p-4 mb-3" style="border-left: 5px solid ${escapeHtml(badgeColor)};">
+            ${
+              ev.calendarName
+                ? `<span class="tag mb-2 has-text-white" style="background-color: ${escapeHtml(badgeColor)};">${escapeHtml(ev.calendarName)}</span>`
+                : ''
+            }
+            <p class="title is-5 mb-1">${escapeHtml(ev.date || isoDate)}</p>
+            ${
+              ev.time
+                ? `<p class="is-size-6 mb-1"><span class="icon is-small mr-1"><i class="fa-regular fa-clock"></i></span>${escapeHtml(ev.time)}</p>`
+                : ''
+            }
+            ${
+              extrasHtml
+                ? `<div class="schedule-extra-list">${extrasHtml}</div>`
+                : ''
+            }
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  openModal('schedule-detail-modal');
 }
