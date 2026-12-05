@@ -1648,6 +1648,9 @@ function parseIcalEvents(icsText, calMeta = {}) {
   const blocks = unfolded.split('BEGIN:VEVENT').slice(1);
   const events = [];
 
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const DAY_MAP = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+
   const unescapeIcal = (str) =>
     String(str || '')
       .replace(/\\n/gi, '\n')
@@ -1656,16 +1659,20 @@ function parseIcalEvents(icsText, calMeta = {}) {
       .replace(/\\\\/g, '\\')
       .trim();
 
+  const toIso = (utcMs) => {
+    const d = new Date(utcMs);
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  };
+
   const parseIcalDateTime = (rawVal) => {
     const val = String(rawVal || '').trim();
-    // 終日予定: YYYYMMDD (VALUE=DATE)
+    // 終日予定: YYYYMMDD
     if (/^\d{8}$/.test(val)) {
       const y = parseInt(val.slice(0, 4), 10);
       const m = parseInt(val.slice(4, 6), 10) - 1;
       const d = parseInt(val.slice(6, 8), 10);
       const utcMs = Date.UTC(y, m, d);
-      const isoDate = `${val.slice(0, 4)}-${val.slice(4, 6)}-${val.slice(6, 8)}`;
-      return { isoDate, timeStr: '終日', isAllDay: true, utcMs };
+      return { isoDate: toIso(utcMs), timeStr: '終日', isAllDay: true, utcMs, y, m, d };
     }
     // 時間指定予定: YYYYMMDDTHHMMSS(Z)
     const m = val.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/);
@@ -1687,31 +1694,194 @@ function parseIcalEvents(icsText, calMeta = {}) {
     }
 
     const utcMs = Date.UTC(year, month, day);
-    const isoDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     const timeStr = `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
-    return { isoDate, timeStr, isAllDay: false, utcMs };
+    return { isoDate: toIso(utcMs), timeStr, isAllDay: false, utcMs, y: year, m: month, d: day };
   };
 
-  const toIso = (utcMs) => {
-    const d = new Date(utcMs);
-    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  // RRULE（繰り返しルール）を展開して発生日の utcMs 配列を返す
+  const expandRruleDates = (startInfo, rruleStr) => {
+    if (!rruleStr) return [startInfo.utcMs];
+
+    const parts = {};
+    for (const seg of rruleStr.split(';')) {
+      const eq = seg.indexOf('=');
+      if (eq !== -1) {
+        parts[seg.slice(0, eq).trim().toUpperCase()] = seg.slice(eq + 1).trim().toUpperCase();
+      }
+    }
+
+    const freq = parts.FREQ;
+    if (!freq) return [startInfo.utcMs];
+
+    const interval = Math.max(1, parseInt(parts.INTERVAL || '1', 10) || 1);
+    const countLimit = parts.COUNT ? Math.max(1, parseInt(parts.COUNT, 10) || 1) : null;
+
+    // 展開上限：現在から1年後（UNTIL指定があれば早い方を採用）
+    let maxEndMs = Date.now() + 365 * DAY_MS;
+    if (parts.UNTIL) {
+      const untilInfo = parseIcalDateTime(parts.UNTIL);
+      if (untilInfo && untilInfo.utcMs < maxEndMs) {
+        maxEndMs = untilInfo.utcMs;
+      }
+    }
+
+    const startMs = startInfo.utcMs;
+    if (maxEndMs < startMs) return [startMs];
+
+    const results = [];
+    const MAX_OCCURRENCES = 400;
+
+    if (freq === 'DAILY') {
+      for (let cur = startMs; cur <= maxEndMs && results.length < MAX_OCCURRENCES; cur += interval * DAY_MS) {
+        results.push(cur);
+        if (countLimit && results.length >= countLimit) break;
+      }
+    } else if (freq === 'WEEKLY') {
+      const byDayTokens = parts.BYDAY ? parts.BYDAY.split(',').map((s) => s.trim()) : [];
+      const targetDows = [
+        ...new Set(
+          byDayTokens
+            .map((tok) => DAY_MAP[tok.slice(-2)])
+            .filter((n) => n !== undefined)
+        ),
+      ].sort((a, b) => a - b);
+
+      if (targetDows.length === 0) {
+        for (let cur = startMs; cur <= maxEndMs && results.length < MAX_OCCURRENCES; cur += interval * 7 * DAY_MS) {
+          results.push(cur);
+          if (countLimit && results.length >= countLimit) break;
+        }
+      } else {
+        const startDow = new Date(startMs).getUTCDay();
+        const weekSundayMs = startMs - startDow * DAY_MS;
+        let weekOffset = 0;
+
+        while (results.length < MAX_OCCURRENCES) {
+          const baseSun = weekSundayMs + weekOffset * 7 * DAY_MS;
+          if (baseSun > maxEndMs) break;
+
+          for (const dow of targetDows) {
+            const candMs = baseSun + dow * DAY_MS;
+            if (candMs < startMs) continue;
+            if (candMs > maxEndMs) return results;
+            results.push(candMs);
+            if (countLimit && results.length >= countLimit) return results;
+          }
+          weekOffset += interval;
+        }
+      }
+    } else if (freq === 'MONTHLY') {
+      let monthOffset = 0;
+      while (results.length < MAX_OCCURRENCES) {
+        const totalMonths = startInfo.y * 12 + startInfo.m + monthOffset;
+        const y = Math.floor(totalMonths / 12);
+        const m = totalMonths % 12;
+        const firstOfMonthMs = Date.UTC(y, m, 1);
+        if (firstOfMonthMs > maxEndMs) break;
+
+        const daysInMonth = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+        const monthCandidates = [];
+
+        if (parts.BYDAY) {
+          for (const tok of parts.BYDAY.split(',')) {
+            const match = tok.trim().match(/^([+-]?\d+)?([A-Z]{2})$/);
+            if (!match || DAY_MAP[match[2]] === undefined) continue;
+            const nth = match[1] ? parseInt(match[1], 10) : null;
+            const targetDow = DAY_MAP[match[2]];
+
+            const matchingDays = [];
+            for (let d = 1; d <= daysInMonth; d++) {
+              const ms = Date.UTC(y, m, d);
+              if (new Date(ms).getUTCDay() === targetDow) matchingDays.push(ms);
+            }
+
+            if (nth === null) {
+              monthCandidates.push(...matchingDays);
+            } else if (nth > 0 && matchingDays[nth - 1] !== undefined) {
+              monthCandidates.push(matchingDays[nth - 1]);
+            } else if (nth < 0 && matchingDays[matchingDays.length + nth] !== undefined) {
+              monthCandidates.push(matchingDays[matchingDays.length + nth]);
+            }
+          }
+        } else if (parts.BYMONTHDAY) {
+          for (const tok of parts.BYMONTHDAY.split(',')) {
+            const md = parseInt(tok.trim(), 10);
+            const actualDay = md > 0 ? md : daysInMonth + 1 + md;
+            if (actualDay >= 1 && actualDay <= daysInMonth) {
+              monthCandidates.push(Date.UTC(y, m, actualDay));
+            }
+          }
+        } else if (startInfo.d <= daysInMonth) {
+          monthCandidates.push(Date.UTC(y, m, startInfo.d));
+        }
+
+        const uniqueSorted = [...new Set(monthCandidates)].sort((a, b) => a - b);
+        for (const candMs of uniqueSorted) {
+          if (candMs < startMs) continue;
+          if (candMs > maxEndMs) return results;
+          results.push(candMs);
+          if (countLimit && results.length >= countLimit) return results;
+        }
+        monthOffset += interval;
+      }
+    } else if (freq === 'YEARLY') {
+      let yearOffset = 0;
+      while (results.length < MAX_OCCURRENCES) {
+        const y = startInfo.y + yearOffset;
+        const daysInMonth = new Date(Date.UTC(y, startInfo.m + 1, 0)).getUTCDate();
+        if (startInfo.d <= daysInMonth) {
+          const candMs = Date.UTC(y, startInfo.m, startInfo.d);
+          if (candMs > maxEndMs) break;
+          if (candMs >= startMs) {
+            results.push(candMs);
+            if (countLimit && results.length >= countLimit) break;
+          }
+        }
+        yearOffset += interval;
+      }
+    }
+
+    return results.length > 0 ? results : [startMs];
   };
+
+  // 全 VEVENT を先にパース（個別変更された RECURRENCE-ID の重複防止のため）
+  const parsedBlocks = [];
+  const overriddenKeys = new Set();
 
   for (const block of blocks) {
     const body = block.split('END:VEVENT')[0];
     const props = {};
+    const exdates = [];
+
     for (const line of body.split(/\r?\n/)) {
       const colonIdx = line.indexOf(':');
       if (colonIdx === -1) continue;
-      // "DTSTART;VALUE=DATE" のようなパラメータを除去してキー名を取得
       const keyPart = line.slice(0, colonIdx).split(';')[0].trim().toUpperCase();
       const valPart = line.slice(colonIdx + 1);
-      props[keyPart] = valPart;
+      if (keyPart === 'EXDATE') {
+        exdates.push(...valPart.split(','));
+      } else {
+        props[keyPart] = valPart;
+      }
     }
+
+    if ((props.STATUS || '').trim().toUpperCase() === 'CANCELLED') continue;
 
     const start = parseIcalDateTime(props.DTSTART);
     if (!start) continue;
 
+    const uid = (props.UID || '').trim();
+    if (props['RECURRENCE-ID'] && uid) {
+      const recInfo = parseIcalDateTime(props['RECURRENCE-ID']);
+      if (recInfo) {
+        overriddenKeys.add(`${uid}__${recInfo.isoDate}`);
+      }
+    }
+
+    parsedBlocks.push({ props, start, exdates, uid });
+  }
+
+  for (const { props, start, exdates, uid } of parsedBlocks) {
     const end = parseIcalDateTime(props.DTEND);
     const summary = unescapeIcal(props.SUMMARY) || '予定';
     const location = unescapeIcal(props.LOCATION);
@@ -1726,25 +1896,40 @@ function parseIcalEvents(icsText, calMeta = {}) {
     if (location) extras.push({ label: '場所', value: location });
     if (description) extras.push({ label: '詳細', value: description });
 
-    // 終日予定が複数日にまたがる場合（DTENDは終了日の翌日0時になる仕様）
-    const DAY_MS = 24 * 60 * 60 * 1000;
+    // 除外日（EXDATE）のISO日付セットを作成
+    const exdateSet = new Set();
+    for (const rawEx of exdates) {
+      const exInfo = parseIcalDateTime(rawEx);
+      if (exInfo) exdateSet.add(exInfo.isoDate);
+    }
+
+    // 1回の発生あたりの日数（複数日連続の終日予定に対応）
     let spanDays = 1;
     if (start.isAllDay && end && end.utcMs > start.utcMs) {
       spanDays = Math.min(31, Math.max(1, Math.round((end.utcMs - start.utcMs) / DAY_MS)));
     }
 
-    for (let offset = 0; offset < spanDays; offset++) {
-      const isoDate = toIso(start.utcMs + offset * DAY_MS);
-      events.push({
-        calendarName: calMeta.name || 'Googleカレンダー',
-        color: calMeta.color || '#0ea5e9',
-        isoDate,
-        date: isoDate.replace(/-/g, '/'),
-        time: start.isAllDay ? `終日 ${summary}` : `${timeLabel} ${summary}`,
-        title: summary,
-        isAllDay: start.isAllDay,
-        extras,
-      });
+    const occurrenceStartList = expandRruleDates(start, props.RRULE);
+
+    for (const occStartMs of occurrenceStartList) {
+      const occStartIso = toIso(occStartMs);
+      // 削除された日・個別変更された元の日付はスキップ
+      if (exdateSet.has(occStartIso)) continue;
+      if (props.RRULE && uid && overriddenKeys.has(`${uid}__${occStartIso}`)) continue;
+
+      for (let offset = 0; offset < spanDays; offset++) {
+        const isoDate = toIso(occStartMs + offset * DAY_MS);
+        events.push({
+          calendarName: calMeta.name || 'Googleカレンダー',
+          color: calMeta.color || '#0ea5e9',
+          isoDate,
+          date: isoDate.replace(/-/g, '/'),
+          time: start.isAllDay ? `終日 ${summary}` : `${timeLabel} ${summary}`,
+          title: summary,
+          isAllDay: start.isAllDay,
+          extras,
+        });
+      }
     }
   }
 
