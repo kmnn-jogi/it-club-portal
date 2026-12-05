@@ -503,6 +503,37 @@ export async function onRequest(context) {
       });
     }
 
+    // 0-4. サイト全体ブランディング・公開表示設定の取得（パスワード不要）
+    if (path === '/site-branding' && method === 'GET') {
+      const brandingKeys = [
+        'site_name',
+        'site_subtitle',
+        'site_logo_mode',
+        'site_logo_icon',
+        'site_logo_image',
+        'site_main_color',
+        'portal_show_schedule',
+        'portal_show_news',
+        'portal_show_works',
+        'portal_show_drive',
+        'portal_show_sns',
+        'index_show_about',
+        'index_show_showcase',
+        'index_show_sns',
+        'index_show_portal_link',
+      ];
+      const placeholders = brandingKeys.map(() => '?').join(', ');
+      const res = await env.DB.prepare(
+        `SELECT key, value FROM settings WHERE key IN (${placeholders})`
+      )
+        .bind(...brandingKeys)
+        .all();
+
+      const branding = {};
+      (res.results || []).forEach((row) => (branding[row.key] = row.value));
+      return json({ branding });
+    }
+
     // ================= ここから下はサイト閲覧権限必須 =================
     if (!(await isMemberAuthorized())) {
       return json({ error: 'Site Locked' }, 401);
@@ -817,6 +848,21 @@ export async function onRequest(context) {
         'bio_qr_bg_color',
         'bio_qr_show_icon',
         'news_new_days',
+        'site_name',
+        'site_subtitle',
+        'site_logo_mode',
+        'site_logo_icon',
+        'site_logo_image',
+        'site_main_color',
+        'portal_show_schedule',
+        'portal_show_news',
+        'portal_show_works',
+        'portal_show_drive',
+        'portal_show_sns',
+        'index_show_about',
+        'index_show_showcase',
+        'index_show_sns',
+        'index_show_portal_link',
       ];
       for (const k of keys) {
         if (body[k] !== undefined) {

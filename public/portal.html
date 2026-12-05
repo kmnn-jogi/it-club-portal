@@ -891,7 +891,7 @@
         <span class="icon is-large has-text-info mb-2">
           <i class="fa-solid fa-shield-halved fa-2x"></i>
         </span>
-        <h1 class="title is-4 mb-1">情報技術部 部員ポータル</h1>
+        <h1 class="title is-4 mb-1"><span data-site-name>情報技術部</span> 部員ポータル</h1>
         <p class="is-size-7 has-text-grey">部内専用サイトのためパスワードを入力してください</p>
       </div>
 
@@ -941,8 +941,9 @@
       <div class="container">
         <div class="navbar-brand">
           <a class="navbar-item has-text-weight-bold is-size-4" href="#" onclick="returnToHome(event)">
-            <span class="icon is-medium has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
-            <span>情報技術部</span>
+            <span class="icon is-medium has-text-info mr-2" data-site-logo><i
+                class="fa-solid fa-laptop-code"></i></span>
+            <span data-site-name>情報技術部</span>
           </a>
 
           <div class="navbar-item">
@@ -967,9 +968,10 @@
       <section id="main-hero-section" class="hero is-medium hero-aqua is-default-theme">
         <div class="hero-body">
           <div class="container has-text-centered">
-            <h1 class="title is-1 has-text-white mb-3" style="text-shadow: 0 2px 8px rgba(0,0,0,0.25);">情報技術部</h1>
-            <p class="subtitle is-4 has-text-white mb-0"
-              style="opacity: 0.95; text-shadow: 0 1px 6px rgba(0,0,0,0.25);">
+            <h1 class="title is-1 has-text-white mb-3" style="text-shadow: 0 2px 8px rgba(0,0,0,0.25);" data-site-name>
+              情報技術部</h1>
+            <p class="subtitle is-4 has-text-white mb-0" style="opacity: 0.95; text-shadow: 0 1px 6px rgba(0,0,0,0.25);"
+              data-site-subtitle>
               スケジュール・共有ドライブ・作品一覧
             </p>
           </div>
@@ -980,7 +982,7 @@
       <section class="section">
         <div class="container">
           <!-- 直近の活動予定 -->
-          <div class="mb-6">
+          <div class="mb-6" data-portal-section="schedule">
             <h2 class="title is-3 mb-2">
               <span class="icon has-text-info mr-2"><i class="fa-regular fa-calendar-check"></i></span>
               直近の活動予定
@@ -996,7 +998,7 @@
           <hr />
 
           <!-- 部内お知らせ -->
-          <div class="mb-6">
+          <div class="mb-6" data-portal-section="news">
             <h2 class="title is-3 mb-2">
               <span class="icon has-text-info mr-2"><i class="fa-solid fa-bullhorn"></i></span>
               部内お知らせ
@@ -1010,7 +1012,7 @@
           <hr />
 
           <!-- 部員の作品一覧ページへの誘導カード -->
-          <div class="mb-4">
+          <div class="mb-4" data-portal-section="works">
             <div class="box portal-link-box">
               <div class="columns is-vcentered">
                 <div class="column is-8">
@@ -1035,7 +1037,7 @@
           </div>
 
           <!-- 部員用 Google Drive アクセス -->
-          <div class="mb-4">
+          <div class="mb-4" data-portal-section="drive">
             <div class="box portal-link-box">
               <div class="columns is-vcentered">
                 <div class="column is-8">
@@ -1066,7 +1068,7 @@
           <hr />
 
           <!-- 登録済み SNS・外部サイトリンク一覧 -->
-          <div id="sns-links-wrapper" class="mb-4">
+          <div id="sns-links-wrapper" class="mb-4" data-portal-section="sns">
             <h2 class="title is-3 mb-2">
               <span class="icon has-text-info mr-2"><i class="fa-solid fa-link"></i></span>
               外部リンク・SNS一覧
@@ -1218,7 +1220,7 @@
           <span class="icon gemini-sparkle"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
           <span>Built with Gemini</span>
         </div>
-        <p class="is-size-7 has-text-grey mt-1">&copy; 情報技術部 部内ポータル</p>
+        <p class="is-size-7 has-text-grey mt-1">&copy; <span data-site-name>情報技術部</span> 部内ポータル</p>
       </div>
     </footer>
   </div>

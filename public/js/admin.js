@@ -475,7 +475,12 @@ function renderAdminLists() {
   // リンクプロフィール設定フォームへの反映
   if (typeof renderBioProfileSettingsToForm === 'function') {
     renderBioProfileSettingsToForm(s);
-  } 
+
+    // サイト全体設定フォームへの反映
+    if (typeof renderSiteGeneralSettingsToForm === 'function') {
+      renderSiteGeneralSettingsToForm(s);
+    }
+  }
 }
 
 // ================= 外部リンク・SNSリンクの追加・編集・削除 =================
@@ -2087,5 +2092,204 @@ async function persistBioLinkOrder() {
   } else {
     showToast('並び順の保存に失敗しました', 'error');
     await loadBioLinks();
+  }
+}
+
+// =============================================================
+// サイト全体設定（メインカラー・サイト名・ロゴ・表示項目）管理
+// =============================================================
+const SITE_LOGO_ICON_CANDIDATES = [
+  { icon: 'fa-solid fa-laptop-code', label: 'PC・コード' },
+  { icon: 'fa-solid fa-code', label: 'プログラム' },
+  { icon: 'fa-solid fa-terminal', label: 'ターミナル' },
+  { icon: 'fa-solid fa-microchip', label: '電子・マイコン' },
+  { icon: 'fa-solid fa-robot', label: 'ロボット・AI' },
+  { icon: 'fa-solid fa-gamepad', label: 'ゲーム制作' },
+  { icon: 'fa-solid fa-cube', label: '3DCG' },
+  { icon: 'fa-solid fa-globe', label: 'Web・ネット' },
+  { icon: 'fa-solid fa-rocket', label: 'ロケット' },
+  { icon: 'fa-solid fa-palette', label: 'デザイン' },
+  { icon: 'fa-solid fa-film', label: '映像制作' },
+  { icon: 'fa-solid fa-music', label: 'DTM・音楽' },
+  { icon: 'fa-solid fa-flask', label: '科学・研究' },
+  { icon: 'fa-solid fa-bolt', label: 'エレクトロ' },
+  { icon: 'fa-solid fa-shield-halved', label: 'セキュリティ' },
+  { icon: 'fa-solid fa-star', label: 'スター' },
+];
+
+function renderSiteLogoIconGrid(selectedIcon) {
+  const grid = document.getElementById('site-logo-icon-grid');
+  if (!grid) return;
+  const current = selectedIcon || 'fa-solid fa-laptop-code';
+  grid.innerHTML = SITE_LOGO_ICON_CANDIDATES.map((item) => {
+    const active = item.icon === current;
+    return `
+      <button
+        type="button"
+        class="button ${active ? 'is-info' : 'is-light'}"
+        onclick="selectSiteLogoIcon('${item.icon}')"
+        title="${escapeHtml(item.label)}"
+      >
+        <span class="icon"><i class="${escapeHtml(item.icon)}"></i></span>
+        <span>${escapeHtml(item.label)}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function selectSiteLogoIcon(iconClass) {
+  const hiddenInput = document.getElementById('set-site-logo-icon');
+  if (hiddenInput) hiddenInput.value = iconClass;
+  renderSiteLogoIconGrid(iconClass);
+  updateSiteBrandingPreview();
+}
+
+function toggleSiteLogoMode() {
+  const mode = document.querySelector('input[name="site-logo-mode"]:checked')?.value || 'icon';
+  document.getElementById('site-logo-icon-picker')?.classList.toggle('hidden', mode !== 'icon');
+  document.getElementById('site-logo-image-picker')?.classList.toggle('hidden', mode !== 'image');
+  updateSiteBrandingPreview();
+}
+
+function handleSiteLogoImageUpload(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const size = 128;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, size, size);
+      document.getElementById('set-site-logo-image').value = canvas.toDataURL('image/png');
+      updateSiteBrandingPreview();
+      showToast('ロゴ画像を読み込みました（「保存する」で反映されます）', 'info');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function pickSitePresetColor(hex) {
+  document.getElementById('set-site-main-color').value = hex;
+  document.getElementById('set-site-main-color-text').value = hex;
+  updateSiteBrandingPreview();
+}
+
+function syncSiteMainColorText(val) {
+  if (/^#[0-9A-Fa-f]{6}$/.test(val.trim())) {
+    document.getElementById('set-site-main-color').value = val.trim();
+    updateSiteBrandingPreview();
+  }
+}
+
+function updateSiteBrandingPreview() {
+  const name = document.getElementById('set-site-name')?.value.trim() || '情報技術部';
+  const sub = document.getElementById('set-site-subtitle')?.value.trim() || 'スケジュール・共有ドライブ・作品一覧';
+  const mode = document.querySelector('input[name="site-logo-mode"]:checked')?.value || 'icon';
+  const icon = document.getElementById('set-site-logo-icon')?.value || 'fa-solid fa-laptop-code';
+  const imgUrl = document.getElementById('set-site-logo-image')?.value.trim() || '';
+  const color = document.getElementById('set-site-main-color')?.value || '#0ea5e9';
+
+  const colorText = document.getElementById('set-site-main-color-text');
+  if (colorText) colorText.value = color;
+
+  const prevName = document.getElementById('preview-site-name');
+  const prevBannerTitle = document.getElementById('preview-site-banner-title');
+  const prevBannerSub = document.getElementById('preview-site-banner-sub');
+  const prevLogo = document.getElementById('preview-site-logo');
+  const prevBanner = document.getElementById('preview-site-banner');
+
+  if (prevName) prevName.textContent = name;
+  if (prevBannerTitle) prevBannerTitle.textContent = name;
+  if (prevBannerSub) prevBannerSub.textContent = sub;
+  if (prevBanner) prevBanner.style.background = color;
+
+  if (prevLogo) {
+    prevLogo.style.color = color;
+    if (mode === 'image' && imgUrl) {
+      prevLogo.innerHTML = `<img src="${escapeHtml(imgUrl)}" alt="logo" style="width: 28px; height: 28px; object-fit: cover; border-radius: 6px;" />`;
+    } else {
+      prevLogo.innerHTML = `<i class="${escapeHtml(icon)}"></i>`;
+    }
+  }
+}
+
+function renderSiteGeneralSettingsToForm(s) {
+  const elName = document.getElementById('set-site-name');
+  if (!elName) return;
+
+  const isOn = (val) => val === undefined || val === null || val === '' || val === '1' || val === 'true';
+
+  elName.value = s.site_name || '情報技術部';
+  document.getElementById('set-site-subtitle').value = s.site_subtitle || 'スケジュール・共有ドライブ・作品一覧';
+
+  const logoMode = s.site_logo_mode === 'image' ? 'image' : 'icon';
+  const modeRadio = document.querySelector(`input[name="site-logo-mode"][value="${logoMode}"]`);
+  if (modeRadio) modeRadio.checked = true;
+
+  const logoIcon = s.site_logo_icon || 'fa-solid fa-laptop-code';
+  document.getElementById('set-site-logo-icon').value = logoIcon;
+  document.getElementById('set-site-logo-image').value = s.site_logo_image || '';
+  renderSiteLogoIconGrid(logoIcon);
+  toggleSiteLogoMode();
+
+  const mainColor = s.site_main_color || '#0ea5e9';
+  document.getElementById('set-site-main-color').value = mainColor;
+  document.getElementById('set-site-main-color-text').value = mainColor;
+
+  document.getElementById('set-portal-show-schedule').checked = isOn(s.portal_show_schedule);
+  document.getElementById('set-portal-show-news').checked = isOn(s.portal_show_news);
+  document.getElementById('set-portal-show-works').checked = isOn(s.portal_show_works);
+  document.getElementById('set-portal-show-drive').checked = isOn(s.portal_show_drive);
+  document.getElementById('set-portal-show-sns').checked = isOn(s.portal_show_sns);
+
+  document.getElementById('set-index-show-about').checked = isOn(s.index_show_about);
+  document.getElementById('set-index-show-showcase').checked = isOn(s.index_show_showcase);
+  document.getElementById('set-index-show-sns').checked = isOn(s.index_show_sns);
+  document.getElementById('set-index-show-portal-link').checked = isOn(s.index_show_portal_link);
+
+  updateSiteBrandingPreview();
+  if (typeof applySiteBrandingAndTheme === 'function') {
+    applySiteBrandingAndTheme(s);
+  }
+}
+
+async function saveSiteGeneralSettings() {
+  const payload = {
+    site_name: document.getElementById('set-site-name').value.trim() || '情報技術部',
+    site_subtitle: document.getElementById('set-site-subtitle').value.trim() || 'スケジュール・共有ドライブ・作品一覧',
+    site_logo_mode: document.querySelector('input[name="site-logo-mode"]:checked')?.value || 'icon',
+    site_logo_icon: document.getElementById('set-site-logo-icon').value.trim() || 'fa-solid fa-laptop-code',
+    site_logo_image: document.getElementById('set-site-logo-image').value.trim(),
+    site_main_color: document.getElementById('set-site-main-color').value || '#0ea5e9',
+    portal_show_schedule: document.getElementById('set-portal-show-schedule').checked ? '1' : '0',
+    portal_show_news: document.getElementById('set-portal-show-news').checked ? '1' : '0',
+    portal_show_works: document.getElementById('set-portal-show-works').checked ? '1' : '0',
+    portal_show_drive: document.getElementById('set-portal-show-drive').checked ? '1' : '0',
+    portal_show_sns: document.getElementById('set-portal-show-sns').checked ? '1' : '0',
+    index_show_about: document.getElementById('set-index-show-about').checked ? '1' : '0',
+    index_show_showcase: document.getElementById('set-index-show-showcase').checked ? '1' : '0',
+    index_show_sns: document.getElementById('set-index-show-sns').checked ? '1' : '0',
+    index_show_portal_link: document.getElementById('set-index-show-portal-link').checked ? '1' : '0',
+  };
+
+  const res = await memberFetch('/api/admin/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  if (res.ok) {
+    localStorage.setItem(SITE_BRANDING_CACHE_KEY, JSON.stringify(payload));
+    await loadPublicData();
+    renderAdminLists();
+    showToast('サイト全体設定を保存しました', 'success');
+  } else {
+    showToast('設定の保存に失敗しました', 'error');
   }
 }

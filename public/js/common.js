@@ -502,6 +502,161 @@ function memberFetch(url, options = {}) {
     return el;
   }
 
+  // =============================================================
+// サイト全体設定（メインカラー・サイト名・ロゴ・表示項目）の適用
+// =============================================================
+const SITE_BRANDING_CACHE_KEY = 'it_club_site_branding_cache';
+
+function hexToRgb(hex) {
+  const clean = (hex || '').replace('#', '').trim();
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return { r: 14, g: 165, b: 233 };
+  return {
+    r: parseInt(clean.slice(0, 2), 16),
+    g: parseInt(clean.slice(2, 4), 16),
+    b: parseInt(clean.slice(4, 6), 16),
+  };
+}
+
+function rgbToHsl(r, g, b) {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r:
+        h = (g - b) / d + (g < b ? 6 : 0);
+        break;
+      case g:
+        h = (b - r) / d + 2;
+        break;
+      case b:
+        h = (r - g) / d + 4;
+        break;
+    }
+    h /= 6;
+  }
+  return {
+    h: Math.round(h * 360),
+    s: Math.round(s * 100),
+    l: Math.round(l * 100),
+  };
+}
+
+function applySiteBrandingAndTheme(s = {}) {
+  if (!s || typeof s !== 'object') return;
+
+  // 1. メインカラー（CSS変数＆Bulma Infoテーマ変数に連動）
+  const mainColor = /^#[0-9a-fA-F]{6}$/.test((s.site_main_color || '').trim())
+    ? s.site_main_color.trim()
+    : '#0ea5e9';
+  const { r, g, b } = hexToRgb(mainColor);
+  const { h, s: sat, l } = rgbToHsl(r, g, b);
+
+  const root = document.documentElement;
+  root.style.setProperty('--aqua-primary', mainColor);
+  root.style.setProperty('--aqua-light', `hsl(${h}, ${sat}%, ${Math.min(92, l + 12)}%)`);
+  root.style.setProperty('--aqua-deep', `hsl(${h}, ${sat}%, ${Math.max(18, l - 12)}%)`);
+  root.style.setProperty('--card-hover-shadow', `0 8px 24px rgba(${r}, ${g}, ${b}, 0.18)`);
+
+  // Bulma v1.0.2 の is-info カラー変数も連動
+  root.style.setProperty('--bulma-info-h', `${h}deg`);
+  root.style.setProperty('--bulma-info-s', `${sat}%`);
+  root.style.setProperty('--bulma-info-l', `${l}%`);
+
+  // 2. サイト名・サブタイトルの反映
+  const siteName = (s.site_name || '').trim() || '情報技術部';
+  const siteSubtitle = (s.site_subtitle || '').trim() || 'スケジュール・共有ドライブ・作品一覧';
+
+  document.querySelectorAll('[data-site-name]').forEach((el) => {
+    el.textContent = siteName;
+  });
+  document.querySelectorAll('[data-site-subtitle]').forEach((el) => {
+    el.textContent = siteSubtitle;
+  });
+  if (document.title.includes('情報技術部')) {
+    document.title = document.title.replace('情報技術部', siteName);
+  }
+
+  // 3. サイトロゴ（アイコン or カスタム画像）の反映
+  const logoMode = s.site_logo_mode === 'image' ? 'image' : 'icon';
+  const logoIcon = (s.site_logo_icon || '').trim() || 'fa-solid fa-laptop-code';
+  const logoImage = (s.site_logo_image || '').trim();
+
+  document.querySelectorAll('[data-site-logo]').forEach((el) => {
+    if (logoMode === 'image' && logoImage) {
+      el.innerHTML = `<img src="${escapeHtml(logoImage)}" alt="${escapeHtml(siteName)}" style="width: 1.5em; height: 1.5em; object-fit: cover; border-radius: 6px; vertical-align: middle;" />`;
+    } else {
+      el.innerHTML = `<i class="${escapeHtml(logoIcon)}"></i>`;
+    }
+  });
+
+  // 4. portal.html / index.html の各セクション表示制御
+  const isEnabled = (val) => val === undefined || val === null || val === '' || val === '1' || val === 'true';
+
+  const portalSectionMap = {
+    schedule: s.portal_show_schedule,
+    news: s.portal_show_news,
+    works: s.portal_show_works,
+    drive: s.portal_show_drive,
+    sns: s.portal_show_sns,
+  };
+  Object.entries(portalSectionMap).forEach(([key, val]) => {
+    const show = isEnabled(val);
+    document.querySelectorAll(`[data-portal-section="${key}"]`).forEach((el) => {
+      el.classList.toggle('hidden', !show);
+    });
+  });
+
+  const indexSectionMap = {
+    about: s.index_show_about,
+    showcase: s.index_show_showcase,
+    sns: s.index_show_sns,
+    portal: s.index_show_portal_link,
+  };
+  Object.entries(indexSectionMap).forEach(([key, val]) => {
+    const show = isEnabled(val);
+    document.querySelectorAll(`[data-index-section="${key}"]`).forEach((el) => {
+      el.classList.toggle('hidden', !show);
+    });
+  });
+}
+
+// 初期表示時の即時キャッシュ適用＆最新設定フェッチ
+(function initSiteBrandingLoader() {
+  try {
+    const cached = localStorage.getItem(SITE_BRANDING_CACHE_KEY);
+    if (cached) {
+      applySiteBrandingAndTheme(JSON.parse(cached));
+    }
+  } catch (_) {}
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    try {
+      const cached = localStorage.getItem(SITE_BRANDING_CACHE_KEY);
+      if (cached) {
+        applySiteBrandingAndTheme(JSON.parse(cached));
+      }
+      const res = await fetch('/api/site-branding');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.branding) {
+          localStorage.setItem(SITE_BRANDING_CACHE_KEY, JSON.stringify(data.branding));
+          applySiteBrandingAndTheme(data.branding);
+        }
+      }
+    } catch (_) {}
+  });
+})();
+
+
   function showPopover(target) {
     const rawUrl = target.dataset.previewUrl || target.getAttribute('href') || '';
     if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return;

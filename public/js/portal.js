@@ -270,6 +270,7 @@ function applyHeroDesign(settings) {
   const mode = settings.hero_bg_mode || 'default';
   const color = settings.hero_bg_color || '#0ea5e9';
   const image = settings.hero_bg_image || '';
+  const mainColor = settings.site_main_color || '#0ea5e9';
 
   hero.classList.remove('is-default-theme', 'has-bg-image');
   hero.style.background = '';
@@ -281,7 +282,7 @@ function applyHeroDesign(settings) {
     hero.classList.add('has-bg-image');
     hero.style.backgroundImage = `url("${image.replace(/"/g, '%22')}")`;
   } else {
-    hero.classList.add('is-default-theme');
+    hero.style.background = `linear-gradient(135deg, var(--aqua-light, ${mainColor}) 0%, ${mainColor} 55%, var(--aqua-deep, ${mainColor}) 100%)`;
   }
 }
 
@@ -296,6 +297,10 @@ async function loadPublicData() {
     document.getElementById('card-drive-link').href = s.drive_url || '#';
     document.getElementById('works-count-badge').textContent = (appData.works || []).length;
 
+    if (typeof applySiteBrandingAndTheme === 'function') {
+      localStorage.setItem(SITE_BRANDING_CACHE_KEY, JSON.stringify(s));
+      applySiteBrandingAndTheme(s);
+    }
     applyHeroDesign(s);
     renderAnnouncements();
     renderSnsLinks();

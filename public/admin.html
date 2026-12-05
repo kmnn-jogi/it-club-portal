@@ -1213,6 +1213,16 @@
           </div>
           <ul class="admin-sidebar-list">
             <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-site-general" data-group="サイト設定・分析"
+                data-label="サイト全体設定（名前・色・表示）" onclick="switchAdminTab('tab-site-general')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-sliders"></i></span>
+                  <span>サイト全体設定</span>
+                </span>
+              </button>
+            </li>
+
+            <li>
               <button type="button" class="admin-sidebar-item" data-tab="tab-showcase" data-group="サイト設定・分析"
                 data-label="一般公開・作品展示設定" onclick="switchAdminTab('tab-showcase')">
                 <span class="admin-sidebar-item-left">
@@ -1371,15 +1381,8 @@
               </p>
               <div class="field has-addons">
                 <div class="control">
-                  <input
-                    id="set-news-new-days"
-                    class="input"
-                    type="number"
-                    min="0"
-                    max="365"
-                    value="3"
-                    style="width: 110px;"
-                  />
+                  <input id="set-news-new-days" class="input" type="number" min="0" max="365" value="3"
+                    style="width: 110px;" />
                 </div>
                 <div class="control">
                   <span class="button is-static">日間表示する</span>
@@ -1801,21 +1804,12 @@
                   <div class="field">
                     <label class="label">アイコン画像 URL</label>
                     <div class="is-flex is-align-items-center" style="gap: 0.75rem;">
-                      <img
-                        id="bio-avatar-preview"
-                        src=""
-                        alt="アイコンプレビュー"
+                      <img id="bio-avatar-preview" src="" alt="アイコンプレビュー"
                         style="width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid #0ea5e9; background: #e2e8f0; flex-shrink: 0;"
-                        onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2256%22 height=%2256%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23cbd5e1%22/></svg>'"
-                      />
+                        onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2256%22 height=%2256%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23cbd5e1%22/></svg>'" />
                       <div class="control is-expanded">
-                        <input
-                          id="set-bio-avatar-url"
-                          class="input"
-                          type="url"
-                          placeholder="https://example.com/icon.png"
-                          oninput="updateBioPreview()"
-                        />
+                        <input id="set-bio-avatar-url" class="input" type="url"
+                          placeholder="https://example.com/icon.png" oninput="updateBioPreview()" />
                       </div>
                     </div>
                   </div>
@@ -1823,20 +1817,17 @@
                   <div class="field">
                     <label class="label">名前（アカウント名・部活名）</label>
                     <div class="control">
-                      <input id="set-bio-name" class="input" type="text" placeholder="例：情報技術部 公式" oninput="updateBioPreview()" />
+                      <input id="set-bio-name" class="input" type="text" placeholder="例：情報技術部 公式"
+                        oninput="updateBioPreview()" />
                     </div>
                   </div>
 
                   <div class="field">
                     <label class="label">プロフィール説明</label>
                     <div class="control">
-                      <textarea
-                        id="set-bio-description"
-                        class="textarea"
-                        rows="3"
+                      <textarea id="set-bio-description" class="textarea" rows="3"
                         placeholder="例：ゲーム制作・Web開発・3DCGを中心に活動しています！各種SNSや作品はこちら。"
-                        oninput="updateBioPreview()"
-                      ></textarea>
+                        oninput="updateBioPreview()"></textarea>
                     </div>
                   </div>
 
@@ -1875,10 +1866,12 @@
                         <label class="label is-small">背景色（メイン）</label>
                         <div class="field has-addons">
                           <div class="control">
-                            <input id="set-bio-bg-color" class="input" type="color" value="#0ea5e9" oninput="updateBioPreview()" style="width: 64px; padding: 4px;" />
+                            <input id="set-bio-bg-color" class="input" type="color" value="#0ea5e9"
+                              oninput="updateBioPreview()" style="width: 64px; padding: 4px;" />
                           </div>
                           <div class="control is-expanded">
-                            <input id="set-bio-bg-color-text" class="input" type="text" value="#0ea5e9" oninput="syncBioColorInput('set-bio-bg-color', this.value)" />
+                            <input id="set-bio-bg-color-text" class="input" type="text" value="#0ea5e9"
+                              oninput="syncBioColorInput('set-bio-bg-color', this.value)" />
                           </div>
                         </div>
                       </div>
@@ -1888,10 +1881,12 @@
                         <label class="label is-small">背景色2（グラデーション終点）</label>
                         <div class="field has-addons">
                           <div class="control">
-                            <input id="set-bio-bg-color2" class="input" type="color" value="#2563eb" oninput="updateBioPreview()" style="width: 64px; padding: 4px;" />
+                            <input id="set-bio-bg-color2" class="input" type="color" value="#2563eb"
+                              oninput="updateBioPreview()" style="width: 64px; padding: 4px;" />
                           </div>
                           <div class="control is-expanded">
-                            <input id="set-bio-bg-color2-text" class="input" type="text" value="#2563eb" oninput="syncBioColorInput('set-bio-bg-color2', this.value)" />
+                            <input id="set-bio-bg-color2-text" class="input" type="text" value="#2563eb"
+                              oninput="syncBioColorInput('set-bio-bg-color2', this.value)" />
                           </div>
                         </div>
                       </div>
@@ -1975,13 +1970,15 @@
                         <div class="column is-6">
                           <div class="field">
                             <label class="label is-small">QRドット色</label>
-                            <input id="set-bio-qr-fg-color" class="input is-small" type="color" value="#0f172a" oninput="updateBioQrPreview()" style="height: 36px; padding: 2px;" />
+                            <input id="set-bio-qr-fg-color" class="input is-small" type="color" value="#0f172a"
+                              oninput="updateBioQrPreview()" style="height: 36px; padding: 2px;" />
                           </div>
                         </div>
                         <div class="column is-6">
                           <div class="field">
                             <label class="label is-small">QR背景色</label>
-                            <input id="set-bio-qr-bg-color" class="input is-small" type="color" value="#ffffff" oninput="updateBioQrPreview()" style="height: 36px; padding: 2px;" />
+                            <input id="set-bio-qr-bg-color" class="input is-small" type="color" value="#ffffff"
+                              oninput="updateBioQrPreview()" style="height: 36px; padding: 2px;" />
                           </div>
                         </div>
                       </div>
@@ -1993,7 +1990,8 @@
                         </label>
                       </div>
 
-                      <div class="has-text-centered p-3" style="background: rgba(148, 163, 184, 0.12); border-radius: 10px;">
+                      <div class="has-text-centered p-3"
+                        style="background: rgba(148, 163, 184, 0.12); border-radius: 10px;">
                         <p class="is-size-7 has-text-grey mb-2">QRコード リアルタイムプレビュー</p>
                         <div id="bio-qr-preview-canvas" style="display: inline-block; line-height: 0;"></div>
                         <div class="mt-2">
@@ -2021,7 +2019,8 @@
                   <h3 class="title is-4 mb-0" id="bio-link-form-heading">新規リンクの追加</h3>
                 </div>
                 <div class="level-right">
-                  <button id="bio-link-cancel-btn" class="button is-small is-light hidden" onclick="cancelEditBioLink()">
+                  <button id="bio-link-cancel-btn" class="button is-small is-light hidden"
+                    onclick="cancelEditBioLink()">
                     編集をキャンセル
                   </button>
                 </div>
@@ -2033,7 +2032,8 @@
                   <div class="field">
                     <label class="label">リンクの名前（必須）</label>
                     <div class="control">
-                      <input id="bio-link-title" class="input" type="text" placeholder="例：公式X（旧Twitter） / 作品ギャラリー" oninput="updateBioLinkIconPreview()" />
+                      <input id="bio-link-title" class="input" type="text" placeholder="例：公式X（旧Twitter） / 作品ギャラリー"
+                        oninput="updateBioLinkIconPreview()" />
                     </div>
                   </div>
                 </div>
@@ -2041,7 +2041,8 @@
                   <div class="field">
                     <label class="label">URL（必須）</label>
                     <div class="control">
-                      <input id="bio-link-url" class="input" type="url" placeholder="https://..." oninput="updateBioLinkIconPreview()" />
+                      <input id="bio-link-url" class="input" type="url" placeholder="https://..."
+                        oninput="updateBioLinkIconPreview()" />
                     </div>
                   </div>
                 </div>
@@ -2051,7 +2052,8 @@
                 <label class="label is-small">アイコンの設定方法</label>
                 <div class="control">
                   <label class="radio mr-4">
-                    <input type="radio" name="bio-link-icon-mode" value="auto" checked onchange="toggleBioLinkIconMode()" />
+                    <input type="radio" name="bio-link-icon-mode" value="auto" checked
+                      onchange="toggleBioLinkIconMode()" />
                     <span>URL・名前から自動取得</span>
                   </label>
                   <label class="radio">
@@ -2064,7 +2066,8 @@
               <div id="bio-link-custom-icon-field" class="field hidden">
                 <label class="label is-small">アイコン画像 URL</label>
                 <div class="control">
-                  <input id="bio-link-icon-url" class="input" type="url" placeholder="https://example.com/logo.png" oninput="updateBioLinkIconPreview()" />
+                  <input id="bio-link-icon-url" class="input" type="url" placeholder="https://example.com/logo.png"
+                    oninput="updateBioLinkIconPreview()" />
                 </div>
               </div>
 
@@ -2096,6 +2099,195 @@
               <p class="is-size-7 has-text-grey">「↑」「↓」ボタンまたはドラッグ＆ドロップで表示順を変更できます。</p>
             </div>
             <div id="admin-bio-links-list"></div>
+          </div>
+
+          <!-- タブ: サイト全体設定（メインカラー・サイト名・ロゴ・表示項目） -->
+          <div id="tab-site-general" class="admin-tab-pane hidden">
+            <!-- 1. サイト名・ロゴ・メインカラー設定 -->
+            <div class="box mb-5">
+              <h3 class="title is-4 mb-2">
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                サイト名・ロゴ・メインカラー設定
+              </h3>
+              <p class="is-size-7 has-text-grey mb-4">
+                全ページ共通のサイト名（部活名）、横に表示するロゴアイコン、およびテーマのメインカラーを変更できます。
+              </p>
+
+              <div class="columns">
+                <div class="column is-7">
+                  <div class="field">
+                    <label class="label">サイト名（部活名・団体名）</label>
+                    <div class="control">
+                      <input id="set-site-name" class="input" type="text" placeholder="例：情報技術部" oninput="updateSiteBrandingPreview()" />
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label class="label">ポータル見出しサブタイトル</label>
+                    <div class="control">
+                      <input id="set-site-subtitle" class="input" type="text" placeholder="例：スケジュール・共有ドライブ・作品一覧" oninput="updateSiteBrandingPreview()" />
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label class="label">サイト名の横に表示するロゴ</label>
+                    <div class="control mb-2">
+                      <label class="radio mr-4">
+                        <input type="radio" name="site-logo-mode" value="icon" checked onchange="toggleSiteLogoMode()" />
+                        <span>アイコンから選択</span>
+                      </label>
+                      <label class="radio">
+                        <input type="radio" name="site-logo-mode" value="image" onchange="toggleSiteLogoMode()" />
+                        <span>カスタム画像（URL / アップロード）</span>
+                      </label>
+                    </div>
+
+                    <!-- アイコン選択パレット -->
+                    <div id="site-logo-icon-picker" class="mt-2">
+                      <input type="hidden" id="set-site-logo-icon" value="fa-solid fa-laptop-code" />
+                      <div class="buttons are-small" id="site-logo-icon-grid"></div>
+                    </div>
+
+                    <!-- カスタム画像URL・アップロード -->
+                    <div id="site-logo-image-picker" class="mt-2 hidden">
+                      <div class="control mb-2">
+                        <input id="set-site-logo-image" class="input" type="text" placeholder="https://example.com/logo.png" oninput="updateSiteBrandingPreview()" />
+                      </div>
+                      <div class="file is-small is-info">
+                        <label class="file-label">
+                          <input class="file-input" type="file" accept="image/*" onchange="handleSiteLogoImageUpload(event)" />
+                          <span class="file-cta">
+                            <span class="file-icon"><i class="fa-solid fa-upload"></i></span>
+                            <span class="file-label">ロゴ画像をアップロード（自動リサイズ）</span>
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="field mt-4">
+                    <label class="label">サイト全体のメインカラー</label>
+                    <div class="field has-addons mb-2">
+                      <div class="control">
+                        <input id="set-site-main-color" class="input" type="color" value="#0ea5e9" oninput="updateSiteBrandingPreview()" style="width: 68px; height: 40px; padding: 4px;" />
+                      </div>
+                      <div class="control is-expanded">
+                        <input id="set-site-main-color-text" class="input" type="text" value="#0ea5e9" oninput="syncSiteMainColorText(this.value)" />
+                      </div>
+                    </div>
+                    <div class="buttons are-small" id="site-color-presets">
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#0ea5e9')"><span class="color-dot mr-1" style="background:#0ea5e9;"></span>スカイブルー</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#2563eb')"><span class="color-dot mr-1" style="background:#2563eb;"></span>ロイヤルブルー</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#10b981')"><span class="color-dot mr-1" style="background:#10b981;"></span>エメラルド</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#0d9488')"><span class="color-dot mr-1" style="background:#0d9488;"></span>ティール</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#7c3aed')"><span class="color-dot mr-1" style="background:#7c3aed;"></span>バイオレット</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#e11d48')"><span class="color-dot mr-1" style="background:#e11d48;"></span>ローズ</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#ea580c')"><span class="color-dot mr-1" style="background:#ea580c;"></span>オレンジ</button>
+                      <button type="button" class="button is-light" onclick="pickSitePresetColor('#334155')"><span class="color-dot mr-1" style="background:#334155;"></span>スレート</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 右側：ナビバー＆ボタンのリアルタイムプレビュー -->
+                <div class="column is-5">
+                  <label class="label">表示プレビュー</label>
+                  <div class="box p-4" style="border: 1px solid rgba(148, 163, 184, 0.35);">
+                    <p class="is-size-7 has-text-grey mb-2">ナビゲーションバー表示イメージ：</p>
+                    <div class="p-3 mb-3" style="border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); display: flex; align-items: center; gap: 0.6rem;">
+                      <span id="preview-site-logo" style="font-size: 1.35rem; color: #0ea5e9; display: inline-flex; align-items: center;">
+                        <i class="fa-solid fa-laptop-code"></i>
+                      </span>
+                      <strong id="preview-site-name" class="is-size-5">情報技術部</strong>
+                    </div>
+
+                    <p class="is-size-7 has-text-grey mb-2">ヒーロー・ボタンカラーイメージ：</p>
+                    <div id="preview-site-banner" class="p-4 has-text-centered has-text-white" style="border-radius: 8px; background: #0ea5e9;">
+                      <p id="preview-site-banner-title" class="title is-5 has-text-white mb-1">情報技術部</p>
+                      <p id="preview-site-banner-sub" class="is-size-7 mb-3" style="opacity: 0.92;">スケジュール・共有ドライブ・作品一覧</p>
+                      <span class="tag is-white has-text-weight-bold">アクセント・リンク色プレビュー</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. portal.html / index.html 表示項目の選択 -->
+            <div class="box mb-5">
+              <h3 class="title is-4 mb-2">
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-eye"></i></span>
+                各ページの表示項目設定
+              </h3>
+              <p class="is-size-7 has-text-grey mb-4">
+                チェックを外した項目は各ページ上で非表示になります（データが削除されるわけではありません）。
+              </p>
+
+              <div class="columns">
+                <!-- portal.html 表示設定 -->
+                <div class="column is-6">
+                  <div class="filter-settings-box" style="height: 100%;">
+                    <h4 class="title is-5 mb-3">
+                      <span class="icon has-text-info mr-1"><i class="fa-solid fa-users"></i></span>
+                      部員ポータル（portal.html）の表示項目
+                    </h4>
+                    <div class="field">
+                      <label class="checkbox is-block mb-2">
+                        <input id="set-portal-show-schedule" type="checkbox" checked />
+                        <span class="ml-1 has-text-weight-semibold">直近の活動予定（スプレッドシート連携）</span>
+                      </label>
+                      <label class="checkbox is-block mb-2">
+                        <input id="set-portal-show-news" type="checkbox" checked />
+                        <span class="ml-1 has-text-weight-semibold">部内お知らせ一覧</span>
+                      </label>
+                      <label class="checkbox is-block mb-2">
+                        <input id="set-portal-show-works" type="checkbox" checked />
+                        <span class="ml-1 has-text-weight-semibold">部員の作品一覧カード（作品ページへの誘導）</span>
+                      </label>
+                      <label class="checkbox is-block mb-2">
+                        <input id="set-portal-show-drive" type="checkbox" checked />
+                        <span class="ml-1 has-text-weight-semibold">部員用 Google Drive カード（開く・権限申請）</span>
+                      </label>
+                      <label class="checkbox is-block">
+                        <input id="set-portal-show-sns" type="checkbox" checked />
+                        <span class="ml-1 has-text-weight-semibold">外部リンク・SNS一覧</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- index.html 表示設定 -->
+                <div class="column is-6">
+                  <div class="filter-settings-box" style="height: 100%;">
+                    <h4 class="title is-5 mb-3">
+                      <span class="icon has-text-info mr-1"><i class="fa-solid fa-house"></i></span>
+                      一般公開トップ（index.html）の表示項目
+                    </h4>
+                    <div class="field">
+                      <label class="checkbox is-block mb-2">
+                        <input id="set-index-show-about" type="checkbox" checked />
+                        <span class="ml-1 has-text-weight-semibold">部活紹介・活動概要セクション</span>
+                      </label>
+                      <label class="checkbox is-block mb-2">
+                        <input id="set-index-show-showcase" type="checkbox" checked />
+                        <span class="ml-1 has-text-weight-semibold">一般公開・作品展示ギャラリーへの誘導</span>
+                      </label>
+                      <label class="checkbox is-block mb-2">
+                        <input id="set-index-show-sns" type="checkbox" checked />
+                        <span class="ml-1 has-text-weight-semibold">外部リンク・SNS一覧</span>
+                      </label>
+                      <label class="checkbox is-block">
+                        <input id="set-index-show-portal-link" type="checkbox" checked />
+                        <span class="ml-1 has-text-weight-semibold">部員専用ポータルへの入り口</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <button class="button is-info is-medium mt-4" onclick="saveSiteGeneralSettings()">
+                <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
+                <span>サイト全体設定を保存する</span>
+              </button>
+            </div>
           </div>
 
           <!-- タブ: 一般公開・作品展示ギャラリー設定 -->
