@@ -66,7 +66,7 @@
     /* アイコンパレット */
     .icon-palette-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
       gap: 0.45rem;
     }
 
@@ -429,13 +429,13 @@
                       id="tpl-key-input"
                       class="input is-small is-family-monospace"
                       type="text"
-                      value="result"
-                      placeholder="例: result, art, music"
-                      oninput="handleMetaChange()"
+                      value="contest"
+                      placeholder="例: contest, art, music"
+                      oninput="updatePreviewAndCode()"
                     />
                     <span class="icon is-small is-left"><i class="fa-solid fa-key"></i></span>
                   </div>
-                  <p class="help">半角英数字・アンダースコア（例: <code>result</code>）</p>
+                  <p class="help">半角英数字・アンダースコア（例: <code>contest</code>）</p>
                 </div>
               </div>
 
@@ -449,7 +449,7 @@
                       type="text"
                       value="7. 大会結果・スコア発表用"
                       placeholder="例: 7. 大会結果・スコア発表用"
-                      oninput="handleMetaChange()"
+                      oninput="updatePreviewAndCode()"
                     />
                   </div>
                   <p class="help">選択メニューに表示される名前</p>
@@ -517,7 +517,7 @@
                     onclick="switchEditorTab('html')"
                   >
                     <span class="icon is-small"><i class="fa-solid fa-code"></i></span>
-                    <span>HTML直接編集</span>
+                    <span>HTMLソース編集</span>
                   </button>
                 </div>
               </div>
@@ -525,33 +525,44 @@
 
             <!-- ビジュアル編集ペイン -->
             <div id="pane-visual-editor">
-              <!-- ブロック挿入ボタン群 -->
-              <div class="builder-toolbar">
-                <span class="is-size-7 has-text-weight-bold has-text-grey mr-1">ブロック追加:</span>
-                <button type="button" class="button is-small is-info is-light" onmousedown="event.preventDefault(); insertBlock('h2')">
-                  <strong>+ H2 大見出し</strong>
-                </button>
-                <button type="button" class="button is-small is-info is-light" onmousedown="event.preventDefault(); insertBlock('h3')">
-                  <strong>+ H3 中見出し</strong>
-                </button>
-                <button type="button" class="button is-small is-light" onmousedown="event.preventDefault(); insertBlock('p')">
-                  <span>+ 段落</span>
-                </button>
-                <button type="button" class="button is-small is-light" onmousedown="event.preventDefault(); insertBlock('ul')">
-                  <span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span>
-                  <span>+ 箇条書き</span>
-                </button>
-                <button type="button" class="button is-small is-light" onmousedown="event.preventDefault(); insertBlock('ol')">
-                  <span class="icon is-small"><i class="fa-solid fa-list-ol"></i></span>
-                  <span>+ 番号リスト</span>
-                </button>
-                <button type="button" class="button is-small is-light" onmousedown="event.preventDefault(); insertBlock('blockquote')">
-                  <span class="icon is-small"><i class="fa-solid fa-quote-left"></i></span>
-                  <span>+ 引用ポイント枠</span>
-                </button>
-                <button type="button" class="button is-small is-light" onmousedown="event.preventDefault(); toggleBoldSelection()" title="選択文字を太字にする">
-                  <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
-                  <span>太字</span>
+              <!-- ブロック挿入ボタン群＆すべて消去ボタン -->
+              <div class="builder-toolbar" style="justify-content: space-between;">
+                <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;">
+                  <button type="button" class="button is-small is-info is-light" onmousedown="event.preventDefault(); insertBlock('h2')">
+                    <strong>+ H2 大見出し</strong>
+                  </button>
+                  <button type="button" class="button is-small is-info is-light" onmousedown="event.preventDefault(); insertBlock('h3')">
+                    <strong>+ H3 中見出し</strong>
+                  </button>
+                  <button type="button" class="button is-small is-light" onmousedown="event.preventDefault(); insertBlock('p')">
+                    <span>+ 段落</span>
+                  </button>
+                  <button type="button" class="button is-small is-light" onmousedown="event.preventDefault(); toggleBoldSelection()" title="選択した文字を太字にする">
+                    <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
+                    <span>太字</span>
+                  </button>
+                  <button type="button" class="button is-small is-light" onmousedown="event.preventDefault(); insertBlock('ul')">
+                    <span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span>
+                    <span>+ 箇条書き</span>
+                  </button>
+                  <button type="button" class="button is-small is-light" onmousedown="event.preventDefault(); insertBlock('ol')">
+                    <span class="icon is-small"><i class="fa-solid fa-list-ol"></i></span>
+                    <span>+ 番号リスト</span>
+                  </button>
+                  <button type="button" class="button is-small is-light" onmousedown="event.preventDefault(); insertBlock('blockquote')">
+                    <span class="icon is-small"><i class="fa-solid fa-quote-left"></i></span>
+                    <span>+ 引用枠</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  class="button is-small is-danger is-light"
+                  onmousedown="event.preventDefault(); clearAllEditorContent()"
+                  title="エディタ内の文章や表をすべて消去する"
+                >
+                  <span class="icon is-small"><i class="fa-solid fa-trash-can"></i></span>
+                  <span>すべて消去</span>
                 </button>
               </div>
 
@@ -589,12 +600,13 @@
                 </div>
               </div>
 
-              <!-- リッチエディタ本体 -->
+              <!-- リッチエディタ本体（input時はinnerHTMLを上書きしない） -->
               <div
-                id="template-rich-editor"
+                id="visual-editor"
                 class="rich-editor-area work-detail-body"
                 contenteditable="true"
-                oninput="syncFromRichEditor()"
+                oninput="onVisualEditorInput()"
+                onkeyup="onVisualEditorInput()"
                 data-placeholder="上のボタンから見出し・箇条書き・表などを追加するか、ここに直接入力してください..."
               ></div>
             </div>
@@ -603,15 +615,21 @@
             <div id="pane-html-editor" class="hidden">
               <div class="builder-toolbar" style="justify-content: space-between;">
                 <span class="is-size-7 has-text-grey">HTMLタグを直接編集できます（切り替えるとビジュアルにも反映）</span>
-                <button type="button" class="button is-small is-info is-light" onclick="formatHtmlSource()">
-                  <span class="icon is-small"><i class="fa-solid fa-align-left"></i></span>
-                  <span>インデント整形</span>
-                </button>
+                <div class="buttons are-small mb-0">
+                  <button type="button" class="button is-info is-light" onclick="formatHtmlTextareaInPlace()">
+                    <span class="icon is-small"><i class="fa-solid fa-align-left"></i></span>
+                    <span>インデント整形</span>
+                  </button>
+                  <button type="button" class="button is-danger is-light" onclick="clearAllEditorContent()">
+                    <span class="icon is-small"><i class="fa-solid fa-trash-can"></i></span>
+                    <span>すべて消去</span>
+                  </button>
+                </div>
               </div>
               <textarea
-                id="template-html-textarea"
+                id="html-source-editor"
                 class="textarea html-source-textarea"
-                oninput="syncFromHtmlTextarea()"
+                oninput="onHtmlTextareaInput()"
               ></textarea>
             </div>
 
@@ -621,7 +639,7 @@
               </p>
               <button type="button" class="button is-info" onclick="saveCurrentToStock()">
                 <span class="icon"><i class="fa-solid fa-bookmark"></i></span>
-                <span id="save-stock-btn-label">カスタム一覧にストックする</span>
+                <span>ストックに追加</span>
               </button>
             </div>
           </div>
@@ -678,7 +696,7 @@
                 </div>
                 <p class="title is-4 has-text-white mb-1">サンプル作品タイトル</p>
                 <p class="is-size-7 has-text-white mb-0" style="opacity: 0.9;">
-                  キー: <code id="preview-key-code" style="background: rgba(255,255,255,0.2); color: #fff;">result</code>
+                  キー: <code id="preview-key-code" style="background: rgba(255,255,255,0.2); color: #fff;">contest</code>
                 </p>
               </div>
               <div class="preview-work-body-wrap">
@@ -733,8 +751,8 @@
               </button>
             </div>
 
-            <!-- コード表示領域 -->
-            <pre id="generated-code-pre" class="code-output-pre"></pre>
+            <!-- コード表示領域（必ず textContent で設定） -->
+            <pre class="code-output-pre"><code id="code-output"></code></pre>
           </div>
 
         </div>
@@ -759,163 +777,173 @@
       standard: {
         label: '1. 標準紹介ページ（バランス型）',
         icon: 'fa-solid fa-file-lines',
-        html: `<h2>作品について</h2>
-<p>この作品の概要や制作したきっかけをここに記入します。</p>
-<h2>主な機能・見どころ</h2>
-<ul>
-  <li>機能・特徴 1：具体的なポイントを記載</li>
-  <li>機能・特徴 2：こだわったUIや演出など</li>
-  <li>機能・特徴 3：工夫したアルゴリズムや仕組み</li>
-</ul>
-<h2>使い方・遊び方</h2>
-<ol>
-  <li>「作品を開く」ボタンからページにアクセスします。</li>
-  <li>画面の案内に従って操作してください。</li>
-</ol>
-<h2>今後のアップデート予定</h2>
-<p>追加予定の機能や改善したい点があれば記入してください。</p>`,
+        html: [
+          '<h2>作品について</h2>',
+          '<p>この作品の概要や制作したきっかけをここに記入します。</p>',
+          '<h2>主な機能・見どころ</h2>',
+          '<ul>',
+          '  <li>機能・特徴 1：具体的なポイントを記載</li>',
+          '  <li>機能・特徴 2：こだわったUIや演出など</li>',
+          '  <li>機能・特徴 3：工夫したアルゴリズムや仕組み</li>',
+          '</ul>',
+          '<h2>使い方・遊び方</h2>',
+          '<ol>',
+          '  <li>「作品を開く」ボタンからページにアクセスします。</li>',
+          '  <li>画面の案内に従って操作してください。</li>',
+          '</ol>',
+          '<h2>今後のアップデート予定</h2>',
+          '<p>追加予定の機能や改善したい点があれば記入してください。</p>',
+        ].join('\n'),
       },
       game: {
         label: '2. ゲーム・インタラクティブ作品用',
         icon: 'fa-solid fa-gamepad',
-        html: `<h2>ストーリー・ゲーム概要</h2>
-<p>ゲームの世界観やクリア条件、ジャンルなどを紹介します。</p>
-<h2>操作方法</h2>
-<table>
-  <thead>
-    <tr><th>キー / 操作</th><th>アクション</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>WASD / 矢印キー</td><td>移動</td></tr>
-    <tr><td>スペースキー / クリック</td><td>ジャンプ・決定・攻撃</td></tr>
-    <tr><td>Esc / Pキー</td><td>ポーズメニュー</td></tr>
-  </tbody>
-</table>
-<h2>動作環境・使用エンジン</h2>
-<ul>
-  <li>使用ツール・言語：Unity / C# / JavaScript など</li>
-  <li>推奨ブラウザ・OS：PC（Chrome / Edge 最新版）</li>
-</ul>
-<h2>制作者からの攻略アドバイス</h2>
-<blockquote>序盤はアイテムを集めながら進むのがおすすめです！</blockquote>`,
+        html: [
+          '<h2>ストーリー・ゲーム概要</h2>',
+          '<p>ゲームの世界観やクリア条件、ジャンルなどを紹介します。</p>',
+          '<h2>操作方法</h2>',
+          '<table>',
+          '  <thead>',
+          '    <tr><th>キー / 操作</th><th>アクション</th></tr>',
+          '  </thead>',
+          '  <tbody>',
+          '    <tr><td>WASD / 矢印キー</td><td>移動</td></tr>',
+          '    <tr><td>スペースキー / クリック</td><td>ジャンプ・決定・攻撃</td></tr>',
+          '    <tr><td>Esc / Pキー</td><td>ポーズメニュー</td></tr>',
+          '  </tbody>',
+          '</table>',
+          '<h2>動作環境・使用エンジン</h2>',
+          '<ul>',
+          '  <li>使用ツール・言語：Unity / C# / JavaScript など</li>',
+          '  <li>推奨ブラウザ・OS：PC（Chrome / Edge 最新版）</li>',
+          '</ul>',
+          '<h2>制作者からの攻略アドバイス</h2>',
+          '<blockquote>序盤はアイテムを集めながら進むのがおすすめです！</blockquote>',
+        ].join('\n'),
       },
       web: {
         label: '3. Webアプリ・便利ツール紹介用',
         icon: 'fa-solid fa-globe',
-        html: `<h2>ツール概要・解決できる課題</h2>
-<p>このWebアプリ・ツールがどんな場面で役立つかを説明します。</p>
-<h2>主要機能一覧</h2>
-<ul>
-  <li><strong>機能A：</strong>説明テキスト</li>
-  <li><strong>機能B：</strong>説明テキスト</li>
-  <li><strong>機能C：</strong>説明テキスト</li>
-</ul>
-<h2>使用技術スタック</h2>
-<table>
-  <thead>
-    <tr><th>領域</th><th>使用技術</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>フロントエンド</td><td>HTML / CSS / JavaScript</td></tr>
-    <tr><td>バックエンド / API</td><td>Cloudflare Workers / Python など</td></tr>
-  </tbody>
-</table>`,
+        html: [
+          '<h2>ツール概要・解決できる課題</h2>',
+          '<p>このWebアプリ・ツールがどんな場面で役立つかを説明します。</p>',
+          '<h2>主要機能一覧</h2>',
+          '<ul>',
+          '  <li><strong>機能A：</strong>説明テキスト</li>',
+          '  <li><strong>機能B：</strong>説明テキスト</li>',
+          '  <li><strong>機能C：</strong>説明テキスト</li>',
+          '</ul>',
+          '<h2>使用技術スタック</h2>',
+          '<table>',
+          '  <thead>',
+          '    <tr><th>領域</th><th>使用技術</th></tr>',
+          '  </thead>',
+          '  <tbody>',
+          '    <tr><td>フロントエンド</td><td>HTML / CSS / JavaScript</td></tr>',
+          '    <tr><td>バックエンド / API</td><td>Cloudflare Workers / Python など</td></tr>',
+          '  </tbody>',
+          '</table>',
+        ].join('\n'),
       },
       tech: {
         label: '4. 技術解説・制作レポート用',
         icon: 'fa-solid fa-microchip',
-        html: `<h2>制作の目的・背景</h2>
-<p>なぜこのテーマに取り組んだのか、研究・開発の背景をまとめます。</p>
-<h2>システム構成・仕組み</h2>
-<p>全体の処理の流れや使用したライブラリ・ハードウェア構成を解説します。</p>
-<h2>技術的に工夫した点</h2>
-<ul>
-  <li>処理速度やメモリ効率の改善ポイント</li>
-  <li>エラー処理やセキュリティ対策</li>
-</ul>
-<h2>苦労した点と解決策</h2>
-<blockquote>開発中に直面したバグや課題と、それをどう乗り越えたかを記録します。</blockquote>`,
+        html: [
+          '<h2>制作の目的・背景</h2>',
+          '<p>なぜこのテーマに取り組んだのか、研究・開発の背景をまとめます。</p>',
+          '<h2>システム構成・仕組み</h2>',
+          '<p>全体の処理の流れや使用したライブラリ・ハードウェア構成を解説します。</p>',
+          '<h2>技術的に工夫した点</h2>',
+          '<ul>',
+          '  <li>処理速度やメモリ効率の改善ポイント</li>',
+          '  <li>エラー処理やセキュリティ対策</li>',
+          '</ul>',
+          '<h2>苦労した点と解決策</h2>',
+          '<blockquote>開発中に直面したバグや課題と、それをどう乗り越えたかを記録します。</blockquote>',
+        ].join('\n'),
       },
       simple: {
         label: '5. シンプル（自由記述・白紙ベース）',
         icon: 'fa-solid fa-align-left',
-        html: `<h2>作品紹介</h2>
-<p>ここに自由なレイアウトで作品の説明を記入してください。</p>`,
+        html: [
+          '<h2>作品紹介</h2>',
+          '<p>ここに自由なレイアウトで作品の説明を記入してください。</p>',
+        ].join('\n'),
       },
       music: {
         label: '6. 軽音楽・演奏動画用',
         icon: 'fa-solid fa-music',
-        html: `<h2>楽曲・バンド紹介</h2>
-<p>演奏した楽曲名・オリジナル曲のテーマや、バンド・ユニットの紹介を記入します。</p>
-<h2>参考にした動画（楽器・パート別）</h2>
-<table>
-  <thead>
-    <tr><th>楽器・パート</th><th>参考動画（URL・タイトル）</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>ギター（Gt.）</td><td>動画URLや参考にしたポイントを記入</td></tr>
-    <tr><td>ベース（Ba.）</td><td>動画URLや参考にしたポイントを記入</td></tr>
-    <tr><td>ドラム（Dr.）</td><td>動画URLや参考にしたポイントを記入</td></tr>
-  </tbody>
-</table>
-<h2>演奏・音作りのこだわりポイント</h2>
-<ul>
-  <li>エフェクター・アンプ設定や機材の工夫</li>
-  <li>原曲からアレンジした箇所や聴いてほしいポイント</li>
-</ul>
-<h2>メンバーからのコメント</h2>
-<blockquote>練習で意識した点や、聴いてくれる人へのメッセージをどうぞ！</blockquote>`,
+        html: [
+          '<h2>楽曲・バンド紹介</h2>',
+          '<p>演奏した楽曲名・オリジナル曲のテーマや、バンド・ユニットの紹介を記入します。</p>',
+          '<h2>参考にした動画（楽器・パート別）</h2>',
+          '<table>',
+          '  <thead>',
+          '    <tr><th>楽器・パート</th><th>参考動画（URL・タイトル）</th></tr>',
+          '  </thead>',
+          '  <tbody>',
+          '    <tr><td>ギター（Gt.）</td><td>動画URLや参考にしたポイントを記入</td></tr>',
+          '    <tr><td>ベース（Ba.）</td><td>動画URLや参考にしたポイントを記入</td></tr>',
+          '    <tr><td>ドラム（Dr.）</td><td>動画URLや参考にしたポイントを記入</td></tr>',
+          '  </tbody>',
+          '</table>',
+          '<h2>演奏・音作りのこだわりポイント</h2>',
+          '<ul>',
+          '  <li>エフェクター・アンプ設定や機材の工夫</li>',
+          '  <li>原曲からアレンジした箇所や聴いてほしいポイント</li>',
+          '</ul>',
+          '<h2>メンバーからのコメント</h2>',
+          '<blockquote>練習で意識した点や、聴いてくれる人へのメッセージをどうぞ！</blockquote>',
+        ].join('\n'),
       },
     };
 
-    // Font Awesome アイコン候補（18種類）
+    // Font Awesome アイコン候補（16種類）
     const ICON_CANDIDATES = [
-      { icon: 'fa-solid fa-palette', label: 'イラスト・美術' },
+      { icon: 'fa-solid fa-trophy', label: '大会・受賞作' },
       { icon: 'fa-solid fa-music', label: '音楽・軽音' },
+      { icon: 'fa-solid fa-gamepad', label: 'ゲーム' },
+      { icon: 'fa-solid fa-code', label: 'プログラム' },
+      { icon: 'fa-solid fa-palette', label: 'イラスト・美術' },
+      { icon: 'fa-solid fa-book', label: '文芸・小説' },
       { icon: 'fa-solid fa-film', label: '映像・動画' },
       { icon: 'fa-solid fa-camera', label: '写真・カメラ' },
-      { icon: 'fa-solid fa-gamepad', label: 'ゲーム' },
       { icon: 'fa-solid fa-robot', label: 'ロボット・AI' },
       { icon: 'fa-solid fa-microchip', label: '電子工作' },
       { icon: 'fa-solid fa-globe', label: 'Webサイト' },
       { icon: 'fa-solid fa-cube', label: '3DCG・造形' },
-      { icon: 'fa-solid fa-book-open', label: '文芸・小説' },
       { icon: 'fa-solid fa-flask', label: '科学・実験' },
-      { icon: 'fa-solid fa-code', label: 'プログラム' },
       { icon: 'fa-solid fa-mobile-screen', label: 'スマホアプリ' },
-      { icon: 'fa-solid fa-pen-nib', label: 'デザイン' },
-      { icon: 'fa-solid fa-podcast', label: 'ラジオ・音声' },
-      { icon: 'fa-solid fa-trophy', label: '大会・受賞作' },
       { icon: 'fa-solid fa-lightbulb', label: 'アイデア企画' },
       { icon: 'fa-solid fa-file-lines', label: '標準レポート' },
     ];
 
-    const STORAGE_KEY = 'it_club_custom_work_templates_v1';
+    const STORAGE_KEY = 'it_club_custom_work_templates_v2';
     let customTemplatesStock = [];
     let currentEditorTab = 'visual';
     let currentCodeMode = 'snippet';
 
-    // 初期サンプルHTML（大会結果・スコア発表用）
-    const INITIAL_SAMPLE_HTML = `<h2>大会・コンテスト概要</h2>
-<p>参加した大会名・部門や作品の評価ポイントをここに記入します。</p>
-<h2>結果</h2>
-<table>
-  <thead>
-    <tr><th>順位</th><th>名前</th><th>スコア</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>1位</td><td>〇〇</td><td>100点</td></tr>
-    <tr><td>2位</td><td>〇〇</td><td>90点</td></tr>
-    <tr><td>3位</td><td>〇〇</td><td>80点</td></tr>
-  </tbody>
-</table>
-<h2>振り返り・感想</h2>
-<ul>
-  <li>本番でうまくいった点・工夫したポイント</li>
-  <li>次回に向けて改善したい課題</li>
-</ul>
-<h2>メンバーからのコメント</h2>
-<blockquote>応援ありがとうございました！次の大会でも上位入賞を目指して頑張ります。</blockquote>`;
+    // 初期サンプルHTML（大会結果・スコア発表用：縦3行×横3列）
+    const INITIAL_SAMPLE_HTML = [
+      '<h2>大会・コンテスト概要</h2>',
+      '<p>参加した大会名・部門や作品の評価ポイントをここに記入します。</p>',
+      '<h2>結果</h2>',
+      '<table>',
+      '  <thead>',
+      '    <tr><th>順位</th><th>名前</th><th>スコア</th></tr>',
+      '  </thead>',
+      '  <tbody>',
+      '    <tr><td>1位</td><td>〇〇</td><td>100点</td></tr>',
+      '    <tr><td>2位</td><td>〇〇</td><td>90点</td></tr>',
+      '    <tr><td>3位</td><td>〇〇</td><td>80点</td></tr>',
+      '  </tbody>',
+      '</table>',
+      '<h2>振り返り・感想</h2>',
+      '<ul>',
+      '  <li>本番でうまくいった点・工夫したポイント</li>',
+      '  <li>次回に向けて改善したい課題</li>',
+      '</ul>',
+    ].join('\n');
 
     // =============================================================
     // 2. 初期化処理
@@ -923,7 +951,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       loadStockFromStorage();
       renderIconPalette('fa-solid fa-trophy');
-      setEditorHtml(INITIAL_SAMPLE_HTML);
+      setInitialEditorContent(INITIAL_SAMPLE_HTML);
       renderStockList();
       updatePreviewAndCode();
     });
@@ -958,17 +986,22 @@
       if (!grid) return;
       grid.innerHTML = ICON_CANDIDATES.map((item) => {
         const isSel = item.icon === selectedIcon;
-        return `
-          <button
-            type="button"
-            class="icon-choice-btn ${isSel ? 'is-selected' : ''}"
-            onclick="selectIconFromPalette('${item.icon}')"
-            title="${escapeHtml(item.label)} (${escapeHtml(item.icon)})"
-          >
-            <i class="${escapeHtml(item.icon)}"></i>
-            <span>${escapeHtml(item.label)}</span>
-          </button>
-        `;
+        return (
+          '<button type="button" class="icon-choice-btn ' +
+          (isSel ? 'is-selected' : '') +
+          '" onclick="selectIconFromPalette(\'' +
+          item.icon +
+          '\')" title="' +
+          escapeHtmlAttr(item.label) +
+          '">' +
+          '<i class="' +
+          escapeHtmlAttr(item.icon) +
+          '"></i>' +
+          '<span>' +
+          escapeHtmlText(item.label) +
+          '</span>' +
+          '</button>'
+        );
       }).join('');
     }
 
@@ -989,7 +1022,7 @@
     function updateIconDisplay(iconClass) {
       const prevEl = document.getElementById('selected-icon-preview');
       const codeEl = document.getElementById('selected-icon-code');
-      if (prevEl) prevEl.innerHTML = `<i class="${escapeHtml(iconClass)}"></i>`;
+      if (prevEl) prevEl.innerHTML = '<i class="' + escapeHtmlAttr(iconClass) + '"></i>';
       if (codeEl) codeEl.textContent = iconClass;
     }
 
@@ -1001,32 +1034,33 @@
       if (!base) return;
 
       const nextNum = Object.keys(BUILTIN_WORK_TEMPLATES).length + customTemplatesStock.length + 1;
-      document.getElementById('tpl-key-input').value = `${baseKey}_custom`;
-      document.getElementById('tpl-label-input').value = `${nextNum}. ${base.label.replace(/^\d+\.\s*/, '')}（カスタム）`;
+      document.getElementById('tpl-key-input').value = baseKey + '_custom';
+      document.getElementById('tpl-label-input').value =
+        nextNum + '. ' + base.label.replace(/^\d+\.\s*/, '') + '（カスタム）';
       document.getElementById('tpl-icon-input').value = base.icon;
       updateIconDisplay(base.icon);
       renderIconPalette(base.icon);
-      setEditorHtml(base.html);
+      setInitialEditorContent(base.html);
       document.getElementById('editing-stock-badge')?.classList.add('hidden');
       updatePreviewAndCode();
-      showToast(`「${base.label}」をベースに読み込みました`, 'info');
+      showToast('「' + base.label + '」をベースに読み込みました', 'info');
     }
 
     function resetBuilderToBlank() {
       const nextNum = Object.keys(BUILTIN_WORK_TEMPLATES).length + customTemplatesStock.length + 1;
-      document.getElementById('tpl-key-input').value = `custom_${nextNum}`;
-      document.getElementById('tpl-label-input').value = `${nextNum}. 新規カスタムテンプレート`;
+      document.getElementById('tpl-key-input').value = 'custom_' + nextNum;
+      document.getElementById('tpl-label-input').value = nextNum + '. 新規カスタムテンプレート';
       document.getElementById('tpl-icon-input').value = 'fa-solid fa-file-lines';
       updateIconDisplay('fa-solid fa-file-lines');
       renderIconPalette('fa-solid fa-file-lines');
-      setEditorHtml(`<h2>作品概要</h2>\n<p>ここに作品の説明を記入してください。</p>`);
+      setInitialEditorContent('');
       document.getElementById('editing-stock-badge')?.classList.add('hidden');
       updatePreviewAndCode();
       showToast('新規白紙テンプレートにリセットしました', 'info');
     }
 
     // =============================================================
-    // 5. DOMベースのクリーンHTMLシリアライザ＆エディタ同期
+    // 5. DOMノード再帰走査シリアライザ（正規表現によるタグ破壊を完全排除）
     // =============================================================
     function escapeHtmlText(text) {
       return String(text || '')
@@ -1043,8 +1077,16 @@
         .replace(/>/g, '&gt;');
     }
 
-    // DOMノードを再帰走査して壊れない綺麗なHTML文字列を生成
+    // 純粋な文字列連結（'<' + tagName + '>'）のみでDOMノードを綺麗なHTMLにシリアライズ
     function serializeCleanHtmlFromDom(rootElement) {
+      if (!rootElement) return '';
+
+      // 完全に空、または <br> のみであれば空文字を返す
+      const rawInner = rootElement.innerHTML.trim();
+      if (rawInner === '' || rawInner === '<br>' || rawInner === '<br/>') {
+        return '';
+      }
+
       const lines = [];
 
       function serializeInlineNodes(nodeList) {
@@ -1064,28 +1106,27 @@
           if (tag === 'img') {
             const src = escapeHtmlAttr(node.getAttribute('src') || '');
             const alt = escapeHtmlAttr(node.getAttribute('alt') || '');
-            out += `<img src="${src}" alt="${alt}" />`;
+            out += '<img src="' + src + '" alt="' + alt + '" />';
             return;
           }
           if (tag === 'a') {
             const href = escapeHtmlAttr(node.getAttribute('href') || '');
             const inner = serializeInlineNodes(Array.from(node.childNodes));
-            out += `<a href="${href}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+            out += '<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>';
             return;
           }
           if (tag === 'strong' || tag === 'b') {
-            out += `<strong>${serializeInlineNodes(Array.from(node.childNodes))}</strong>`;
+            out += '<strong>' + serializeInlineNodes(Array.from(node.childNodes)) + '</strong>';
             return;
           }
           if (tag === 'em' || tag === 'i') {
-            out += `<em>${serializeInlineNodes(Array.from(node.childNodes))}</em>`;
+            out += '<em>' + serializeInlineNodes(Array.from(node.childNodes)) + '</em>';
             return;
           }
           if (tag === 'u') {
-            out += `<u>${serializeInlineNodes(Array.from(node.childNodes))}</u>`;
+            out += '<u>' + serializeInlineNodes(Array.from(node.childNodes)) + '</u>';
             return;
           }
-          // その他のインライン要素（span等）は中身をそのまま展開
           out += serializeInlineNodes(Array.from(node.childNodes));
         });
         return out;
@@ -1096,9 +1137,11 @@
         const tag = el.tagName.toLowerCase();
 
         if (tag === 'h2' || tag === 'h3' || tag === 'p' || tag === 'blockquote') {
-          const inner = serializeInlineNodes(Array.from(el.childNodes)).replace(/(<br>\s*)+$/g, '').trim();
+          const inner = serializeInlineNodes(Array.from(el.childNodes))
+            .replace(/(<br>\s*)+$/g, '')
+            .trim();
           if (!inner) return;
-          lines.push(`${pad}<${tag}>${inner}</${tag}>`);
+          lines.push(pad + '<' + tag + '>' + inner + '</' + tag + '>');
           return;
         }
 
@@ -1114,12 +1157,16 @@
               if (child.nodeType === Node.ELEMENT_NODE) {
                 serializeBlockElement(child, indentLevel);
               } else if (child.nodeType === Node.TEXT_NODE && child.nodeValue.trim()) {
-                lines.push(`${pad}<p>${escapeHtmlText(child.nodeValue.trim())}</p>`);
+                lines.push(pad + '<p>' + escapeHtmlText(child.nodeValue.trim()) + '</p>');
               }
             });
           } else {
-            const inner = serializeInlineNodes(children).replace(/(<br>\s*)+$/g, '').trim();
-            if (inner) lines.push(`${pad}<p>${inner}</p>`);
+            const inner = serializeInlineNodes(children)
+              .replace(/(<br>\s*)+$/g, '')
+              .trim();
+            if (inner) {
+              lines.push(pad + '<p>' + inner + '</p>');
+            }
           }
           return;
         }
@@ -1127,34 +1174,34 @@
         if (tag === 'ul' || tag === 'ol') {
           const items = Array.from(el.children).filter((c) => c.tagName.toLowerCase() === 'li');
           if (items.length === 0) return;
-          lines.push(`${pad}<${tag}>`);
+          lines.push(pad + '<' + tag + '>');
           items.forEach((li) => {
             const inner = serializeInlineNodes(Array.from(li.childNodes)).trim();
-            lines.push(`${pad}  <li>${inner}</li>`);
+            lines.push(pad + '  <li>' + inner + '</li>');
           });
-          lines.push(`${pad}</${tag}>`);
+          lines.push(pad + '</' + tag + '>');
           return;
         }
 
         if (tag === 'table') {
-          lines.push(`${pad}<table>`);
+          lines.push(pad + '<table>');
           const thead = el.querySelector('thead');
           const tbody = el.querySelector('tbody');
 
           if (thead) {
-            lines.push(`${pad}  <thead>`);
+            lines.push(pad + '  <thead>');
             Array.from(thead.querySelectorAll('tr')).forEach((tr) => {
               const cellsHtml = Array.from(tr.children)
                 .filter((c) => ['th', 'td'].includes(c.tagName.toLowerCase()))
                 .map((cell) => {
                   const cTag = cell.tagName.toLowerCase();
                   const cText = serializeInlineNodes(Array.from(cell.childNodes)).trim();
-                  return `<${cTag}>${cText}</${cTag}>`;
+                  return '<' + cTag + '>' + cText + '</' + cTag + '>';
                 })
                 .join('');
-              lines.push(`${pad}    <tr>${cellsHtml}</tr>`);
+              lines.push(pad + '    <tr>' + cellsHtml + '</tr>');
             });
-            lines.push(`${pad}  </thead>`);
+            lines.push(pad + '  </thead>');
           }
 
           const bodyRows = tbody
@@ -1162,29 +1209,28 @@
             : Array.from(el.querySelectorAll('tr')).filter((tr) => !thead || !thead.contains(tr));
 
           if (bodyRows.length > 0) {
-            lines.push(`${pad}  <tbody>`);
+            lines.push(pad + '  <tbody>');
             bodyRows.forEach((tr) => {
               const cellsHtml = Array.from(tr.children)
                 .filter((c) => ['th', 'td'].includes(c.tagName.toLowerCase()))
                 .map((cell) => {
                   const cTag = cell.tagName.toLowerCase();
                   const cText = serializeInlineNodes(Array.from(cell.childNodes)).trim();
-                  return `<${cTag}>${cText}</${cTag}>`;
+                  return '<' + cTag + '>' + cText + '</' + cTag + '>';
                 })
                 .join('');
-              lines.push(`${pad}    <tr>${cellsHtml}</tr>`);
+              lines.push(pad + '    <tr>' + cellsHtml + '</tr>');
             });
-            lines.push(`${pad}  </tbody>`);
+            lines.push(pad + '  </tbody>');
           }
 
-          lines.push(`${pad}</table>`);
+          lines.push(pad + '</table>');
           return;
         }
 
-        // その他の要素
         const fallbackText = serializeInlineNodes(Array.from(el.childNodes)).trim();
         if (fallbackText) {
-          lines.push(`${pad}<p>${fallbackText}</p>`);
+          lines.push(pad + '<p>' + fallbackText + '</p>');
         }
       }
 
@@ -1192,7 +1238,7 @@
         if (node.nodeType === Node.ELEMENT_NODE) {
           serializeBlockElement(node, 0);
         } else if (node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()) {
-          lines.push(`<p>${escapeHtmlText(node.nodeValue.trim())}</p>`);
+          lines.push('<p>' + escapeHtmlText(node.nodeValue.trim()) + '</p>');
         }
       });
 
@@ -1200,25 +1246,60 @@
     }
 
     function formatHtmlString(rawHtml) {
+      if (!rawHtml || !rawHtml.trim()) return '';
       const parser = new DOMParser();
-      const doc = parser.parseFromString(`<body>${rawHtml || ''}</body>`, 'text/html');
+      const doc = parser.parseFromString('<body>' + rawHtml + '</body>', 'text/html');
       return serializeCleanHtmlFromDom(doc.body);
     }
 
-    function setEditorHtml(html) {
+    // 初期セット・テンプレート読込・リセット専用（入力イベントからは絶対に呼ばない）
+    function setInitialEditorContent(html) {
       const formatted = formatHtmlString(html);
-      const rich = document.getElementById('template-rich-editor');
-      const textarea = document.getElementById('template-html-textarea');
+      const rich = document.getElementById('visual-editor');
+      const textarea = document.getElementById('html-source-editor');
       if (rich) rich.innerHTML = formatted;
       if (textarea) textarea.value = formatted;
     }
 
-    function getCurrentEditorHtml() {
+    function getCurrentCleanHtml() {
       if (currentEditorTab === 'html') {
-        return formatHtmlString(document.getElementById('template-html-textarea').value);
+        const raw = document.getElementById('html-source-editor')?.value || '';
+        return formatHtmlString(raw);
       }
-      const rich = document.getElementById('template-rich-editor');
-      return rich ? serializeCleanHtmlFromDom(rich) : '';
+      const rich = document.getElementById('visual-editor');
+      return serializeCleanHtmlFromDom(rich);
+    }
+
+    // =============================================================
+    // 6. エディタ入力・消去・タブ切替イベント（#visual-editor.innerHTML を絶対に上書きしない）
+    // =============================================================
+    function onVisualEditorInput() {
+      const rich = document.getElementById('visual-editor');
+      if (!rich) return;
+
+      // ブラウザが全削除後に残す孤立 <br> のみを掃除（コンテンツは絶対に上書きしない）
+      if (rich.innerHTML === '<br>' || rich.innerHTML === '<br/>') {
+        rich.innerHTML = '';
+      }
+
+      const textarea = document.getElementById('html-source-editor');
+      if (textarea) {
+        textarea.value = serializeCleanHtmlFromDom(rich);
+      }
+      updatePreviewAndCode();
+    }
+
+    function onHtmlTextareaInput() {
+      updatePreviewAndCode();
+    }
+
+    function clearAllEditorContent() {
+      const rich = document.getElementById('visual-editor');
+      const textarea = document.getElementById('html-source-editor');
+      if (rich) rich.innerHTML = '';
+      if (textarea) textarea.value = '';
+      updatePreviewAndCode();
+      showToast('エディタの内容をすべて消去しました', 'info', 2000);
     }
 
     function switchEditorTab(mode) {
@@ -1226,8 +1307,8 @@
       const htmlPane = document.getElementById('pane-html-editor');
       const btnVisual = document.getElementById('btn-mode-visual');
       const btnHtml = document.getElementById('btn-mode-html');
-      const rich = document.getElementById('template-rich-editor');
-      const textarea = document.getElementById('template-html-textarea');
+      const rich = document.getElementById('visual-editor');
+      const textarea = document.getElementById('html-source-editor');
 
       if (mode === 'html') {
         textarea.value = serializeCleanHtmlFromDom(rich);
@@ -1246,73 +1327,79 @@
       updatePreviewAndCode();
     }
 
-    function syncFromRichEditor() {
-      const rich = document.getElementById('template-rich-editor');
-      const textarea = document.getElementById('template-html-textarea');
-      if (textarea && rich) {
-        textarea.value = serializeCleanHtmlFromDom(rich);
-      }
+    function formatHtmlTextareaInPlace() {
+      const textarea = document.getElementById('html-source-editor');
+      if (!textarea) return;
+      textarea.value = formatHtmlString(textarea.value);
       updatePreviewAndCode();
+      showToast('HTMLコードを整形しました', 'info', 1800);
     }
 
-    function syncFromHtmlTextarea() {
-      const rich = document.getElementById('template-rich-editor');
-      const textarea = document.getElementById('template-html-textarea');
-      if (rich && textarea) {
-        rich.innerHTML = textarea.value;
+    // =============================================================
+    // 7. ブロック挿入・太字・テーブル作成・行/列操作
+    // =============================================================
+    function insertHtmlIntoVisualEditor(htmlSnippet) {
+      const rich = document.getElementById('visual-editor');
+      if (!rich) return;
+      rich.focus();
+
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0 || !rich.contains(selection.anchorNode)) {
+        rich.insertAdjacentHTML('beforeend', htmlSnippet);
+      } else {
+        document.execCommand('insertHTML', false, htmlSnippet);
       }
-      updatePreviewAndCode();
+      onVisualEditorInput();
     }
 
     function toggleBoldSelection() {
-      const rich = document.getElementById('template-rich-editor');
+      const rich = document.getElementById('visual-editor');
       if (!rich) return;
       rich.focus();
       document.execCommand('bold', false, null);
-      syncFromRichEditor();
+      onVisualEditorInput();
     }
 
     function insertBlock(type) {
       const snippets = {
-        h2: `<h2>大見出しタイトル</h2><p>ここに本文を入力します。</p>`,
-        h3: `<h3>中見出しタイトル</h3><p>補足説明をここに入力します。</p>`,
-        p: `<p>段落テキストを入力してください。</p>`,
-        ul: `<ul><li>箇条書き項目 1</li><li>箇条書き項目 2</li><li>箇条書き項目 3</li></ul>`,
-        ol: `<ol><li>手順 1：内容を記入</li><li>手順 2：内容を記入</li><li>手順 3：内容を記入</li></ol>`,
-        blockquote: `<blockquote>強調したいポイントや制作者からのコメントを記入します。</blockquote>`,
+        h2: '<h2>大見出しタイトル</h2><p>ここに本文を入力します。</p>',
+        h3: '<h3>中見出しタイトル</h3><p>補足説明をここに入力します。</p>',
+        p: '<p>段落テキストを入力してください。</p>',
+        ul: '<ul><li>箇条書き項目 1</li><li>箇条書き項目 2</li><li>箇条書き項目 3</li></ul>',
+        ol: '<ol><li>手順 1：内容を記入</li><li>手順 2：内容を記入</li><li>手順 3：内容を記入</li></ol>',
+        blockquote: '<blockquote>強調したいポイントや制作者からのコメントを記入します。</blockquote>',
       };
       if (snippets[type]) {
-        insertHtmlIntoRichEditor(snippets[type]);
+        insertHtmlIntoVisualEditor(snippets[type]);
       }
     }
 
-    // 指定した行数・列数でテーブルを挿入
     function insertCustomTable() {
       const rows = Math.max(1, Math.min(20, parseInt(document.getElementById('table-rows-input').value, 10) || 3));
       const cols = Math.max(1, Math.min(10, parseInt(document.getElementById('table-cols-input').value, 10) || 2));
 
       let thHtml = '';
       for (let c = 1; c <= cols; c++) {
-        thHtml += `<th>見出し${c}</th>`;
+        thHtml += '<th>見出し' + c + '</th>';
       }
 
       let bodyRowsHtml = '';
       for (let r = 1; r <= rows; r++) {
         let tdHtml = '';
         for (let c = 1; c <= cols; c++) {
-          tdHtml += `<td>項目${r}-${c}</td>`;
+          tdHtml += '<td>項目' + r + '-' + c + '</td>';
         }
-        bodyRowsHtml += `<tr>${tdHtml}</tr>`;
+        bodyRowsHtml += '<tr>' + tdHtml + '</tr>';
       }
 
-      const tableHtml = `<table><thead><tr>${thHtml}</tr></thead><tbody>${bodyRowsHtml}</tbody></table><p><br></p>`;
-      insertHtmlIntoRichEditor(tableHtml);
-      showToast(`縦${rows}行 × 横${cols}列の表を挿入しました`, 'info', 2000);
+      const tableHtml =
+        '<table><thead><tr>' + thHtml + '</tr></thead><tbody>' + bodyRowsHtml + '</tbody></table><p><br></p>';
+      insertHtmlIntoVisualEditor(tableHtml);
+      showToast('縦' + rows + '行 × 横' + cols + '列の表を挿入しました', 'info', 2000);
     }
 
-    // カーソルが置かれている表セル取得
     function getSelectedTableCell() {
-      const editor = document.getElementById('template-rich-editor');
+      const editor = document.getElementById('visual-editor');
       const selection = window.getSelection();
       if (!editor || !selection || selection.rangeCount === 0) return null;
 
@@ -1350,7 +1437,7 @@
       } else {
         target.row.after(newRow);
       }
-      syncFromRichEditor();
+      onVisualEditorInput();
     }
 
     function addEditorTableCol() {
@@ -1369,7 +1456,7 @@
         if (refCell) refCell.after(newCell);
         else tr.appendChild(newCell);
       });
-      syncFromRichEditor();
+      onVisualEditorInput();
     }
 
     function removeEditorTableRow() {
@@ -1383,7 +1470,7 @@
       } else {
         target.row.remove();
       }
-      syncFromRichEditor();
+      onVisualEditorInput();
     }
 
     function removeEditorTableCol() {
@@ -1400,25 +1487,17 @@
           if (tr.cells[colIdx]) tr.cells[colIdx].remove();
         });
       }
-      syncFromRichEditor();
-    }
-
-    function formatHtmlSource() {
-      const textarea = document.getElementById('template-html-textarea');
-      if (!textarea) return;
-      textarea.value = formatHtmlString(textarea.value);
-      syncFromHtmlTextarea();
-      showToast('HTMLコードを整形しました', 'info', 1800);
+      onVisualEditorInput();
     }
 
     // =============================================================
-    // 6. カスタムテンプレートのストック管理
+    // 8. カスタムテンプレートのストック管理
     // =============================================================
     function saveCurrentToStock() {
       const key = sanitizeTemplateKey(document.getElementById('tpl-key-input').value);
       const label = document.getElementById('tpl-label-input').value.trim();
       const icon = document.getElementById('tpl-icon-input').value.trim() || 'fa-solid fa-file-lines';
-      const html = formatHtmlString(getCurrentEditorHtml());
+      const html = getCurrentCleanHtml();
 
       if (!key) {
         showToast('テンプレートキー（英数字ID）を入力してください', 'error');
@@ -1434,10 +1513,10 @@
 
       if (existingIdx >= 0) {
         customTemplatesStock[existingIdx] = entry;
-        showToast(`ストック内の「${label}」を更新しました`, 'success');
+        showToast('ストック内の「' + label + '」を更新しました', 'success');
       } else {
         customTemplatesStock.push(entry);
-        showToast(`「${label}」をストックに追加しました`, 'success');
+        showToast('「' + label + '」をストックに追加しました', 'success');
       }
 
       persistStockToStorage();
@@ -1454,10 +1533,10 @@
       document.getElementById('tpl-icon-input').value = target.icon;
       updateIconDisplay(target.icon);
       renderIconPalette(target.icon);
-      setEditorHtml(target.html);
+      setInitialEditorContent(target.html);
       document.getElementById('editing-stock-badge')?.classList.remove('hidden');
       updatePreviewAndCode();
-      showToast(`ストックから「${target.label}」を読み込みました`, 'info');
+      showToast('ストックから「' + target.label + '」を読み込みました', 'info');
     }
 
     function deleteStockItem(key) {
@@ -1471,7 +1550,7 @@
     function renderStockList() {
       const container = document.getElementById('custom-stock-list');
       const countTag = document.getElementById('stock-count-tag');
-      if (countTag) countTag.textContent = `${customTemplatesStock.length}件`;
+      if (countTag) countTag.textContent = customTemplatesStock.length + '件';
       if (!container) return;
 
       if (customTemplatesStock.length === 0) {
@@ -1481,37 +1560,40 @@
 
       container.innerHTML = customTemplatesStock
         .map(
-          (item) => `
-          <div class="stock-item-card">
-            <div style="min-width: 0;">
-              <p class="has-text-weight-bold is-size-7 mb-0">
-                <span class="icon is-small has-text-info mr-1"><i class="${escapeHtml(item.icon)}"></i></span>
-                ${escapeHtml(item.label)}
-              </p>
-              <p class="is-size-7 has-text-grey mb-0">キー: <code>${escapeHtml(item.key)}</code></p>
-            </div>
-            <div class="buttons are-small mb-0" style="flex-shrink: 0;">
-              <button type="button" class="button is-info is-light" onclick="loadStockItemToEditor('${escapeHtml(item.key)}')">
-                <span class="icon is-small"><i class="fa-solid fa-pen"></i></span>
-                <span>読込</span>
-              </button>
-              <button type="button" class="button is-danger is-light" onclick="deleteStockItem('${escapeHtml(item.key)}')">
-                <span class="icon is-small"><i class="fa-solid fa-trash"></i></span>
-              </button>
-            </div>
-          </div>
-        `
+          (item) =>
+            '<div class="stock-item-card">' +
+            '<div style="min-width: 0;">' +
+            '<p class="has-text-weight-bold is-size-7 mb-0">' +
+            '<span class="icon is-small has-text-info mr-1"><i class="' +
+            escapeHtmlAttr(item.icon) +
+            '"></i></span>' +
+            escapeHtmlText(item.label) +
+            '</p>' +
+            '<p class="is-size-7 has-text-grey mb-0">キー: <code>' +
+            escapeHtmlText(item.key) +
+            '</code></p>' +
+            '</div>' +
+            '<div class="buttons are-small mb-0" style="flex-shrink: 0;">' +
+            '<button type="button" class="button is-info is-light" onclick="loadStockItemToEditor(\'' +
+            escapeHtmlAttr(item.key) +
+            '\')">' +
+            '<span class="icon is-small"><i class="fa-solid fa-pen"></i></span>' +
+            '<span>読込</span>' +
+            '</button>' +
+            '<button type="button" class="button is-danger is-light" onclick="deleteStockItem(\'' +
+            escapeHtmlAttr(item.key) +
+            '\')">' +
+            '<span class="icon is-small"><i class="fa-solid fa-trash"></i></span>' +
+            '</button>' +
+            '</div>' +
+            '</div>'
         )
         .join('');
     }
 
     // =============================================================
-    // 7. リアルタイムプレビュー＆JavaScriptコード生成
+    // 9. リアルタイムプレビュー＆JavaScriptコード生成
     // =============================================================
-    function handleMetaChange() {
-      updatePreviewAndCode();
-    }
-
     function sanitizeTemplateKey(raw) {
       return (raw || '')
         .trim()
@@ -1551,37 +1633,46 @@
       return (str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
 
-    function indentMultiline(text, spaces = 6) {
-      const pad = ' '.repeat(spaces);
-      return (text || '')
+    function indentMultiline(text, spaces) {
+      if (!text) return '';
+      const pad = ' '.repeat(spaces || 6);
+      return text
         .split('\n')
         .map((line) => (line.trim() ? pad + line : ''))
         .join('\n');
     }
 
     function formatSingleTemplateEntry(key, label, icon, html) {
-      const safeKey = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) ? key : `'${escapeSingleQuote(key)}'`;
-      const indentedHtml = indentMultiline(formatHtmlString(html), 6);
-      return `  ${safeKey}: {
-    label: '${escapeSingleQuote(label)}',
-    icon: '${escapeSingleQuote(icon)}',
-    html: \`
-${indentedHtml}
-    \`,
-  },`;
+      const safeKey = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) ? key : "'" + escapeSingleQuote(key) + "'";
+      const escapedHtml = escapeTemplateLiteral(html);
+      const indentedHtml = indentMultiline(escapedHtml, 6);
+      return (
+        '  ' +
+        safeKey +
+        ': {\n' +
+        "    label: '" +
+        escapeSingleQuote(label) +
+        "',\n" +
+        "    icon: '" +
+        escapeSingleQuote(icon) +
+        "',\n" +
+        '    html: `' +
+        (indentedHtml ? '\n' + indentedHtml + '\n    ' : '') +
+        '`,\n' +
+        '  },'
+      );
     }
 
     function buildGeneratedCode() {
       const key = sanitizeTemplateKey(document.getElementById('tpl-key-input').value) || 'custom_template';
       const label = document.getElementById('tpl-label-input').value.trim() || '新規テンプレート';
       const icon = document.getElementById('tpl-icon-input').value.trim() || 'fa-solid fa-file-lines';
-      const html = getCurrentEditorHtml();
+      const html = getCurrentCleanHtml();
 
       if (currentCodeMode === 'snippet') {
         return formatSingleTemplateEntry(key, label, icon, html);
       }
 
-      // 完全版 works-template.js の生成（標準6種 + ストック + 現在編集中のテンプレート）
       const mergedMap = new Map();
       Object.entries(BUILTIN_WORK_TEMPLATES).forEach(([k, v]) => {
         mergedMap.set(k, { key: k, label: v.label, icon: v.icon, html: v.html });
@@ -1589,160 +1680,163 @@ ${indentedHtml}
       customTemplatesStock.forEach((item) => {
         mergedMap.set(item.key, item);
       });
-      // 現在エディタで編集中の内容も最新状態で反映
       mergedMap.set(key, { key, label, icon, html });
 
       const entriesCode = Array.from(mergedMap.values())
         .map((item) => formatSingleTemplateEntry(item.key, item.label, item.icon, item.html))
         .join('\n');
 
-      return `// =============================================================
-// 作品詳細ページ テンプレート定義＆表操作共通スクリプト
-// （admin.js / portal-works.js 共通）
-// =============================================================
-
-const WORK_PAGE_TEMPLATES = {
-${entriesCode}
-};
-
-// ================= リッチエディタ共通：表の挿入・行/列の増減 =================
-function insertRichTable(editorId) {
-  const editor = document.getElementById(editorId);
-  if (!editor) return;
-  editor.focus();
-  document.execCommand(
-    'insertHTML',
-    false,
-    \`<table>
-      <thead>
-        <tr><th>項目</th><th>内容</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>項目1</td><td>詳細を記入</td></tr>
-        <tr><td>項目2</td><td>詳細を記入</td></tr>
-      </tbody>
-    </table><p><br></p>\`
-  );
-}
-
-function getSelectedRichTableCell(editorId) {
-  const editor = document.getElementById(editorId);
-  const selection = window.getSelection();
-  if (!editor || !selection || selection.rangeCount === 0) return null;
-
-  let node = selection.anchorNode;
-  if (node && node.nodeType === Node.TEXT_NODE) {
-    node = node.parentNode;
-  }
-  if (!node || !editor.contains(node)) return null;
-
-  const cell = node.closest('td, th');
-  const row = cell ? cell.closest('tr') : null;
-  const table = row ? row.closest('table') : null;
-  if (!cell || !row || !table || !editor.contains(table)) return null;
-
-  return { cell, row, table };
-}
-
-function addRichTableRow(editorId) {
-  const target = getSelectedRichTableCell(editorId);
-  if (!target) {
-    showToast('増やしたい表の中のマスをクリックしてから押してください', 'info');
-    return;
-  }
-
-  const colCount = target.row.cells.length;
-  const newRow = document.createElement('tr');
-  for (let i = 0; i < colCount; i++) {
-    const td = document.createElement('td');
-    td.textContent = '詳細を記入';
-    newRow.appendChild(td);
-  }
-
-  if (target.row.parentElement && target.row.parentElement.tagName === 'THEAD') {
-    const tbody = target.table.querySelector('tbody');
-    if (tbody) {
-      tbody.insertBefore(newRow, tbody.firstChild);
-    } else {
-      target.table.appendChild(newRow);
-    }
-  } else {
-    target.row.after(newRow);
-  }
-}
-
-function addRichTableCol(editorId) {
-  const target = getSelectedRichTableCell(editorId);
-  if (!target) {
-    showToast('増やしたい表の中のマスをクリックしてから押してください', 'info');
-    return;
-  }
-
-  const colIdx = target.cell.cellIndex;
-  target.table.querySelectorAll('tr').forEach((tr) => {
-    const isHeader =
-      (tr.parentElement && tr.parentElement.tagName === 'THEAD') || Boolean(tr.querySelector('th'));
-    const newCell = document.createElement(isHeader ? 'th' : 'td');
-    newCell.textContent = isHeader ? '見出し' : '内容';
-
-    const refCell = tr.cells[colIdx];
-    if (refCell) {
-      refCell.after(newCell);
-    } else {
-      tr.appendChild(newCell);
-    }
-  });
-}
-
-function removeRichTableRow(editorId) {
-  const target = getSelectedRichTableCell(editorId);
-  if (!target) {
-    showToast('削除したい行のマスをクリックしてから押してください', 'info');
-    return;
-  }
-
-  if (target.table.querySelectorAll('tr').length <= 1) {
-    target.table.remove();
-    return;
-  }
-  target.row.remove();
-}
-
-function removeRichTableCol(editorId) {
-  const target = getSelectedRichTableCell(editorId);
-  if (!target) {
-    showToast('削除したい列のマスをクリックしてから押してください', 'info');
-    return;
-  }
-
-  const colIdx = target.cell.cellIndex;
-  if (target.row.cells.length <= 1) {
-    target.table.remove();
-    return;
-  }
-
-  target.table.querySelectorAll('tr').forEach((tr) => {
-    if (tr.cells[colIdx]) {
-      tr.cells[colIdx].remove();
-    }
-  });
-}
-`;
+      return [
+        '// =============================================================',
+        '// 作品詳細ページ テンプレート定義＆表操作共通スクリプト',
+        '// （admin.js / portal-works.js 共通）',
+        '// =============================================================',
+        '',
+        'const WORK_PAGE_TEMPLATES = {',
+        entriesCode,
+        '};',
+        '',
+        '// ================= リッチエディタ共通：表の挿入・行/列の増減 =================',
+        'function insertRichTable(editorId) {',
+        '  const editor = document.getElementById(editorId);',
+        '  if (!editor) return;',
+        '  editor.focus();',
+        '  document.execCommand(',
+        "    'insertHTML',",
+        '    false,',
+        '    `<table>',
+        '      <thead>',
+        '        <tr><th>項目</th><th>内容</th></tr>',
+        '      </thead>',
+        '      <tbody>',
+        '        <tr><td>項目1</td><td>詳細を記入</td></tr>',
+        '        <tr><td>項目2</td><td>詳細を記入</td></tr>',
+        '      </tbody>',
+        '    </table><p><br></p>`',
+        '  );',
+        '}',
+        '',
+        'function getSelectedRichTableCell(editorId) {',
+        '  const editor = document.getElementById(editorId);',
+        '  const selection = window.getSelection();',
+        '  if (!editor || !selection || selection.rangeCount === 0) return null;',
+        '',
+        '  let node = selection.anchorNode;',
+        '  if (node && node.nodeType === Node.TEXT_NODE) {',
+        '    node = node.parentNode;',
+        '  }',
+        '  if (!node || !editor.contains(node)) return null;',
+        '',
+        "  const cell = node.closest('td, th');",
+        "  const row = cell ? cell.closest('tr') : null;",
+        "  const table = row ? row.closest('table') : null;",
+        '  if (!cell || !row || !table || !editor.contains(table)) return null;',
+        '',
+        '  return { cell, row, table };',
+        '}',
+        '',
+        'function addRichTableRow(editorId) {',
+        '  const target = getSelectedRichTableCell(editorId);',
+        '  if (!target) {',
+        "    showToast('増やしたい表の中のマスをクリックしてから押してください', 'info');",
+        '    return;',
+        '  }',
+        '',
+        '  const colCount = target.row.cells.length;',
+        "  const newRow = document.createElement('tr');",
+        '  for (let i = 0; i < colCount; i++) {',
+        "    const td = document.createElement('td');",
+        "    td.textContent = '詳細を記入';",
+        '    newRow.appendChild(td);',
+        '  }',
+        '',
+        "  if (target.row.parentElement && target.row.parentElement.tagName === 'THEAD') {",
+        "    const tbody = target.table.querySelector('tbody');",
+        '    if (tbody) {',
+        '      tbody.insertBefore(newRow, tbody.firstChild);',
+        '    } else {',
+        '      target.table.appendChild(newRow);',
+        '    }',
+        '  } else {',
+        '    target.row.after(newRow);',
+        '  }',
+        '}',
+        '',
+        'function addRichTableCol(editorId) {',
+        '  const target = getSelectedRichTableCell(editorId);',
+        '  if (!target) {',
+        "    showToast('増やしたい表の中のマスをクリックしてから押してください', 'info');",
+        '    return;',
+        '  }',
+        '',
+        '  const colIdx = target.cell.cellIndex;',
+        "  target.table.querySelectorAll('tr').forEach((tr) => {",
+        '    const isHeader =',
+        "      (tr.parentElement && tr.parentElement.tagName === 'THEAD') || Boolean(tr.querySelector('th'));",
+        "    const newCell = document.createElement(isHeader ? 'th' : 'td');",
+        "    newCell.textContent = isHeader ? '見出し' : '内容';",
+        '',
+        '    const refCell = tr.cells[colIdx];',
+        '    if (refCell) {',
+        '      refCell.after(newCell);',
+        '    } else {',
+        '      tr.appendChild(newCell);',
+        '    }',
+        '  });',
+        '}',
+        '',
+        'function removeRichTableRow(editorId) {',
+        '  const target = getSelectedRichTableCell(editorId);',
+        '  if (!target) {',
+        "    showToast('削除したい行のマスをクリックしてから押してください', 'info');",
+        '    return;',
+        '  }',
+        '',
+        "  if (target.table.querySelectorAll('tr').length <= 1) {",
+        '    target.table.remove();',
+        '    return;',
+        '  }',
+        '  target.row.remove();',
+        '}',
+        '',
+        'function removeRichTableCol(editorId) {',
+        '  const target = getSelectedRichTableCell(editorId);',
+        '  if (!target) {',
+        "    showToast('削除したい列のマスをクリックしてから押してください', 'info');",
+        '    return;',
+        '  }',
+        '',
+        '  const colIdx = target.cell.cellIndex;',
+        '  if (target.row.cells.length <= 1) {',
+        '    target.table.remove();',
+        '    return;',
+        '  }',
+        '',
+        "  target.table.querySelectorAll('tr').forEach((tr) => {",
+        '    if (tr.cells[colIdx]) {',
+        '      tr.cells[colIdx].remove();',
+        '    }',
+        '  });',
+        '}',
+      ].join('\n');
     }
 
     function updatePreviewAndCode() {
       const key = sanitizeTemplateKey(document.getElementById('tpl-key-input').value) || 'custom_template';
       const label = document.getElementById('tpl-label-input').value.trim() || '新規テンプレート';
       const icon = document.getElementById('tpl-icon-input').value.trim() || 'fa-solid fa-file-lines';
-      const html = getCurrentEditorHtml();
+      const html = getCurrentCleanHtml();
 
       // プレビューヘッダー更新
       const badgeEl = document.getElementById('preview-tpl-badge');
       if (badgeEl) {
-        badgeEl.innerHTML = `
-          <span class="icon is-small mr-1"><i class="${escapeHtml(icon)}"></i></span>
-          <span>${escapeHtml(label)}</span>
-        `;
+        badgeEl.innerHTML =
+          '<span class="icon is-small mr-1"><i class="' +
+          escapeHtmlAttr(icon) +
+          '"></i></span>' +
+          '<span>' +
+          escapeHtmlText(label) +
+          '</span>';
       }
       const keyCodeEl = document.getElementById('preview-key-code');
       if (keyCodeEl) keyCodeEl.textContent = key;
@@ -1750,21 +1844,22 @@ function removeRichTableCol(editorId) {
       // プレビュー本文更新
       const previewBody = document.getElementById('live-preview-body');
       if (previewBody) {
-        previewBody.innerHTML = html || '<p class="has-text-grey">（左側のエディタでブロックを追加するとここにプレビューが表示されます）</p>';
+        previewBody.innerHTML =
+          html || '<p class="has-text-grey">（エディタが空です。上のボタンから見出しや表を追加できます）</p>';
       }
 
-      // コード出力更新
-      const codePre = document.getElementById('generated-code-pre');
-      if (codePre) {
-        codePre.textContent = buildGeneratedCode();
+      // コード出力更新（必ず textContent を使用してHTMLエスケープ崩れを防止）
+      const codeEl = document.getElementById('code-output');
+      if (codeEl) {
+        codeEl.textContent = buildGeneratedCode();
       }
     }
 
     // =============================================================
-    // 8. コピー＆ファイルダウンロード＆ユーティリティ
+    // 10. コピー＆ファイルダウンロード＆ユーティリティ
     // =============================================================
     function copyGeneratedCode() {
-      const codeText = document.getElementById('generated-code-pre')?.textContent || '';
+      const codeText = document.getElementById('code-output')?.textContent || '';
       if (!codeText) return;
 
       const tempArea = document.createElement('textarea');
@@ -1806,30 +1901,22 @@ function removeRichTableCol(editorId) {
       showToast('works-template.js をダウンロードしました', 'success');
     }
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function showToast(message, type = 'info', duration = 3200) {
+    function showToast(message, type, duration) {
       const container = document.getElementById('toast-container');
       if (!container) return;
       const toast = document.createElement('div');
-      toast.className = `toast-popup is-${type}`;
-      toast.innerHTML = `
-        <span>${escapeHtml(message)}</span>
-        <button type="button" style="background:none;border:none;color:#fff;cursor:pointer;font-size:1rem;" onclick="this.parentElement.remove()">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      `;
+      toast.className = 'toast-popup is-' + (type || 'info');
+      toast.innerHTML =
+        '<span>' +
+        escapeHtmlText(message) +
+        '</span>' +
+        '<button type="button" style="background:none;border:none;color:#fff;cursor:pointer;font-size:1rem;" onclick="this.parentElement.remove()">' +
+        '<i class="fa-solid fa-xmark"></i>' +
+        '</button>';
       container.appendChild(toast);
       setTimeout(() => {
         if (toast.parentElement) toast.remove();
-      }, duration);
+      }, duration || 3200);
     }
   </script>
 </body>
