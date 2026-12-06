@@ -2882,3 +2882,320 @@ function editAdminForm(id) {
   const labelEl = document.getElementById('form-submit-label');
   if (labelEl) labelEl.textContent = 'アンケートを更新する';
 }
+
+// =============================================================
+// Admin ブログ管理機能（全体設定・承認・公開範囲・検索インデックス制御）
+// =============================================================
+
+let adminBlogPostsCache = [];
+
+function getAdminAuthHeaders(extra = {}) {
+  const adminToken = (
+    localStorage.getItem('admin_token') ||
+    sessionStorage.getItem('admin_token') ||
+    localStorage.getItem('adminToken') ||
+    ''
+  ).trim();
+  const siteToken = (
+    localStorage.getItem('site_token') ||
+    sessionStorage.getItem('site_token') ||
+    adminToken
+  ).trim();
+
+  return {
+    ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+    ...(siteToken ? { 'X-Site-Token': siteToken } : {}),
+    ...extra,
+  };
+}
+
+// 全体設定（有効/無効・部員投稿許可）の保存
+async function saveAdminBlogGlobalSettings() {
+  const btn = document.getElementById('btn-save-blog-settings');
+  if (btn) btn.classList.add('is-loading');
+
+  try {
+    const blogEnabled = document.getElementById('admin-setting-blog-enabled')?.checked ? '1' : '0';
+    const allowMemberPost = document.getElementById('admin-setting-blog-member-post')?.checked ? '1' : '0';
+
+    const res = await fetch('/api/admin/settings', {
+      method: 'POST',
+      headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        blog_enabled: blogEnabled,
+        blog_allow_member_post: allowMemberPost,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+
+    if (res.ok && data.success) {
+      showToast(
+        blogEnabled === '1'
+          ? 'ブログ設定を保存しました（ブログ機能：有効）'
+          : 'ブログ設定を保存しました（ブログ機能：無効・非表示）',
+        'success'
+      );
+    } else {
+      showToast(data.message || '設定の保存に失敗しました', 'error');
+    }
+  } catch (e) {
+    showToast('通信エラーが発生しました', 'error');
+  } finally {
+    if (btn) btn.classList.remove('is-loading');
+  }
+}
+
+// ブログ設定と全記事一覧の取得
+async function loadAdminBlogData() {
+  const container = document.getElementById('admin-blog-list-container');
+  try {
+    const [brandingRes, postsRes] = await Promise.all([
+      fetch('/api/site-branding'),
+      fetch('/api/admin/blog', { headers: getAdminAuthHeaders() }),
+    ]);
+
+    if (brandingRes.ok) {
+      const { branding } = await brandingRes.json();
+      if (branding) {
+        const enabledEl = document.getElementById('admin-setting-blog-enabled');
+        const allowPostEl = document.getElementById('admin-setting-blog-member-post');
+        if (enabledEl) {
+          enabledEl.checked = branding.blog_enabled === '1' || branding.blog_enabled === 'true';
+        }
+        if (allowPostEl) {
+          allowPostEl.checked = branding.blog_allow_member_post !== '0';
+        }
+      }
+    }
+
+    if (!postsRes.ok) {
+      if (container) {
+        container.innerHTML = '<p class="has-text-danger">ブログ記事の取得に失敗しました。</p>';
+      }
+      return;
+    }
+
+    const data = await postsRes.json();
+    adminBlogPostsCache = data.posts || [];
+
+    // 承認待ち件数バッジを更新
+    const pendingCount = adminBlogPostsCache.filter((p) => p.status === 'pending').length;
+    const badge = document.getElementById('admin-blog-pending-badge');
+    if (badge) {
+      badge.textContent = String(pendingCount);
+      if (pendingCount > 0) badge.classList.remove('hidden');
+      else badge.classList.add('hidden');
+    }
+
+    renderAdminBlogTable();
+  } catch (e) {
+    if (container) {
+      container.innerHTML = `<p class="has-text-danger">読み込みエラー: ${escapeHtml(e.message)}</p>`;
+    }
+  }
+}
+
+// 記事一覧テーブルの描画
+function renderAdminBlogTable() {
+  const container = document.getElementById('admin-blog-list-container');
+  if (!container) return;
+
+  const filterVal = document.getElementById('admin-blog-status-filter')?.value || '';
+  const list = filterVal
+    ? adminBlogPostsCache.filter((p) => p.status === filterVal)
+    : adminBlogPostsCache;
+
+  if (list.length === 0) {
+    container.innerHTML = `
+      <div class="has-text-centered py-5">
+        <p class="has-text-grey mb-3">該当するブログ記事はありません。</p>
+        <a href="/portal/blog-editor" class="button is-small is-info">新しい記事を作成する</a>
+      </div>
+    `;
+    return;
+  }
+
+  const statusBadge = (st) => {
+    switch (st) {
+      case 'pending':
+        return '<span class="tag is-warning has-text-weight-bold">承認待ち</span>';
+      case 'published':
+        return '<span class="tag is-success has-text-weight-bold">公開中</span>';
+      case 'hidden':
+        return '<span class="tag is-dark">非公開</span>';
+      default:
+        return '<span class="tag is-light">下書き</span>';
+    }
+  };
+
+  container.innerHTML = `
+    <div class="table-container">
+      <table class="table is-fullwidth is-striped is-hoverable is-vcentered">
+        <thead>
+          <tr>
+            <th style="width: 10%;">状態</th>
+            <th style="width: 30%;">記事タイトル / 属性・執筆者</th>
+            <th style="width: 18%;">公開範囲</th>
+            <th style="width: 18%;">Google検索掲載</th>
+            <th style="width: 24%;" class="has-text-right">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list
+            .map((p) => {
+              const isPublic = p.visibility === 'public';
+              const isIndexAllowed = Number(p.allow_search_index) !== 0;
+              const isPinned = Number(p.is_pinned) === 1;
+
+              return `
+                <tr>
+                  <td>
+                    ${statusBadge(p.status)}
+                    ${
+                      isPinned
+                        ? '<div class="mt-1"><span class="tag is-info is-light is-small"><i class="fa-solid fa-thumbtack mr-1"></i>固定</span></div>'
+                        : ''
+                    }
+                  </td>
+                  <td>
+                    <div class="has-text-weight-bold mb-1">
+                      <a href="/blog/post?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">
+                        ${escapeHtml(p.title)}
+                      </a>
+                    </div>
+                    <div class="is-size-7 has-text-grey">
+                      ${
+                        p.attribute_name
+                          ? `<span class="tag is-small has-text-white mr-1" style="background-color:${escapeHtml(
+                              p.attribute_color || '#0ea5e9'
+                            )};">${escapeHtml(p.attribute_name)}</span>`
+                          : ''
+                      }
+                      <span>執筆: ${escapeHtml(p.author)}</span>
+                      <span class="ml-2">更新: ${escapeHtml(p.updated_at || p.created_at || '-')}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="select is-small ${isPublic ? 'is-success' : 'is-warning'}">
+                      <select onchange="updateAdminBlogPostFlags(${p.id}, { visibility: this.value })">
+                        <option value="member" ${!isPublic ? 'selected' : ''}>部員限定（ポータル内）</option>
+                        <option value="public" ${isPublic ? 'selected' : ''}>一般公開（外部OK）</option>
+                      </select>
+                    </div>
+                  </td>
+                  <td>
+                    <label class="checkbox is-size-7 ${!isPublic ? 'has-text-grey-light' : ''}">
+                      <input
+                        type="checkbox"
+                        ${isIndexAllowed && isPublic ? 'checked' : ''}
+                        ${!isPublic ? 'disabled' : ''}
+                        onchange="updateAdminBlogPostFlags(${p.id}, { allow_search_index: this.checked ? 1 : 0 })"
+                      />
+                      ${
+                        !isPublic
+                          ? '自動除外（部員限定）'
+                          : isIndexAllowed
+                          ? '<strong class="has-text-success">検索掲載OK</strong>'
+                          : '<span class="has-text-danger">noindex（除外）</span>'
+                      }
+                    </label>
+                  </td>
+                  <td class="has-text-right">
+                    <div class="buttons is-right are-small mb-0" style="flex-wrap: wrap;">
+                      ${
+                        p.status !== 'published'
+                          ? `<button
+                               type="button"
+                               class="button is-success has-text-weight-bold"
+                               onclick="updateAdminBlogPostFlags(${p.id}, { status: 'published' })"
+                               title="この記事を認証して公開します"
+                             >
+                               <span class="icon is-small"><i class="fa-solid fa-check"></i></span>
+                               <span>認証公開</span>
+                             </button>`
+                          : `<button
+                               type="button"
+                               class="button is-warning is-light"
+                               onclick="updateAdminBlogPostFlags(${p.id}, { status: 'hidden' })"
+                               title="記事を非公開に戻します"
+                             >
+                               <span>非公開化</span>
+                             </button>`
+                      }
+                      <button
+                        type="button"
+                        class="button ${isPinned ? 'is-info' : 'is-light'}"
+                        onclick="updateAdminBlogPostFlags(${p.id}, { is_pinned: ${isPinned ? 0 : 1} })"
+                        title="一覧最上部へのピン留め切替"
+                      >
+                        <span class="icon is-small"><i class="fa-solid fa-thumbtack"></i></span>
+                      </button>
+                      <a
+                        href="/portal/blog-editor?id=${encodeURIComponent(p.id)}"
+                        class="button is-info is-light"
+                        title="エディタで本文・タグ・画像を編集"
+                      >
+                        <span class="icon is-small"><i class="fa-solid fa-pen"></i></span>
+                        <span>編集</span>
+                      </a>
+                      <button
+                        type="button"
+                        class="button is-danger is-light"
+                        onclick="deleteAdminBlogPost(${p.id}, '${escapeHtml(p.title)}')"
+                        title="記事を削除"
+                      >
+                        <span class="icon is-small"><i class="fa-solid fa-trash"></i></span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            })
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// 記事ステータス・公開範囲・SEOインデックス・ピン留めの即時更新
+async function updateAdminBlogPostFlags(id, patchPayload) {
+  try {
+    const res = await fetch(`/api/admin/blog/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(patchPayload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      showToast(data.message || '更新に失敗しました', 'error');
+      return;
+    }
+    showToast('記事の設定を更新しました', 'success', 2000);
+    await loadAdminBlogData();
+  } catch (e) {
+    showToast('通信エラーが発生しました', 'error');
+  }
+}
+
+// 記事削除
+async function deleteAdminBlogPost(id, title) {
+  if (!window.confirm(`ブログ記事「${title}」を完全に削除しますか？\n（この操作は取り消せません）`)) {
+    return;
+  }
+  try {
+    const res = await fetch(`/api/admin/blog/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: getAdminAuthHeaders(),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.success) {
+      showToast('ブログ記事を削除しました', 'success');
+      await loadAdminBlogData();
+    } else {
+      showToast(data.message || '削除に失敗しました', 'error');
+    }
+  } catch (e) {
+    showToast('通信エラーが発生しました', 'error');
+  }
+}

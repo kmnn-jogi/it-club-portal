@@ -738,6 +738,11 @@ export async function onRequest(context) {
 
     // ================= ここから下はサイト閲覧権限必須 =================
     if (!(await isMemberAuthorized())) {
+      return json({ error: 'Unauthorized' }, 401);
+    }
+
+    // 2. 公開データ一括取得（ポータル・管理画面用）
+    if (path === '/public-data' && method === 'GET') {
       const nowJst = new Date(Date.now() + 9 * 60 * 60 * 1000);
       const todayStr = nowJst.toISOString().slice(0, 10);
       const currentHour = nowJst.getUTCHours();

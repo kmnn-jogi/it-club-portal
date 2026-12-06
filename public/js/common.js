@@ -726,6 +726,13 @@ function applySiteBrandingAndTheme(s = {}) {
       el.classList.toggle('hidden', !show);
     });
   });
+
+  // 5. トップページアクセス時に直接ポータルへ転送（direct_portal_mode）
+  const isDirectPortal = s.direct_portal_mode === '1' || s.direct_portal_mode === 'true';
+  const currentPath = window.location.pathname;
+  if (isDirectPortal && (currentPath === '/' || currentPath.endsWith('/index.html'))) {
+    window.location.replace('/portal.html');
+  }
 }
 
 // 初期表示時の即時キャッシュ適用＆最新設定フェッチ
@@ -758,3 +765,26 @@ function applySiteBrandingAndTheme(s = {}) {
     } catch (_) {}
   });
 })();
+
+// =============================================================
+// ブログ機能 ON/OFF に応じたナビゲーション自動表示制御
+// =============================================================
+document.addEventListener('DOMContentLoaded', async () => {
+  const blogLinks = document.querySelectorAll('.nav-blog-link');
+  if (blogLinks.length === 0) return;
+
+  try {
+    const res = await fetch('/api/site-branding');
+    if (!res.ok) return;
+    const { branding } = await res.json();
+    const isBlogEnabled = branding?.blog_enabled === '1' || branding?.blog_enabled === 'true';
+
+    blogLinks.forEach((el) => {
+      if (isBlogEnabled) {
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    });
+  } catch (_) {}
+});
