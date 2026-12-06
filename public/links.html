@@ -242,7 +242,7 @@
       box-shadow: 6px 6px 0px #0f172a;
     }
 
-    /* 5. サイバー・ネオン（新規） */
+    /* 5. サイバー・ネオン */
     .theme-neon .bio-link-item {
       background: rgba(9, 13, 26, 0.85);
       color: #e0f2fe;
@@ -254,7 +254,7 @@
       box-shadow: 0 0 18px rgba(244, 114, 182, 0.65), inset 0 0 12px rgba(244, 114, 182, 0.25);
     }
 
-    /* 6. ニューモーフィズム（新規） */
+    /* 6. ニューモーフィズム */
     .theme-neumorphism .bio-link-item {
       background: rgba(255, 255, 255, 0.25);
       color: inherit;
@@ -262,7 +262,7 @@
       box-shadow: 6px 6px 14px rgba(0, 0, 0, 0.16), -4px -4px 12px rgba(255, 255, 255, 0.25);
     }
 
-    /* 7. レトロターミナル（新規） */
+    /* 7. レトロターミナル */
     .theme-retro .bio-link-item {
       background: #0a0f0d;
       color: #4ade80;
@@ -274,7 +274,7 @@
       color: #0a0f0d;
     }
 
-    /* 8. パステル・ソフト（新規） */
+    /* 8. パステル・ソフト */
     .theme-pastel .bio-link-item {
       background: #fff1f2;
       color: #881337;
@@ -282,7 +282,7 @@
       box-shadow: 0 6px 16px rgba(244, 63, 94, 0.12);
     }
 
-    /* 9. ミニマル・下線のみ（新規） */
+    /* 9. ミニマル・下線のみ */
     .theme-minimal .bio-link-item {
       background: transparent;
       color: inherit;
@@ -293,7 +293,7 @@
       padding-right: 0.4rem;
     }
 
-    /* 10. グラデーション枠線（新規） */
+    /* 10. グラデーション枠線 */
     .theme-gradient-border .bio-link-item {
       background: linear-gradient(#ffffff, #ffffff) padding-box,
                   linear-gradient(135deg, #0ea5e9, #8b5cf6, #ec4899) border-box;
@@ -326,6 +326,14 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+    }
+
+    /* 自動取得ファビコンは小さく中央に表示 */
+    .bio-link-icon-box img.site-favicon-img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      border-radius: 4px;
     }
 
     .bio-link-text-wrap {
@@ -451,10 +459,15 @@
       const c2 = p.bgColor2 || '#2563eb';
       const angle = p.bgAngle || '135deg';
       document.body.classList.remove('has-bg-image');
+      document.body.style.background = '';
+      document.body.style.backgroundColor = '';
       document.body.style.backgroundImage = '';
+      document.body.style.backgroundSize = '';
 
       if (p.bgMode === 'color') {
         document.body.style.background = c1;
+      } else if (p.bgMode === 'sunset') {
+        document.body.style.background = `linear-gradient(155deg, ${c1} 0%, ${c2} 55%, #4f46e5 100%)`;
       } else if (p.bgMode === 'mesh') {
         document.body.style.backgroundColor = c1;
         document.body.style.backgroundImage = `
@@ -474,6 +487,13 @@
           linear-gradient(to bottom, ${c2}33 1px, transparent 1px)
         `;
         document.body.style.backgroundSize = '28px 28px';
+      } else if (p.bgMode === 'pattern-stripe') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `repeating-linear-gradient(-45deg, transparent, transparent 12px, ${c2}55 12px, ${c2}55 24px)`;
+      } else if (p.bgMode === 'pattern-circuit') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `radial-gradient(${c2}55 2px, transparent 2px), linear-gradient(to right, ${c2}22 1px, transparent 1px)`;
+        document.body.style.backgroundSize = '24px 24px';
       } else if (p.bgMode === 'image' && p.bgImageUrl) {
         document.body.classList.add('has-bg-image');
         document.body.style.background = `url("${p.bgImageUrl.replace(/"/g, '%22')}") center / cover no-repeat fixed`;
@@ -525,12 +545,12 @@
         mainEl.classList.add(`theme-${p.theme || 'glass'}`);
         mainEl.classList.add(`hover-${p.hoverEffect || 'lift'}`);
 
-        // アイコン描画（形状・リング枠線対応）
+        // アイコン描画（形状・リング枠線・エラー時フォールバック対応）
         const avatarArea = document.getElementById('bio-avatar-area');
         const shapeClass = `avatar-${p.avatarShape || 'circle'}`;
         const ringClass = p.avatarBorder && p.avatarBorder !== 'none' ? `ring-${p.avatarBorder}` : '';
         const innerAvatar = p.avatarUrl
-          ? `<img src="${escapeHtml(p.avatarUrl)}" alt="${escapeHtml(p.name)}" class="bio-avatar" onerror="this.style.display='none'" />`
+          ? `<img src="${escapeHtml(p.avatarUrl)}" alt="${escapeHtml(p.name)}" class="bio-avatar" onerror="this.outerHTML='<div class=\\'bio-avatar-placeholder\\'><i class=\\'fa-solid fa-laptop-code fa-2x\\'></i></div>'" />`
           : `<div class="bio-avatar-placeholder"><i class="fa-solid fa-laptop-code fa-2x"></i></div>`;
         avatarArea.innerHTML = `<div class="bio-avatar-wrap ${shapeClass} ${ringClass}">${innerAvatar}</div>`;
 
@@ -566,8 +586,8 @@
               const meta = detectSnsIcon(item.title, item.url);
               const iconContent =
                 item.icon_mode === 'custom' && item.icon_url
-                  ? `<img src="${escapeHtml(item.icon_url)}" alt="" onerror="this.style.display='none'" />`
-                  : `<span style="color: ${escapeHtml(meta.color)};">${renderSiteIconHtml(meta, 'fa-lg', false)}</span>`;
+                  ? `<img src="${escapeHtml(item.icon_url)}" alt="" onerror="this.outerHTML='<i class=\\'fa-solid fa-link\\' style=\\'color:#0ea5e9;\\'></i>'" />`
+                  : `<span style="color: ${escapeHtml(meta.color)}; display:inline-flex; align-items:center; justify-content:center;">${renderSiteIconHtml(meta, 'fa-lg', false)}</span>`;
 
               const badgeHtml = item.badge_text
                 ? `<span class="bio-link-badge">${escapeHtml(item.badge_text)}</span>`

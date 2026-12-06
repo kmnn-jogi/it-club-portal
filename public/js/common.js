@@ -390,8 +390,12 @@ function memberFetch(url, options = {}) {
 // =============================================================
 // 外部リンク小窓プレビュー（PC: ホバー / スマホ: 1回目タップで小窓・2回目で遷移）
 // =============================================================
+// =============================================================
+// 外部リンク小窓プレビュー（OGPカード表示 / 自サイト内はiframe表示）
+// =============================================================
 (function initLinkPreviewPopover() {
   const POPOVER_ID = 'jougi-link-preview-popover';
+  const ogpCache = new Map();
   let hoverTimer = null;
   let armedTarget = null;
 
@@ -418,12 +422,15 @@ function memberFetch(url, options = {}) {
       #${POPOVER_ID}.is-open {
         display: block;
       }
-      #${POPOVER_ID} .jlp-frame-wrap {
+      #${POPOVER_ID} .jlp-media-wrap {
         position: relative;
         width: 100%;
-        height: 175px;
-        background: #1e293b;
+        height: 168px;
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
         overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
       #${POPOVER_ID} iframe {
         width: 200%;
@@ -433,32 +440,61 @@ function memberFetch(url, options = {}) {
         transform-origin: 0 0;
         pointer-events: none;
         background: #ffffff;
-      }
-      #${POPOVER_ID} .jlp-fallback {
         position: absolute;
         inset: 0;
+      }
+      #${POPOVER_ID} .jlp-ogp-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      #${POPOVER_ID} .jlp-placeholder {
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
-        background-size: cover;
-        background-position: center;
-        color: #94a3b8;
-        font-size: 0.78rem;
-        pointer-events: none;
+        gap: 0.45rem;
+        padding: 1rem;
+        text-align: center;
+        color: #cbd5e1;
+      }
+      #${POPOVER_ID} .jlp-placeholder img {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: #ffffff;
+        padding: 4px;
+        object-fit: contain;
       }
       #${POPOVER_ID} .jlp-body {
-        padding: 0.65rem 0.85rem;
+        padding: 0.7rem 0.85rem;
       }
       #${POPOVER_ID} .jlp-title {
         font-weight: 700;
         margin-bottom: 0.2rem;
-        white-space: nowrap;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
         overflow: hidden;
-        text-overflow: ellipsis;
+        line-height: 1.35;
+      }
+      #${POPOVER_ID} .jlp-desc {
+        color: #cbd5e1;
+        font-size: 0.76rem;
+        line-height: 1.4;
+        margin-bottom: 0.35rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      #${POPOVER_ID} .jlp-desc:empty {
+        display: none;
       }
       #${POPOVER_ID} .jlp-url {
         color: #94a3b8;
-        font-size: 0.75rem;
+        font-size: 0.72rem;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -476,12 +512,10 @@ function memberFetch(url, options = {}) {
     el = document.createElement('div');
     el.id = POPOVER_ID;
     el.innerHTML = `
-      <div class="jlp-frame-wrap">
-        <div class="jlp-fallback">サイトプレビュー</div>
-        <iframe sandbox="allow-scripts allow-same-origin" loading="lazy" referrerpolicy="no-referrer"></iframe>
-      </div>
+      <div class="jlp-media-wrap"></div>
       <div class="jlp-body">
         <div class="jlp-title"></div>
+        <div class="jlp-desc"></div>
         <div class="jlp-url"></div>
         <div class="jlp-actions">
           <button type="button" class="button is-small is-dark jlp-close-btn">閉じる</button>
@@ -502,36 +536,61 @@ function memberFetch(url, options = {}) {
     return el;
   }
 
-  function showPopover(target) {
-    const rawUrl = target.dataset.previewUrl || target.getAttribute('href') || '';
-    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return;
-
-    const pop = ensurePopover();
-    let hostname = '';
-    try {
-      hostname = new URL(rawUrl).hostname;
-    } catch (_) {}
-
-    const title = target.dataset.previewTitle || target.textContent.trim() || hostname || rawUrl;
-    const thumb = target.dataset.previewThumb || '';
-
-    pop.querySelector('.jlp-title').textContent = title;
-    pop.querySelector('.jlp-url').textContent = rawUrl;
-    const openBtn = pop.querySelector('.jlp-open-btn');
-    openBtn.href = rawUrl;
-
-    const fallback = pop.querySelector('.jlp-fallback');
-    fallback.style.backgroundImage = thumb ? `url("${thumb}")` : 'none';
-    fallback.textContent = thumb ? '' : 'プレビュー読込中...';
-
-    const iframe = pop.querySelector('iframe');
-    if (iframe.src !== rawUrl) {
-      iframe.src = rawUrl;
+  function renderFallbackMedia(mediaWrap, hostname, customThumb = '', statusText = '') {
+    if (customThumb) {
+      mediaWrap.innerHTML = `<img class="jlp-ogp-img" src="${escapeHtml(customThumb)}" alt="" />`;
+      return;
     }
+    const faviconUrl = hostname
+      ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=128`
+      : '';
+    mediaWrap.innerHTML = `
+      <div class="jlp-placeholder">
+        ${faviconUrl ? `<img src="${escapeHtml(faviconUrl)}" alt="" onerror="this.style.display='none'" />` : '<i class="fa-solid fa-globe fa-2x"></i>'}
+        <span style="font-size: 0.78rem; font-weight: 600;">${escapeHtml(hostname || '外部リンク')}</span>
+        ${statusText ? `<span style="font-size: 0.7rem; color: #94a3b8;">${escapeHtml(statusText)}</span>` : ''}
+      </div>
+    `;
+  }
 
+  function applyOgpData(pop, data, fallbackTitle, hostname, customThumb) {
+    const titleEl = pop.querySelector('.jlp-title');
+    const descEl = pop.querySelector('.jlp-desc');
+    const mediaWrap = pop.querySelector('.jlp-media-wrap');
+
+    titleEl.textContent = data?.title || fallbackTitle;
+    descEl.textContent = data?.description || '';
+
+    const imageUrl = data?.image || customThumb || '';
+    if (imageUrl) {
+      mediaWrap.innerHTML = `<img class="jlp-ogp-img" src="${escapeHtml(imageUrl)}" alt="" />`;
+      const img = mediaWrap.querySelector('img');
+      img.onerror = () => renderFallbackMedia(mediaWrap, hostname);
+    } else {
+      renderFallbackMedia(mediaWrap, hostname);
+    }
+  }
+
+  async function fetchOgp(url) {
+    if (ogpCache.has(url)) return ogpCache.get(url);
+
+    const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`);
+    if (!res.ok) throw new Error('OGP fetch failed');
+    const json = await res.json();
+
+    const parsed = {
+      title: json?.data?.title || '',
+      description: json?.data?.description || '',
+      image: json?.data?.image?.url || '',
+    };
+    ogpCache.set(url, parsed);
+    return parsed;
+  }
+
+  function positionPopover(pop, target) {
     const rect = target.getBoundingClientRect();
     const popW = 330;
-    const popH = 265;
+    const popH = pop.offsetHeight || 280;
     const left = Math.min(Math.max(12, rect.left), window.innerWidth - popW - 12);
     const top =
       rect.bottom + popH + 12 <= window.innerHeight
@@ -540,12 +599,70 @@ function memberFetch(url, options = {}) {
 
     pop.style.left = `${left}px`;
     pop.style.top = `${top}px`;
+  }
+
+  async function showPopover(target) {
+    const rawUrl = target.dataset.previewUrl || target.getAttribute('href') || '';
+    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return;
+
+    const pop = ensurePopover();
+    pop.dataset.currentUrl = rawUrl;
+
+    let parsedUrl = null;
+    try {
+      parsedUrl = new URL(rawUrl);
+    } catch (_) {}
+
+    const hostname = parsedUrl?.hostname || '';
+    const isSameOrigin = parsedUrl && parsedUrl.origin === window.location.origin;
+    const initialTitle = target.dataset.previewTitle || target.textContent.trim() || hostname || rawUrl;
+    const customThumb = target.dataset.previewThumb || '';
+
+    const mediaWrap = pop.querySelector('.jlp-media-wrap');
+    const titleEl = pop.querySelector('.jlp-title');
+    const descEl = pop.querySelector('.jlp-desc');
+    const urlEl = pop.querySelector('.jlp-url');
+    const openBtn = pop.querySelector('.jlp-open-btn');
+
+    titleEl.textContent = initialTitle;
+    descEl.textContent = '';
+    urlEl.textContent = rawUrl;
+    openBtn.href = rawUrl;
+
+    if (isSameOrigin) {
+      // 同一サイト内（自サーバー上の作品ページ等）はライブiframeで表示
+      mediaWrap.innerHTML = `<iframe src="${escapeHtml(rawUrl)}" sandbox="allow-scripts allow-same-origin" loading="lazy"></iframe>`;
+    } else if (ogpCache.has(rawUrl)) {
+      applyOgpData(pop, ogpCache.get(rawUrl), initialTitle, hostname, customThumb);
+    } else {
+      renderFallbackMedia(mediaWrap, hostname, customThumb, 'プレビュー情報を取得中...');
+    }
+
     pop.classList.add('is-open');
+    positionPopover(pop, target);
+
+    // 外部サイトならOGP情報を非同期取得して反映
+    if (!isSameOrigin && !ogpCache.has(rawUrl)) {
+      try {
+        const ogpData = await fetchOgp(rawUrl);
+        if (pop.dataset.currentUrl === rawUrl && pop.classList.contains('is-open')) {
+          applyOgpData(pop, ogpData, initialTitle, hostname, customThumb);
+          positionPopover(pop, target);
+        }
+      } catch (_) {
+        if (pop.dataset.currentUrl === rawUrl && pop.classList.contains('is-open')) {
+          renderFallbackMedia(mediaWrap, hostname, customThumb);
+        }
+      }
+    }
   }
 
   function hidePopover() {
     const pop = document.getElementById(POPOVER_ID);
-    if (pop) pop.classList.remove('is-open');
+    if (pop) {
+      pop.classList.remove('is-open');
+      pop.dataset.currentUrl = '';
+    }
     armedTarget = null;
   }
 
