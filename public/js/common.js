@@ -996,11 +996,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   } catch (_) {}
 });
 
-// 独自カラーピッカーを自動読み込み
+// サイト独自UI一括適用（カラーピッカー・セレクト・チェック・数値・ツールチップ）
 (function () {
-  if (!document.querySelector('script[src*="color-picker.js"]')) {
+  if (!document.querySelector('script[src*="custom-ui.js"]')) {
     const s = document.createElement('script');
-    s.src = '/js/color-picker.js';
+    s.src = '/js/custom-ui.js';
     document.head.appendChild(s);
   }
 })();
