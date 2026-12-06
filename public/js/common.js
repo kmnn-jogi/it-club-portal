@@ -754,8 +754,16 @@ function toggleUnifiedDrawer(forceOpen) {
   backdrop.classList.toggle('is-active', willOpen);
 }
 
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    toggleUnifiedDrawer(false);
+  }
+});
+
 function renderUnifiedSiteNavbar(s = {}) {
-  const host = document.getElementById('site-navbar-host');
+  const host =
+    document.getElementById('site-navbar-host') ||
+    document.getElementById('portal-navbar-host');
   if (!host) return;
 
   const pathname = window.location.pathname || '/';
@@ -778,9 +786,12 @@ function renderUnifiedSiteNavbar(s = {}) {
 
   const normalizePath = (p) => (p || '/').replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/';
   const curNorm = normalizePath(pathname);
+  const isPublicHome = !isPortal && curNorm === '/';
+
   const isActivePath = (target) => {
     const tNorm = normalizePath(target);
     if (tNorm === '/' || tNorm === '/portal') return curNorm === tNorm;
+    if (tNorm === '/portal/works' && (curNorm === '/portal/works' || curNorm === '/portal/work')) return true;
     return curNorm === tNorm || curNorm.startsWith(tNorm + '/');
   };
 
@@ -803,47 +814,68 @@ function renderUnifiedSiteNavbar(s = {}) {
       })
       .join('');
 
-  // メニュー項目の構築（Adminの表示項目設定に完全連動）
+  // メニュー項目の構築（Adminの表示項目設定に連動）
   const primaryItems = isPortal
     ? [
-        { href: '/portal/', label: 'ポータルTOP', icon: 'fa-solid fa-house', show: true },
-        { href: '/portal/schedule/', label: '活動スケジュール', icon: 'fa-regular fa-calendar-check', show: isEnabled(s.portal_show_schedule) },
-        { href: '/portal/works/', label: '部員の作品一覧', icon: 'fa-solid fa-folder-open', show: isEnabled(s.portal_show_works) },
+        { href: '/portal/', label: 'ポータルホーム', icon: 'fa-solid fa-house', show: true },
+        { href: '/portal/schedule/', label: '活動予定', icon: 'fa-regular fa-calendar-check', show: isEnabled(s.portal_show_schedule) },
+        { href: '/portal/works/', label: '作品一覧', icon: 'fa-solid fa-folder-open', show: isEnabled(s.portal_show_works) },
         { href: '/portal/blog/', label: '部員ブログ', icon: 'fa-solid fa-newspaper', show: isBlogMasterEnabled && isEnabled(s.portal_show_blog) },
         {
           href: '/portal/blog-editor/',
-          label: 'ブログ記事を書く',
+          label: '記事を書く',
           icon: 'fa-solid fa-pen-to-square',
           show: isBlogMasterEnabled && isEnabled(s.portal_show_blog) && s.blog_allow_member_post !== '0',
         },
+        { href: '/portal/forms/', label: 'アンケート・フォーム', icon: 'fa-solid fa-square-poll-vertical', show: true },
       ]
     : [
-        { href: '/', label: 'トップページ', icon: 'fa-solid fa-house', show: true },
+        { href: '/index.html', label: 'トップページ', icon: 'fa-solid fa-house', show: true },
         { href: '/showcase.html', label: '作品展示ギャラリー', icon: 'fa-solid fa-photo-film', show: isEnabled(s.index_show_showcase) },
         { href: '/blog/', label: '活動ブログ', icon: 'fa-solid fa-newspaper', show: isBlogMasterEnabled && isEnabled(s.index_show_blog) },
+        { href: '/links.html', label: 'リンク集', icon: 'fa-solid fa-link', show: isEnabled(s.index_show_sns) },
       ];
 
   const secondaryItems = isPortal
     ? [
-        { href: '/', label: '一般公開トップを見る', icon: 'fa-solid fa-globe', show: true },
-        { href: '/admin.html', label: '幹部・管理画面', icon: 'fa-solid fa-screwdriver-wrench', show: true },
+        { href: '/index.html', label: '一般公開ホーム', icon: 'fa-solid fa-globe', show: true },
+        {
+          href: '/admin.html',
+          label: typeof adminToken !== 'undefined' && adminToken ? '幹部管理画面へ' : '幹部ログイン',
+          icon: 'fa-solid fa-user-shield',
+          show: true,
+        },
       ]
     : [
         { href: '/portal/', label: '部員専用ポータル', icon: 'fa-solid fa-shield-halved', show: isEnabled(s.index_show_portal_link) },
       ];
 
-  const brandHref = isPortal ? '/portal/' : '/';
-  const quickActionHtml = isPortal
-    ? `<a href="/portal/" class="button is-small is-info is-light has-text-weight-bold">
-         <span class="icon is-small"><i class="fa-solid fa-house"></i></span>
-         <span>ポータルTOP</span>
-       </a>`
-    : isEnabled(s.index_show_portal_link)
-    ? `<a href="/portal/" class="button is-small is-info is-rounded has-text-weight-bold">
-         <span class="icon is-small"><i class="fa-solid fa-lock-open"></i></span>
-         <span>部員ポータル</span>
-       </a>`
-    : '';
+  // ロゴ・サイト名クリック時の遷移先（ポータルは/portal/、一般公開は/index.html）
+  const brandHref = isPortal ? '/portal/' : '/index.html';
+
+  // 右側クイックボタン
+  let quickActionHtml = '';
+  if (isPortal) {
+    quickActionHtml = `
+      <a href="/portal/" class="button is-small is-info is-light has-text-weight-bold">
+        <span class="icon is-small"><i class="fa-solid fa-house"></i></span>
+        <span>ポータルTOP</span>
+      </a>`;
+  } else if (!isPublicHome) {
+    // 一般公開の下層ページ（ブログ・作品展示等）は「ホームに戻る」ボタンを表示
+    quickActionHtml = `
+      <a href="/index.html" class="button is-small is-info is-light has-text-weight-bold">
+        <span class="icon is-small"><i class="fa-solid fa-house"></i></span>
+        <span>ホームに戻る</span>
+      </a>`;
+  } else if (isEnabled(s.index_show_portal_link)) {
+    // 一般公開トップページは「部員ポータル」ボタンを表示
+    quickActionHtml = `
+      <a href="/portal/" class="button is-small is-info is-rounded has-text-weight-bold">
+        <span class="icon is-small"><i class="fa-solid fa-lock-open"></i></span>
+        <span>部員ポータル</span>
+      </a>`;
+  }
 
   // 上部ナビバー本体
   host.innerHTML = `
@@ -861,7 +893,7 @@ function renderUnifiedSiteNavbar(s = {}) {
               </div>
               ${
                 isPortal
-                  ? `<div class="is-size-7 has-text-grey" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  ? `<div class="is-size-7 has-text-grey is-hidden-mobile" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                        ${escapeHtml(siteSubtitle)}
                      </div>`
                   : ''
@@ -889,10 +921,10 @@ function renderUnifiedSiteNavbar(s = {}) {
     <aside id="unified-site-drawer" class="portal-drawer" aria-label="サイトメニュー">
       <div>
         <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 0.5rem 1rem; border-bottom: 1px solid rgba(148,163,184,0.25); margin-bottom: 1rem;">
-          <div style="display: flex; align-items: center; gap: 0.5rem; min-width: 0;">
+          <a href="${brandHref}" style="display: flex; align-items: center; gap: 0.5rem; min-width: 0; color: inherit; text-decoration: none;">
             <span class="icon has-text-info">${logoVisualHtml}</span>
             <span class="has-text-weight-bold" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(siteName)}</span>
-          </div>
+          </a>
           <button type="button" class="delete" aria-label="閉じる" onclick="toggleUnifiedDrawer(false)"></button>
         </div>
 
@@ -929,6 +961,8 @@ function renderUnifiedSiteNavbar(s = {}) {
     const merged = Object.assign({}, cachedObj, window.__SITE_BRANDING__ || {}, extra || {});
     if (Object.keys(merged).length > 0) {
       applySiteBrandingAndTheme(merged);
+    } else if (typeof renderUnifiedSiteNavbar === 'function') {
+      renderUnifiedSiteNavbar({});
     }
   };
 

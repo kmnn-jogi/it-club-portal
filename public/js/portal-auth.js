@@ -32,131 +32,18 @@ async function requirePortalAuth(options = { inlineLock: false }) {
 }
 
 // 共通ナビバー・左スライドハンバーガーメニュー・フッターを描画
+// 共通ナビバー（common.jsの統一機能を使用）＆フッターを描画
 function renderPortalShell() {
-  const path = window.location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/portal';
+  let cachedObj = {};
+  try {
+    const cached = localStorage.getItem(SITE_BRANDING_CACHE_KEY);
+    if (cached) cachedObj = JSON.parse(cached);
+  } catch (_) {}
 
-  const isCurrent = (target) => {
-    if (target === '/portal/works' && (path === '/portal/works' || path === '/portal/work')) {
-      return 'is-active';
-    }
-    if (target === '/portal/blog' && (path === '/portal/blog' || path === '/portal/blog/post')) {
-      return 'is-active';
-    }
-    return path === target ? 'is-active' : '';
-  };
+  const settings = Object.assign({}, cachedObj, (appData && appData.settings) || {});
 
-  const navHost = document.getElementById('portal-navbar-host');
-  if (navHost) {
-    navHost.innerHTML = `
-      <nav class="navbar has-shadow" role="navigation" aria-label="main navigation" style="padding: 0.45rem 1rem;">
-        <div class="container is-flex is-align-items-center is-justify-content-space-between">
-          <div class="is-flex is-align-items-center" style="min-width: 0;">
-            <button type="button" class="portal-hamburger-btn" onclick="togglePortalDrawer()" aria-label="メニューを開く" title="メニューを開く">
-              <i class="fa-solid fa-bars fa-lg"></i>
-            </button>
-            <a class="is-flex is-align-items-center has-text-weight-bold is-size-4" href="/portal" style="color: inherit; min-width: 0;">
-              <span class="icon is-medium has-text-info mr-2" data-site-logo><i class="fa-solid fa-laptop-code"></i></span>
-              <span data-site-name>情報技術部</span>
-            </a>
-          </div>
-          <span class="tag is-info is-light has-text-weight-semibold is-hidden-mobile">部員専用ポータル</span>
-        </div>
-      </nav>
-
-      <!-- ハンバーガーメニュー（左スライドドロワー） -->
-      <div id="portal-drawer-backdrop" class="portal-drawer-backdrop" onclick="closePortalDrawer()"></div>
-      <aside id="portal-drawer" class="portal-drawer" aria-label="ポータルメニュー">
-        <div>
-          <div class="is-flex is-align-items-center is-justify-content-space-between mb-4 pb-3" style="border-bottom: 1px solid rgba(148, 163, 184, 0.25);">
-            <div class="is-flex is-align-items-center has-text-weight-bold is-size-5">
-              <span class="icon has-text-info mr-2" data-site-logo><i class="fa-solid fa-laptop-code"></i></span>
-              <span data-site-name>情報技術部</span>
-            </div>
-            <button type="button" class="delete" aria-label="閉じる" onclick="closePortalDrawer()"></button>
-          </div>
-
-          <div class="mb-5">
-            <p class="portal-drawer-group-title">部員メニュー</p>
-            <ul class="portal-drawer-list">
-              <li>
-                <a class="portal-drawer-link ${isCurrent('/portal')}" href="/portal">
-                  <span class="portal-drawer-link-left">
-                    <span class="icon is-small has-text-info"><i class="fa-solid fa-house"></i></span>
-                    <span>ポータルホーム</span>
-                  </span>
-                </a>
-              </li>
-              <li data-portal-nav="schedule">
-                <a class="portal-drawer-link ${isCurrent('/portal/schedule')}" href="/portal/schedule">
-                  <span class="portal-drawer-link-left">
-                    <span class="icon is-small has-text-info"><i class="fa-regular fa-calendar-check"></i></span>
-                    <span>活動予定</span>
-                  </span>
-                </a>
-              </li>
-              <li data-portal-nav="works">
-                <a class="portal-drawer-link ${isCurrent('/portal/works')}" href="/portal/works">
-                  <span class="portal-drawer-link-left">
-                    <span class="icon is-small has-text-info"><i class="fa-solid fa-code-branch"></i></span>
-                    <span>作品一覧</span>
-                  </span>
-                </a>
-              </li>
-              <li data-portal-nav="blog" class="hidden">
-                <a class="portal-drawer-link ${isCurrent('/portal/blog')}" href="/portal/blog">
-                  <span class="portal-drawer-link-left">
-                    <span class="icon is-small has-text-info"><i class="fa-solid fa-newspaper"></i></span>
-                    <span>部員ブログ</span>
-                  </span>
-                </a>
-              </li>
-              <li data-portal-nav="blog-editor" class="hidden">
-                <a class="portal-drawer-link ${isCurrent('/portal/blog-editor')}" href="/portal/blog-editor">
-                  <span class="portal-drawer-link-left">
-                    <span class="icon is-small has-text-info"><i class="fa-solid fa-pen-to-square"></i></span>
-                    <span>記事を書く</span>
-                  </span>
-                </a>
-              </li>
-              <li>
-                <a class="portal-drawer-link ${isCurrent('/portal/forms')}" href="/portal/forms">
-                  <span class="portal-drawer-link-left">
-                    <span class="icon is-small has-text-info"><i class="fa-solid fa-square-poll-vertical"></i></span>
-                    <span>アンケート・フォーム</span>
-                  </span>
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <p class="portal-drawer-group-title">外部・管理リンク</p>
-            <ul class="portal-drawer-list">
-              <li>
-                <a class="portal-drawer-link" href="/index.html">
-                  <span class="portal-drawer-link-left">
-                    <span class="icon is-small has-text-grey"><i class="fa-solid fa-globe"></i></span>
-                    <span>一般公開ホーム</span>
-                  </span>
-                </a>
-              </li>
-              <li>
-                <a class="portal-drawer-link" href="/admin.html">
-                  <span class="portal-drawer-link-left">
-                    <span class="icon is-small has-text-warning"><i class="fa-solid fa-user-shield"></i></span>
-                    <span>${adminToken ? '幹部管理画面へ' : '幹部ログイン'}</span>
-                  </span>
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="pt-4" style="border-top: 1px solid rgba(148, 163, 184, 0.25);">
-          <p class="is-size-7 has-text-grey has-text-centered">&copy; <span data-site-name>情報技術部</span></p>
-        </div>
-      </aside>
-    `;
+  if (typeof renderUnifiedSiteNavbar === 'function') {
+    renderUnifiedSiteNavbar(settings);
   }
 
   const footerHost = document.getElementById('portal-footer-host');
@@ -174,55 +61,10 @@ function renderPortalShell() {
     `;
   }
 
-  try {
-    const cached = localStorage.getItem(SITE_BRANDING_CACHE_KEY);
-    if (cached) {
-      const parsed = JSON.parse(cached);
-      if (typeof applySiteBrandingAndTheme === 'function') {
-        applySiteBrandingAndTheme(parsed);
-      }
-      updatePortalDrawerMenuVisibility(parsed);
-    }
-  } catch (_) {}
-}
-
-function updatePortalDrawerMenuVisibility(s = {}) {
-  const isEnabled = (val) => val === undefined || val === null || val === '' || val === '1' || val === 'true';
-  const isBlogMaster = s.blog_enabled === '1' || s.blog_enabled === 'true';
-  const isBlogShown = isBlogMaster && isEnabled(s.portal_show_blog);
-
-  const navVisibilityMap = {
-    schedule: isEnabled(s.portal_show_schedule),
-    works: isEnabled(s.portal_show_works),
-    blog: isBlogShown,
-    'blog-editor': isBlogShown && s.blog_allow_member_post !== '0',
-  };
-
-  Object.entries(navVisibilityMap).forEach(([key, show]) => {
-    document.querySelectorAll(`[data-portal-nav="${key}"]`).forEach((el) => {
-      el.classList.toggle('hidden', !show);
-    });
-  });
-}
-
-function togglePortalDrawer() {
-  const drawer = document.getElementById('portal-drawer');
-  const backdrop = document.getElementById('portal-drawer-backdrop');
-  if (!drawer) return;
-  const opened = drawer.classList.toggle('is-open');
-  backdrop?.classList.toggle('is-active', opened);
-}
-
-function closePortalDrawer() {
-  document.getElementById('portal-drawer')?.classList.remove('is-open');
-  document.getElementById('portal-drawer-backdrop')?.classList.remove('is-active');
-}
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    closePortalDrawer();
+  if (Object.keys(settings).length > 0 && typeof applySiteBrandingAndTheme === 'function') {
+    applySiteBrandingAndTheme(settings);
   }
-});
+}
 
 // 共通データ取得（ブランディングキャッシュ同期付き）
 async function fetchPortalPublicData() {

@@ -6,6 +6,7 @@
   <title>情報技術部</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/css/common.css" />
   <!-- 描画前のちらつき防止：保存済み設定を即時適用 -->
   <script>
     (function () {
@@ -124,33 +125,8 @@
   </style>
 </head>
 <body>
-  <!-- ナビゲーションバー -->
-  <nav class="navbar is-spaced has-shadow" role="navigation" aria-label="main navigation">
-    <div class="container">
-      <div class="navbar-brand" style="width: 100%; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem;">
-        <a class="navbar-item has-text-weight-bold is-size-4" href="/">
-          <span class="icon is-medium has-text-info mr-2" data-site-logo><i class="fa-solid fa-laptop-code"></i></span>
-          <span data-site-name>情報技術部</span>
-        </a>
-        <div class="navbar-item">
-          <div class="buttons">
-            <a class="button is-small is-info is-light" href="/showcase.html" data-index-section="showcase">
-              <span class="icon"><i class="fa-solid fa-photo-film"></i></span>
-              <span>作品展示</span>
-            </a>
-            <a class="button is-small is-info is-light hidden" href="/blog/" data-index-section="blog">
-              <span class="icon"><i class="fa-solid fa-newspaper"></i></span>
-              <span>ブログ</span>
-            </a>
-            <a href="/portal/" class="button is-info is-rounded is-small has-text-weight-bold" data-index-section="portal">
-              <span class="icon is-small"><i class="fa-solid fa-lock-open"></i></span>
-              <span>部員ポータル</span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </nav>
+  <!-- 全ページ共通ナビゲーション（一般公開用） -->
+  <header id="site-navbar-host" data-nav-mode="public"></header>
 
   <!-- ヒーローセクション -->
   <section id="landing-hero" class="hero is-medium hero-aqua is-default-theme">

@@ -6,6 +6,7 @@
   <title>作品展示ギャラリー | 情報技術部</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/css/common.css" />
   <!-- 3Dモデル（STL / 3MF）表示用ライブラリ -->
   <script src="https://cdn.jsdelivr.net/npm/fflate@0.7.4/umd/index.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
@@ -303,23 +304,8 @@
   <!-- トースト通知 -->
   <div id="toast-container" style="position: fixed; bottom: 1rem; left: 1rem; z-index: 9999;"></div>
 
-  <!-- ナビゲーションバー -->
-  <nav class="navbar is-spaced has-shadow" role="navigation">
-    <div class="container">
-      <div class="navbar-brand" style="width: 100%; justify-content: space-between; align-items: center;">
-        <a class="navbar-item has-text-weight-bold is-size-4" href="/index.html">
-          <span class="icon is-medium has-text-info mr-2" data-site-logo><i class="fa-solid fa-laptop-code"></i></span>
-          <span data-site-name>情報技術部</span>
-        </a>
-        <div class="navbar-item">
-          <a class="button is-small is-light" href="/index.html">
-            <span class="icon"><i class="fa-solid fa-house"></i></span>
-            <span>トップページへ戻る</span>
-          </a>
-        </div>
-      </div>
-    </div>
-  </nav>
+  <!-- 全ページ共通ナビゲーション（一般公開用） -->
+  <header id="site-navbar-host" data-nav-mode="public"></header>
 
   <!-- 読み込み中 -->
   <div id="showcase-loading-screen" class="section has-text-centered py-6">
