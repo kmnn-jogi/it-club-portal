@@ -127,7 +127,7 @@ const WORK_PAGE_TEMPLATES = {
     `,
   },
     report: {
-    label: '7. カスタムテスト',
+    label: '7. ランキング結果・コンテスト報告用',
     icon: 'fa-solid fa-trophy',
     html: `
       <&結果</h2>
