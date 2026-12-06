@@ -996,3 +996,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   } catch (_) {}
 });
 
+// 独自カラーピッカーを自動読み込み
+(function () {
+  if (!document.querySelector('script[src*="color-picker.js"]')) {
+    const s = document.createElement('script');
+    s.src = '/js/color-picker.js';
+    document.head.appendChild(s);
+  }
+})();
+
