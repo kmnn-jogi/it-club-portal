@@ -2008,18 +2008,19 @@
               </h3>
 
               <!-- ワンクリックプリセット -->
-              <div class="mb-4 p-3" style="background: rgba(14, 165, 233, 0.08); border-radius: 10px;">
-                <p class="is-size-7 has-text-weight-bold mb-2">
-                  <i class="fa-solid fa-palette mr-1"></i>ワンクリック・デザインプリセット（一括着せ替え）：
-                </p>
-                <div class="buttons are-small mb-0">
-                  <button type="button" class="button is-info is-light" onclick="applyBioPreset('aurora')">✨ オーロラガラス</button>
-                  <button type="button" class="button is-dark" onclick="applyBioPreset('cyber')">⚡ サイバー技術部</button>
-                  <button type="button" class="button is-light" onclick="applyBioPreset('minimal')">🤍 ミニマルホワイト</button>
-                  <button type="button" class="button is-success is-dark" onclick="applyBioPreset('retro')">💻 レトロターミナル</button>
-                  <button type="button" class="button is-danger is-light" onclick="applyBioPreset('pastel')">🌸 ソフトパステル</button>
-                  <button type="button" class="button is-warning is-light" onclick="applyBioPreset('pop')">🎨 ポップコミック</button>
+              <div class="mb-4 p-3"
+                style="background: rgba(14, 165, 233, 0.08); border-radius: 10px; border: 1px solid rgba(14, 165, 233, 0.2);">
+                <div class="is-flex is-justify-content-space-between is-align-items-center mb-2 is-flex-wrap-wrap"
+                  style="gap: 0.5rem;">
+                  <p class="is-size-7 has-text-weight-bold mb-0">
+                    <i class="fa-solid fa-palette mr-1 has-text-info"></i>デザインテンプレート（全14種・ワンクリック着せ替え）：
+                  </p>
+                  <button type="button" class="button is-small is-info is-light" onclick="applyRandomBioPreset()">
+                    <span class="icon is-small"><i class="fa-solid fa-shuffle"></i></span>
+                    <span>おまかせランダム</span>
+                  </button>
                 </div>
+                <div id="bio-preset-buttons-host" class="buttons are-small mb-0"></div>
               </div>
 
               <div class="columns">
@@ -2079,179 +2080,184 @@
                     <label class="label is-small">プロフィール説明</label>
                     <div class="control">
                       <textarea id="set-bio-description" class="textarea" rows="2"
-                        placeholder="例：ゲーム制作・Web開発・3DCGを中心に活動しています！"
-                        oninput="updateBioPreview()"></textarea>
+                        placeholder="例：ゲーム制作・Web開発・3DCGを中心に活動しています！" oninput="updateBioPreview()"></textarea>
                     </div>
                   </div>
 
                   <div data-adv>
-                  <hr />
+                    <hr />
 
-                  <h4 class="title is-5 mb-3">背景スタイル・カラー設定</h4>
-                  <div class="columns">
-                    <div class="column is-6">
-                      <div class="field">
-                        <label class="label is-small">背景タイプ</label>
-                        <div class="select is-fullwidth">
-                          <select id="set-bio-bg-mode" onchange="updateBioPreview()">
-                            <option value="gradient">2色グラデーション</option>
-                            <option value="mesh">オーロラ・メッシュグラデーション</option>
-                            <option value="color">単色カラー背景</option>
-                            <option value="pattern-dots">ドット柄パターン</option>
-                            <option value="pattern-grid">方眼グリッド柄（技術系）</option>
-                            <option value="image">背景画像URLを指定</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="column is-6">
-                      <div class="field">
-                        <label class="label is-small">文字色設定</label>
-                        <div class="select is-fullwidth">
-                          <select id="set-bio-text-color" onchange="updateBioPreview()">
-                            <option value="auto">自動判定（背景色に合わせる）</option>
-                            <option value="#ffffff">ホワイト（白文字）</option>
-                            <option value="#0f172a">ダーク（黒文字）</option>
-                            <option value="#38bdf8">サイバーシアン</option>
-                            <option value="#4ade80">ターミナルグリーン</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="columns" id="bio-bg-colors-row">
-                    <div class="column is-6">
-                      <div class="field">
-                        <label class="label is-small">メイン背景色</label>
-                        <div class="field has-addons">
-                          <div class="control">
-                            <input id="set-bio-bg-color" class="input" type="color" value="#0ea5e9"
-                              oninput="updateBioPreview()" style="width: 56px; padding: 4px;" />
-                          </div>
-                          <div class="control is-expanded">
-                            <input id="set-bio-bg-color-text" class="input" type="text" value="#0ea5e9"
-                              oninput="syncBioColorInput('set-bio-bg-color', this.value)" />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="column is-6" id="bio-bg-color2-field">
-                      <div class="field">
-                        <label class="label is-small">サブ背景色（グラデ・柄の色）</label>
-                        <div class="field has-addons">
-                          <div class="control">
-                            <input id="set-bio-bg-color2" class="input" type="color" value="#2563eb"
-                              oninput="updateBioPreview()" style="width: 56px; padding: 4px;" />
-                          </div>
-                          <div class="control is-expanded">
-                            <input id="set-bio-bg-color2-text" class="input" type="text" value="#2563eb"
-                              oninput="syncBioColorInput('set-bio-bg-color2', this.value)" />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- 背景画像専用オプション -->
-                  <div id="bio-bg-image-options" class="hidden mb-3 p-3" style="border: 1px dashed #94a3b8; border-radius: 8px;">
-                    <div class="field">
-                      <label class="label is-small">背景画像 URL</label>
-                      <input id="set-bio-bg-image-url" class="input is-small" type="url"
-                        placeholder="https://example.com/wallpaper.jpg" oninput="updateBioPreview()" />
-                    </div>
-                    <div class="columns is-mobile">
+                    <h4 class="title is-5 mb-3">背景スタイル・カラー設定</h4>
+                    <div class="columns">
                       <div class="column is-6">
-                        <label class="label is-small">暗さオーバーレイ（0〜0.8）</label>
-                        <input id="set-bio-bg-overlay" class="input is-small" type="number" step="0.05" min="0" max="0.85" value="0.45" oninput="updateBioPreview()" />
+                        <div class="field">
+                          <label class="label is-small">背景タイプ</label>
+                          <div class="select is-fullwidth">
+                            <select id="set-bio-bg-mode" onchange="updateBioPreview()">
+                              <option value="sunset">サンセット（3色グラデーション）</option>
+                              <option value="pattern-stripe">斜めストライプ柄</option>
+                              <option value="pattern-circuit">テック・回路ライン柄</option>
+                              <option value="gradient">2色グラデーション</option>
+                              <option value="mesh">オーロラ・メッシュグラデーション</option>
+                              <option value="color">単色カラー背景</option>
+                              <option value="pattern-dots">ドット柄パターン</option>
+                              <option value="pattern-grid">方眼グリッド柄（技術系）</option>
+                              <option value="image">背景画像URLを指定</option>
+                            </select>
+                          </div>
+                        </div>
                       </div>
                       <div class="column is-6">
-                        <label class="label is-small">背景ぼかし（px）</label>
-                        <input id="set-bio-bg-blur" class="input is-small" type="number" min="0" max="20" value="2" oninput="updateBioPreview()" />
+                        <div class="field">
+                          <label class="label is-small">文字色設定</label>
+                          <div class="select is-fullwidth">
+                            <select id="set-bio-text-color" onchange="updateBioPreview()">
+                              <option value="auto">自動判定（背景色に合わせる）</option>
+                              <option value="#ffffff">ホワイト（白文字）</option>
+                              <option value="#0f172a">ダーク（黒文字）</option>
+                              <option value="#38bdf8">サイバーシアン</option>
+                              <option value="#4ade80">ターミナルグリーン</option>
+                            </select>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <hr />
+                    <div class="columns" id="bio-bg-colors-row">
+                      <div class="column is-6">
+                        <div class="field">
+                          <label class="label is-small">メイン背景色</label>
+                          <div class="field has-addons">
+                            <div class="control">
+                              <input id="set-bio-bg-color" class="input" type="color" value="#0ea5e9"
+                                oninput="updateBioPreview()" style="width: 56px; padding: 4px;" />
+                            </div>
+                            <div class="control is-expanded">
+                              <input id="set-bio-bg-color-text" class="input" type="text" value="#0ea5e9"
+                                oninput="syncBioColorInput('set-bio-bg-color', this.value)" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="column is-6" id="bio-bg-color2-field">
+                        <div class="field">
+                          <label class="label is-small">サブ背景色（グラデ・柄の色）</label>
+                          <div class="field has-addons">
+                            <div class="control">
+                              <input id="set-bio-bg-color2" class="input" type="color" value="#2563eb"
+                                oninput="updateBioPreview()" style="width: 56px; padding: 4px;" />
+                            </div>
+                            <div class="control is-expanded">
+                              <input id="set-bio-bg-color2-text" class="input" type="text" value="#2563eb"
+                                oninput="syncBioColorInput('set-bio-bg-color2', this.value)" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
 
-                  <h4 class="title is-5 mb-3">カード・レイアウト・フォント設定</h4>
-                  <div class="columns">
-                    <div class="column is-6">
+                    <!-- 背景画像専用オプション -->
+                    <div id="bio-bg-image-options" class="hidden mb-3 p-3"
+                      style="border: 1px dashed #94a3b8; border-radius: 8px;">
                       <div class="field">
-                        <label class="label is-small">全体デザインテーマ</label>
-                        <div class="select is-fullwidth">
-                          <select id="set-bio-theme" onchange="updateBioPreview()">
-                            <option value="glass">グラスモーフィズム（すりガラス）</option>
-                            <option value="clean">クリーン・ホワイトカード</option>
-                            <option value="dark">ダーク・モダン</option>
-                            <option value="pop">ポップ・立体シャドウ</option>
-                            <option value="neon">サイバー・ネオン発光</option>
-                            <option value="neumorphism">ニューモーフィズム（凹凸立体）</option>
-                            <option value="retro">レトロターミナル枠線</option>
-                            <option value="pastel">パステル・ソフト</option>
-                            <option value="minimal">ミニマル（下線のみ）</option>
-                            <option value="gradient-border">グラデーション枠線</option>
-                          </select>
+                        <label class="label is-small">背景画像 URL</label>
+                        <input id="set-bio-bg-image-url" class="input is-small" type="url"
+                          placeholder="https://example.com/wallpaper.jpg" oninput="updateBioPreview()" />
+                      </div>
+                      <div class="columns is-mobile">
+                        <div class="column is-6">
+                          <label class="label is-small">暗さオーバーレイ（0〜0.8）</label>
+                          <input id="set-bio-bg-overlay" class="input is-small" type="number" step="0.05" min="0"
+                            max="0.85" value="0.45" oninput="updateBioPreview()" />
+                        </div>
+                        <div class="column is-6">
+                          <label class="label is-small">背景ぼかし（px）</label>
+                          <input id="set-bio-bg-blur" class="input is-small" type="number" min="0" max="20" value="2"
+                            oninput="updateBioPreview()" />
                         </div>
                       </div>
                     </div>
-                    <div class="column is-6">
-                      <div class="field">
-                        <label class="label is-small">リンクボタン形状</label>
-                        <div class="select is-fullwidth">
-                          <select id="set-bio-button-style" onchange="updateBioPreview()">
-                            <option value="rounded">角丸カード（標準）</option>
-                            <option value="pill">カプセル型（完全丸み）</option>
-                            <option value="square">スクエア（シャープ）</option>
-                            <option value="chamfer">斜めカット（サイバー角）</option>
-                            <option value="double">二重枠線</option>
-                            <option value="outline">枠線アウトライン（透明）</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
 
-                  <div class="columns">
-                    <div class="column is-4">
-                      <div class="field">
-                        <label class="label is-small">リンク配列レイアウト</label>
-                        <div class="select is-fullwidth is-small">
-                          <select id="set-bio-layout-mode" onchange="updateBioPreview()">
-                            <option value="list">標準1列リスト</option>
-                            <option value="featured-first">先頭リンク強調＋リスト</option>
-                            <option value="grid-2">2列タイルグリッド</option>
-                          </select>
+                    <hr />
+
+                    <h4 class="title is-5 mb-3">カード・レイアウト・フォント設定</h4>
+                    <div class="columns">
+                      <div class="column is-6">
+                        <div class="field">
+                          <label class="label is-small">全体デザインテーマ</label>
+                          <div class="select is-fullwidth">
+                            <select id="set-bio-theme" onchange="updateBioPreview()">
+                              <option value="glass">グラスモーフィズム（すりガラス）</option>
+                              <option value="clean">クリーン・ホワイトカード</option>
+                              <option value="dark">ダーク・モダン</option>
+                              <option value="pop">ポップ・立体シャドウ</option>
+                              <option value="neon">サイバー・ネオン発光</option>
+                              <option value="neumorphism">ニューモーフィズム（凹凸立体）</option>
+                              <option value="retro">レトロターミナル枠線</option>
+                              <option value="pastel">パステル・ソフト</option>
+                              <option value="minimal">ミニマル（下線のみ）</option>
+                              <option value="gradient-border">グラデーション枠線</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="column is-6">
+                        <div class="field">
+                          <label class="label is-small">リンクボタン形状</label>
+                          <div class="select is-fullwidth">
+                            <select id="set-bio-button-style" onchange="updateBioPreview()">
+                              <option value="rounded">角丸カード（標準）</option>
+                              <option value="pill">カプセル型（完全丸み）</option>
+                              <option value="square">スクエア（シャープ）</option>
+                              <option value="chamfer">斜めカット（サイバー角）</option>
+                              <option value="double">二重枠線</option>
+                              <option value="outline">枠線アウトライン（透明）</option>
+                            </select>
+                          </div>
                         </div>
                       </div>
                     </div>
-                    <div class="column is-4">
-                      <div class="field">
-                        <label class="label is-small">フォントスタイル</label>
-                        <div class="select is-fullwidth is-small">
-                          <select id="set-bio-font-style" onchange="updateBioPreview()">
-                            <option value="sans">標準ゴシック</option>
-                            <option value="rounded">丸ゴシック（親しみ）</option>
-                            <option value="serif">明朝体（上品）</option>
-                            <option value="mono">等幅コード（技術系）</option>
-                          </select>
+
+                    <div class="columns">
+                      <div class="column is-4">
+                        <div class="field">
+                          <label class="label is-small">リンク配列レイアウト</label>
+                          <div class="select is-fullwidth is-small">
+                            <select id="set-bio-layout-mode" onchange="updateBioPreview()">
+                              <option value="list">標準1列リスト</option>
+                              <option value="featured-first">先頭リンク強調＋リスト</option>
+                              <option value="grid-2">2列タイルグリッド</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="column is-4">
+                        <div class="field">
+                          <label class="label is-small">フォントスタイル</label>
+                          <div class="select is-fullwidth is-small">
+                            <select id="set-bio-font-style" onchange="updateBioPreview()">
+                              <option value="sans">標準ゴシック</option>
+                              <option value="rounded">丸ゴシック（親しみ）</option>
+                              <option value="serif">明朝体（上品）</option>
+                              <option value="mono">等幅コード（技術系）</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="column is-4">
+                        <div class="field">
+                          <label class="label is-small">ホバーエフェクト</label>
+                          <div class="select is-fullwidth is-small">
+                            <select id="set-bio-hover-effect" onchange="updateBioPreview()">
+                              <option value="lift">浮き上がり</option>
+                              <option value="shine">光沢キラリ（スイープ）</option>
+                              <option value="zoom">ズーム拡大</option>
+                              <option value="slide">右へスライド</option>
+                            </select>
+                          </div>
                         </div>
                       </div>
                     </div>
-                    <div class="column is-4">
-                      <div class="field">
-                        <label class="label is-small">ホバーエフェクト</label>
-                        <div class="select is-fullwidth is-small">
-                          <select id="set-bio-hover-effect" onchange="updateBioPreview()">
-                            <option value="lift">浮き上がり</option>
-                            <option value="shine">光沢キラリ（スイープ）</option>
-                            <option value="zoom">ズーム拡大</option>
-                            <option value="slide">右へスライド</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
                   </div>
                 </div>
 
@@ -2270,9 +2276,11 @@
                           <i class="fa-solid fa-laptop-code fa-lg"></i>
                         </div>
                         <p id="bio-live-name" class="has-text-weight-bold is-size-6 mb-1">情報技術部</p>
-                        <p id="bio-live-desc" class="is-size-7" style="opacity: 0.9; white-space: pre-wrap;">プロフィール説明文がここに表示されます</p>
+                        <p id="bio-live-desc" class="is-size-7" style="opacity: 0.9; white-space: pre-wrap;">
+                          プロフィール説明文がここに表示されます</p>
                       </div>
-                      <div id="bio-live-links-sample" style="display: flex; flex-direction: column; gap: 0.55rem;"></div>
+                      <div id="bio-live-links-sample" style="display: flex; flex-direction: column; gap: 0.55rem;">
+                      </div>
                     </div>
                   </div>
 
@@ -2413,8 +2421,7 @@
                   <div class="field">
                     <label class="label is-small">注目バッジ（任意）</label>
                     <div class="control">
-                      <input id="bio-link-badge" class="input is-small" type="text"
-                        placeholder="例：NEW / 必見 / 公式" />
+                      <input id="bio-link-badge" class="input is-small" type="text" placeholder="例：NEW / 必見 / 公式" />
                     </div>
                   </div>
                 </div>
@@ -2569,7 +2576,8 @@
                 </div>
               </div>
 
-              <button id="btn-save-blog-settings" type="button" class="button is-info" onclick="saveAdminBlogGlobalSettings()">
+              <button id="btn-save-blog-settings" type="button" class="button is-info"
+                onclick="saveAdminBlogGlobalSettings()">
                 <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
                 <span>ブログ全体設定を保存する</span>
               </button>
@@ -3227,32 +3235,32 @@
                 </table>
               </div>
               <div class="box mt-5">
-            <div class="level mb-3">
-              <div class="level-left">
-                <div>
-                  <h3 class="title is-4 mb-1">
-                    <span class="icon has-text-info mr-2"><i class="fa-solid fa-database"></i></span>
-                    D1 データベース使用状況
-                  </h3>
-                  <p class="is-size-7 has-text-grey">データベースの現在の消費容量と各テーブルの保存件数です</p>
+                <div class="level mb-3">
+                  <div class="level-left">
+                    <div>
+                      <h3 class="title is-4 mb-1">
+                        <span class="icon has-text-info mr-2"><i class="fa-solid fa-database"></i></span>
+                        D1 データベース使用状況
+                      </h3>
+                      <p class="is-size-7 has-text-grey">データベースの現在の消費容量と各テーブルの保存件数です</p>
+                    </div>
+                  </div>
+                  <div class="level-right">
+                    <button class="button is-small is-light" onclick="loadSystemInfo()">
+                      <span class="icon"><i class="fa-solid fa-rotate"></i></span>
+                      <span>更新</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div id="d1-usage-container">
+                  <p class="has-text-grey">データベース情報を読み込み中...</p>
                 </div>
               </div>
-              <div class="level-right">
-                <button class="button is-small is-light" onclick="loadSystemInfo()">
-                  <span class="icon"><i class="fa-solid fa-rotate"></i></span>
-                  <span>更新</span>
-                </button>
-              </div>
-            </div>
-
-            <div id="d1-usage-container">
-              <p class="has-text-grey">データベース情報を読み込み中...</p>
-            </div>
-          </div>
             </div>
           </div>
           <!-- D1 データベース使用状況 -->
-          
+
 
         </div>
       </main>
@@ -3376,4 +3384,5 @@
   <script src="/js/common.js"></script>
   <script src="/js/admin.js"></script>
 </body>
+
 </html>

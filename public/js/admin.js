@@ -1943,6 +1943,8 @@ let draggedBioLinkIndex = null;
 
 const BIO_DESIGN_PRESETS = {
   aurora: {
+    label: '✨ オーロラガラス',
+    swatch: ['#0284c7', '#7c3aed'],
     bgMode: 'mesh',
     bgColor: '#0284c7',
     bgColor2: '#7c3aed',
@@ -1955,7 +1957,24 @@ const BIO_DESIGN_PRESETS = {
     fontStyle: 'sans',
     hoverEffect: 'shine',
   },
+  festival: {
+    label: '🎪 文化祭・イベント',
+    swatch: ['#f59e0b', '#ec4899'],
+    bgMode: 'sunset',
+    bgColor: '#f59e0b',
+    bgColor2: '#ec4899',
+    textColor: '#ffffff',
+    theme: 'pop',
+    buttonStyle: 'pill',
+    avatarShape: 'circle',
+    avatarBorder: 'gradient',
+    layoutMode: 'featured-first',
+    fontStyle: 'rounded',
+    hoverEffect: 'zoom',
+  },
   cyber: {
+    label: '⚡ サイバー技術部',
+    swatch: ['#090d1a', '#0ea5e9'],
     bgMode: 'pattern-grid',
     bgColor: '#090d1a',
     bgColor2: '#0ea5e9',
@@ -1968,7 +1987,54 @@ const BIO_DESIGN_PRESETS = {
     fontStyle: 'mono',
     hoverEffect: 'shine',
   },
+  gamedev: {
+    label: '🎮 ゲーム制作・eスポーツ',
+    swatch: ['#18181b', '#ef4444'],
+    bgMode: 'pattern-circuit',
+    bgColor: '#18181b',
+    bgColor2: '#ef4444',
+    textColor: '#ffffff',
+    theme: 'neon',
+    buttonStyle: 'chamfer',
+    avatarShape: 'rounded',
+    avatarBorder: 'neon',
+    layoutMode: 'grid-2',
+    fontStyle: 'mono',
+    hoverEffect: 'lift',
+  },
+  github: {
+    label: '🐙 プログラミング・開発',
+    swatch: ['#0d1117', '#238636'],
+    bgMode: 'color',
+    bgColor: '#0d1117',
+    bgColor2: '#238636',
+    textColor: '#f0f6fc',
+    theme: 'dark',
+    buttonStyle: 'rounded',
+    avatarShape: 'circle',
+    avatarBorder: 'none',
+    layoutMode: 'list',
+    fontStyle: 'mono',
+    hoverEffect: 'slide',
+  },
+  neumorph: {
+    label: '🫧 ニューモーフィズム',
+    swatch: ['#e2e8f0', '#94a3b8'],
+    bgMode: 'color',
+    bgColor: '#e2e8f0',
+    bgColor2: '#cbd5e1',
+    textColor: '#1e293b',
+    theme: 'neumorphism',
+    buttonStyle: 'rounded',
+    avatarShape: 'circle',
+    avatarBorder: 'none',
+    layoutMode: 'list',
+    fontStyle: 'sans',
+    hoverEffect: 'lift',
+  },
   minimal: {
+    label: '🤍 ミニマルホワイト',
+    swatch: ['#f8fafc', '#0f172a'],
     bgMode: 'color',
     bgColor: '#f8fafc',
     bgColor2: '#e2e8f0',
@@ -1981,7 +2047,24 @@ const BIO_DESIGN_PRESETS = {
     fontStyle: 'sans',
     hoverEffect: 'lift',
   },
+  gradBorder: {
+    label: '🌈 ネオン枠ホワイト',
+    swatch: ['#ffffff', '#8b5cf6'],
+    bgMode: 'pattern-dots',
+    bgColor: '#ffffff',
+    bgColor2: '#cbd5e1',
+    textColor: '#0f172a',
+    theme: 'gradient-border',
+    buttonStyle: 'pill',
+    avatarShape: 'circle',
+    avatarBorder: 'gradient',
+    layoutMode: 'list',
+    fontStyle: 'sans',
+    hoverEffect: 'shine',
+  },
   retro: {
+    label: '💻 レトロターミナル',
+    swatch: ['#050a08', '#4ade80'],
     bgMode: 'pattern-dots',
     bgColor: '#050a08',
     bgColor2: '#166534',
@@ -1995,6 +2078,8 @@ const BIO_DESIGN_PRESETS = {
     hoverEffect: 'slide',
   },
   pastel: {
+    label: '🌸 ソフトパステル',
+    swatch: ['#ffe4e6', '#f472b6'],
     bgMode: 'gradient',
     bgColor: '#ffe4e6',
     bgColor2: '#fae8ff',
@@ -2008,7 +2093,9 @@ const BIO_DESIGN_PRESETS = {
     hoverEffect: 'zoom',
   },
   pop: {
-    bgMode: 'color',
+    label: '🎨 ポップコミック',
+    swatch: ['#fef08a', '#0f172a'],
+    bgMode: 'pattern-stripe',
     bgColor: '#fef08a',
     bgColor2: '#fde047',
     textColor: '#0f172a',
@@ -2020,7 +2107,109 @@ const BIO_DESIGN_PRESETS = {
     fontStyle: 'rounded',
     hoverEffect: 'lift',
   },
+  japanese: {
+    label: '⛩️ 和モダン・粋',
+    swatch: ['#1c1917', '#dc2626'],
+    bgMode: 'pattern-dots',
+    bgColor: '#1c1917',
+    bgColor2: '#44403c',
+    textColor: '#fafaf9',
+    theme: 'dark',
+    buttonStyle: 'double',
+    avatarShape: 'circle',
+    avatarBorder: 'none',
+    layoutMode: 'list',
+    fontStyle: 'serif',
+    hoverEffect: 'lift',
+  },
+  forest: {
+    label: '🌿 フォレスト・自然',
+    swatch: ['#064e3b', '#10b981'],
+    bgMode: 'gradient',
+    bgColor: '#064e3b',
+    bgColor2: '#047857',
+    textColor: '#ecfdf5',
+    theme: 'glass',
+    buttonStyle: 'rounded',
+    avatarShape: 'rounded',
+    avatarBorder: 'none',
+    layoutMode: 'list',
+    fontStyle: 'sans',
+    hoverEffect: 'lift',
+  },
+  royal: {
+    label: '👑 ロイヤルネイビー',
+    swatch: ['#0f172a', '#eab308'],
+    bgMode: 'gradient',
+    bgColor: '#0f172a',
+    bgColor2: '#1e3a8a',
+    textColor: '#f8fafc',
+    theme: 'gradient-border',
+    buttonStyle: 'double',
+    avatarShape: 'circle',
+    avatarBorder: 'gradient',
+    layoutMode: 'featured-first',
+    fontStyle: 'serif',
+    hoverEffect: 'shine',
+  },
 };
+
+function renderBioPresetButtons() {
+  const host = document.getElementById('bio-preset-buttons-host');
+  if (!host) return;
+
+  host.innerHTML = Object.entries(BIO_DESIGN_PRESETS)
+    .map(([key, p]) => {
+      const [c1, c2] = p.swatch || [p.bgColor, p.bgColor2];
+      return `
+        <button
+          type="button"
+          class="button is-white"
+          style="border: 1px solid rgba(148, 163, 184, 0.45); box-shadow: 0 1px 2px rgba(0,0,0,0.05);"
+          onclick="applyBioPreset('${key}')"
+        >
+          <span
+            style="display:inline-block; width:14px; height:14px; border-radius:50%; margin-right:6px; background:linear-gradient(135deg, ${c1} 50%, ${c2} 50%); border:1px solid rgba(0,0,0,0.2); flex-shrink:0;"
+          ></span>
+          <span>${escapeHtml(p.label)}</span>
+        </button>
+      `;
+    })
+    .join('');
+}
+
+function applyRandomBioPreset() {
+  const keys = Object.keys(BIO_DESIGN_PRESETS);
+  const randomKey = keys[Math.floor(Math.random() * keys.length)];
+  applyBioPreset(randomKey);
+}
+
+function applyBioPreset(presetKey) {
+  const p = BIO_DESIGN_PRESETS[presetKey];
+  if (!p) return;
+
+  document.getElementById('set-bio-bg-mode').value = p.bgMode;
+  document.getElementById('set-bio-bg-color').value = p.bgColor;
+  document.getElementById('set-bio-bg-color-text').value = p.bgColor;
+  document.getElementById('set-bio-bg-color2').value = p.bgColor2;
+  document.getElementById('set-bio-bg-color2-text').value = p.bgColor2;
+  document.getElementById('set-bio-text-color').value = p.textColor;
+  document.getElementById('set-bio-theme').value = p.theme;
+  document.getElementById('set-bio-button-style').value = p.buttonStyle;
+  document.getElementById('set-bio-avatar-shape').value = p.avatarShape;
+  document.getElementById('set-bio-avatar-border').value = p.avatarBorder;
+  document.getElementById('set-bio-layout-mode').value = p.layoutMode;
+  document.getElementById('set-bio-font-style').value = p.fontStyle;
+  document.getElementById('set-bio-hover-effect').value = p.hoverEffect;
+
+  updateBioPreview();
+  showToast(`テンプレート「${p.label}」を適用しました（「保存する」で反映されます）`, 'info', 2600);
+}
+
+// ページ初期化時にもプリセットボタンを描画する
+document.addEventListener('DOMContentLoaded', () => {
+  renderBioPresetButtons();
+});
 
 function applyBioPreset(presetKey) {
   const p = BIO_DESIGN_PRESETS[presetKey];
@@ -2135,12 +2324,27 @@ function renderBioLivePhonePreview() {
   const theme = document.getElementById('set-bio-theme')?.value || 'glass';
   const btnStyle = document.getElementById('set-bio-button-style')?.value || 'rounded';
   const layoutMode = document.getElementById('set-bio-layout-mode')?.value || 'list';
+  const fontStyle = document.getElementById('set-bio-font-style')?.value || 'sans';
+
+  // フォント反映
+  const fontMap = {
+    sans: 'sans-serif',
+    rounded: '"Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif',
+    serif: '"Hiragino Mincho ProN", "Yu Mincho", serif',
+    mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+  };
+  frame.style.fontFamily = fontMap[fontStyle] || fontMap.sans;
 
   // 背景適用
+  frame.style.background = '';
+  frame.style.backgroundColor = '';
   frame.style.backgroundImage = '';
   frame.style.backgroundSize = '';
+
   if (bgMode === 'color') {
     frame.style.background = c1;
+  } else if (bgMode === 'sunset') {
+    frame.style.background = `linear-gradient(155deg, ${c1} 0%, ${c2} 55%, #4f46e5 100%)`;
   } else if (bgMode === 'mesh') {
     frame.style.backgroundColor = c1;
     frame.style.backgroundImage = `radial-gradient(at 15% 15%, ${c2} 0px, transparent 55%), radial-gradient(at 85% 85%, #ec4899 0px, transparent 55%)`;
@@ -2152,6 +2356,13 @@ function renderBioLivePhonePreview() {
     frame.style.backgroundColor = c1;
     frame.style.backgroundImage = `linear-gradient(to right, ${c2}44 1px, transparent 1px), linear-gradient(to bottom, ${c2}44 1px, transparent 1px)`;
     frame.style.backgroundSize = '18px 18px';
+  } else if (bgMode === 'pattern-stripe') {
+    frame.style.backgroundColor = c1;
+    frame.style.backgroundImage = `repeating-linear-gradient(-45deg, transparent, transparent 10px, ${c2}66 10px, ${c2}66 20px)`;
+  } else if (bgMode === 'pattern-circuit') {
+    frame.style.backgroundColor = c1;
+    frame.style.backgroundImage = `radial-gradient(${c2}55 2px, transparent 2px), linear-gradient(to right, ${c2}22 1px, transparent 1px)`;
+    frame.style.backgroundSize = '22px 22px';
   } else if (bgMode === 'image' && bgImg) {
     frame.style.background = `linear-gradient(rgba(15,23,42,0.45), rgba(15,23,42,0.45)), url("${bgImg.replace(/"/g, '%22')}") center / cover`;
   } else {
@@ -2194,12 +2405,18 @@ function renderBioLivePhonePreview() {
 
   const radius =
     btnStyle === 'pill' ? '999px' : btnStyle === 'square' || btnStyle === 'chamfer' ? '3px' : '12px';
+  const chamferCss =
+    btnStyle === 'chamfer'
+      ? 'clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);'
+      : '';
+  const doubleCss = btnStyle === 'double' ? 'border-style: double; border-width: 4px;' : '';
 
   const cardStyleMap = {
     clean: 'background:#ffffff; color:#0f172a; border:1px solid rgba(0,0,0,0.08);',
-    dark: 'background:rgba(15,23,42,0.9); color:#f8fafc; border:1px solid rgba(148,163,184,0.3);',
+    dark: 'background:rgba(15,23,42,0.9); color:#f8fafc; border:1px solid rgba(148,163,184,0.35);',
     pop: 'background:#ffffff; color:#0f172a; border:2px solid #0f172a; box-shadow:3px 3px 0 #0f172a;',
     neon: 'background:rgba(9,13,26,0.88); color:#e0f2fe; border:1px solid #38bdf8; box-shadow:0 0 8px rgba(56,189,248,0.5);',
+    neumorphism: 'background:#e2e8f0; color:#1e293b; border:none; box-shadow:4px 4px 8px #cbd5e1, -4px -4px 8px #ffffff;',
     retro: 'background:#0a0f0d; color:#4ade80; border:1.5px solid #4ade80;',
     pastel: 'background:#fff1f2; color:#881337; border:1.5px solid #fda4af;',
     minimal: 'background:transparent; color:inherit; border-bottom:1.5px solid currentColor; border-radius:0;',
@@ -2214,7 +2431,7 @@ function renderBioLivePhonePreview() {
   linksHost.innerHTML = sampleItems
     .map(
       (item, i) => `
-      <div style="${baseCardCss} border-radius:${radius}; padding:${i === 0 && layoutMode === 'featured-first' ? '0.85rem' : '0.55rem 0.75rem'}; font-size:0.78rem; font-weight:700; text-align:center;">
+      <div style="${baseCardCss} ${chamferCss} ${doubleCss} border-radius:${radius}; padding:${i === 0 && layoutMode === 'featured-first' ? '0.85rem' : '0.55rem 0.75rem'}; font-size:0.78rem; font-weight:700; text-align:center;">
         <div>${escapeHtml(item.title)} ${item.badge ? `<span style="background:#f59e0b;color:#fff;font-size:0.6rem;padding:1px 5px;border-radius:99px;">${escapeHtml(item.badge)}</span>` : ''}</div>
         ${item.sub ? `<div style="font-size:0.65rem;font-weight:400;opacity:0.8;">${escapeHtml(item.sub)}</div>` : ''}
       </div>`
