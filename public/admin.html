@@ -2010,17 +2010,21 @@
               <!-- ワンクリックプリセット -->
               <div class="mb-4 p-3"
                 style="background: rgba(14, 165, 233, 0.08); border-radius: 10px; border: 1px solid rgba(14, 165, 233, 0.2);">
-                <div class="is-flex is-justify-content-space-between is-align-items-center mb-2 is-flex-wrap-wrap"
-                  style="gap: 0.5rem;">
-                  <p class="is-size-7 has-text-weight-bold mb-0">
-                    <i class="fa-solid fa-palette mr-1 has-text-info"></i>デザインテンプレート（全14種・ワンクリック着せ替え）：
-                  </p>
-                  <button type="button" class="button is-small is-info is-light" onclick="applyRandomBioPreset()">
+                <p class="is-size-7 has-text-weight-bold mb-2">
+                  <i class="fa-solid fa-palette mr-1 has-text-info"></i>デザインテンプレート（全14種・着せ替え）：
+                </p>
+                <div class="is-flex is-align-items-center" style="gap: 0.5rem;">
+                  <div class="select is-small is-fullwidth" style="flex: 1;">
+                    <select id="bio-preset-select" onchange="applyBioPreset(this.value)">
+                      <option value="">-- テンプレートを選択 --</option>
+                    </select>
+                  </div>
+                  <button type="button" class="button is-small is-info is-light" style="flex-shrink: 0;"
+                    onclick="applyRandomBioPreset()">
                     <span class="icon is-small"><i class="fa-solid fa-shuffle"></i></span>
                     <span>おまかせランダム</span>
                   </button>
                 </div>
-                <div id="bio-preset-buttons-host" class="buttons are-small mb-0"></div>
               </div>
 
               <div class="columns">

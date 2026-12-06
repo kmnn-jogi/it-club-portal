@@ -2155,36 +2155,30 @@ const BIO_DESIGN_PRESETS = {
 };
 
 function renderBioPresetButtons() {
-  const host = document.getElementById('bio-preset-buttons-host');
-  if (!host) return;
+  const select = document.getElementById('bio-preset-select');
+  if (!select) return;
 
-  host.innerHTML = Object.entries(BIO_DESIGN_PRESETS)
-    .map(([key, p]) => {
-      const [c1, c2] = p.swatch || [p.bgColor, p.bgColor2];
-      return `
-        <button
-          type="button"
-          class="button is-white"
-          style="border: 1px solid rgba(148, 163, 184, 0.45); box-shadow: 0 1px 2px rgba(0,0,0,0.05);"
-          onclick="applyBioPreset('${key}')"
-        >
-          <span
-            style="display:inline-block; width:14px; height:14px; border-radius:50%; margin-right:6px; background:linear-gradient(135deg, ${c1} 50%, ${c2} 50%); border:1px solid rgba(0,0,0,0.2); flex-shrink:0;"
-          ></span>
-          <span>${escapeHtml(p.label)}</span>
-        </button>
-      `;
-    })
+  const optionsHtml = Object.entries(BIO_DESIGN_PRESETS)
+    .map(([key, p]) => `<option value="${escapeHtml(key)}">${escapeHtml(p.label)}</option>`)
     .join('');
+
+  select.innerHTML = `<option value="">-- テンプレートを選択 --</option>${optionsHtml}`;
 }
 
 function applyRandomBioPreset() {
   const keys = Object.keys(BIO_DESIGN_PRESETS);
   const randomKey = keys[Math.floor(Math.random() * keys.length)];
-  applyBioPreset(randomKey);
+  const select = document.getElementById('bio-preset-select');
+  if (select) {
+    select.value = randomKey;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  } else {
+    applyBioPreset(randomKey);
+  }
 }
 
 function applyBioPreset(presetKey) {
+  if (!presetKey) return;
   const p = BIO_DESIGN_PRESETS[presetKey];
   if (!p) return;
 

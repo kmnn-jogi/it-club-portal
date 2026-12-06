@@ -135,6 +135,8 @@ async function ensureSchema(db) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
       url TEXT NOT NULL,
+      subtitle TEXT DEFAULT '',
+      badge_text TEXT DEFAULT '',
       icon_mode TEXT DEFAULT 'auto',
       icon_url TEXT DEFAULT '',
       is_visible INTEGER DEFAULT 1,
@@ -161,6 +163,8 @@ async function ensureSchema(db) {
     'ALTER TABLE forms ADD COLUMN height INTEGER DEFAULT 680',
     'ALTER TABLE forms ADD COLUMN is_active INTEGER DEFAULT 1',
     "ALTER TABLE surveys ADD COLUMN display_mode TEXT DEFAULT 'embed'",
+    "ALTER TABLE bio_links ADD COLUMN subtitle TEXT DEFAULT ''",
+    "ALTER TABLE bio_links ADD COLUMN badge_text TEXT DEFAULT ''",
   ];
 
   await db.prepare(
@@ -560,12 +564,20 @@ export async function onRequest(context) {
         'bio_name',
         'bio_description',
         'bio_avatar_url',
+        'bio_avatar_shape',
+        'bio_avatar_border',
         'bio_bg_mode',
         'bio_bg_color',
         'bio_bg_color2',
+        'bio_bg_image_url',
+        'bio_bg_overlay',
+        'bio_bg_blur',
         'bio_text_color',
         'bio_theme',
         'bio_button_style',
+        'bio_layout_mode',
+        'bio_font_style',
+        'bio_hover_effect',
         'bio_qr_enabled',
         'bio_qr_dot_style',
         'bio_qr_corner_style',
@@ -592,7 +604,7 @@ export async function onRequest(context) {
       }
 
       const linksRes = await env.DB.prepare(
-        'SELECT id, title, url, icon_mode, icon_url, sort_order FROM bio_links WHERE COALESCE(is_visible, 1) = 1 ORDER BY sort_order ASC, id ASC'
+        'SELECT id, title, url, subtitle, badge_text, icon_mode, icon_url, sort_order FROM bio_links WHERE COALESCE(is_visible, 1) = 1 ORDER BY sort_order ASC, id ASC'
       ).all();
 
       return json({
@@ -601,12 +613,20 @@ export async function onRequest(context) {
           name: s.bio_name || '情報技術部',
           description: s.bio_description || '',
           avatarUrl: s.bio_avatar_url || '',
+          avatarShape: s.bio_avatar_shape || 'circle',
+          avatarBorder: s.bio_avatar_border || 'none',
           bgMode: s.bio_bg_mode || 'gradient',
           bgColor: s.bio_bg_color || '#0ea5e9',
           bgColor2: s.bio_bg_color2 || '#2563eb',
+          bgImageUrl: s.bio_bg_image_url || '',
+          bgOverlay: s.bio_bg_overlay || '0.45',
+          bgBlur: s.bio_bg_blur || '2',
           textColor: s.bio_text_color || 'auto',
           theme: s.bio_theme || 'glass',
           buttonStyle: s.bio_button_style || 'rounded',
+          layoutMode: s.bio_layout_mode || 'list',
+          fontStyle: s.bio_font_style || 'sans',
+          hoverEffect: s.bio_hover_effect || 'lift',
           qrEnabled: s.bio_qr_enabled === '1' || s.bio_qr_enabled === 'true',
           qrDotStyle: s.bio_qr_dot_style || 'rounded',
           qrCornerStyle: s.bio_qr_corner_style || 'extra-rounded',
@@ -617,6 +637,7 @@ export async function onRequest(context) {
         links: linksRes.results || [],
       });
     }
+    
 
     // 0-4. サイト全体ブランディング・公開表示設定の取得（パスワード不要）
     if (path === '/site-branding' && method === 'GET') {
@@ -1589,12 +1610,20 @@ export async function onRequest(context) {
         'bio_name',
         'bio_description',
         'bio_avatar_url',
+        'bio_avatar_shape',
+        'bio_avatar_border',
         'bio_bg_mode',
         'bio_bg_color',
         'bio_bg_color2',
+        'bio_bg_image_url',
+        'bio_bg_overlay',
+        'bio_bg_blur',
         'bio_text_color',
         'bio_theme',
         'bio_button_style',
+        'bio_layout_mode',
+        'bio_font_style',
+        'bio_hover_effect',
         'bio_qr_enabled',
         'bio_qr_dot_style',
         'bio_qr_corner_style',
@@ -1949,12 +1978,12 @@ export async function onRequest(context) {
     // 12. リンクプロフィール用リンク一覧の取得・追加・並び替え・編集・削除
     if (path === '/admin/bio-links' && method === 'GET') {
       const res = await env.DB.prepare(
-        'SELECT id, title, url, icon_mode, icon_url, COALESCE(is_visible, 1) AS is_visible, sort_order FROM bio_links ORDER BY sort_order ASC, id ASC'
+        'SELECT id, title, url, subtitle, badge_text, icon_mode, icon_url, COALESCE(is_visible, 1) AS is_visible, sort_order FROM bio_links ORDER BY sort_order ASC, id ASC'
       ).all();
       return json({ links: res.results || [] });
     }
     if (path === '/admin/bio-links' && method === 'POST') {
-      const { title, url: linkUrl, icon_mode, icon_url, is_visible } = await request.json();
+      const { title, url: linkUrl, subtitle, badge_text, icon_mode, icon_url, is_visible } = await request.json();
       if (!title || !title.trim() || !linkUrl || !linkUrl.trim()) {
         return json({ success: false, message: 'リンク名とURLは必須です' }, 400);
       }
@@ -1963,9 +1992,18 @@ export async function onRequest(context) {
       const modeVal = icon_mode === 'custom' ? 'custom' : 'auto';
       const visibleVal = Number(is_visible) === 0 ? 0 : 1;
       await env.DB.prepare(
-        'INSERT INTO bio_links (title, url, icon_mode, icon_url, is_visible, sort_order) VALUES (?, ?, ?, ?, ?, ?)'
+        'INSERT INTO bio_links (title, url, subtitle, badge_text, icon_mode, icon_url, is_visible, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
       )
-        .bind(title.trim(), linkUrl.trim(), modeVal, (icon_url || '').trim(), visibleVal, nextOrder)
+        .bind(
+          title.trim(),
+          linkUrl.trim(),
+          (subtitle || '').trim(),
+          (badge_text || '').trim(),
+          modeVal,
+          (icon_url || '').trim(),
+          visibleVal,
+          nextOrder
+        )
         .run();
       return json({ success: true });
     }
@@ -1983,16 +2021,25 @@ export async function onRequest(context) {
     }
     if (path.startsWith('/admin/bio-links/') && method === 'PUT') {
       const id = path.split('/').pop();
-      const { title, url: linkUrl, icon_mode, icon_url, is_visible } = await request.json();
+      const { title, url: linkUrl, subtitle, badge_text, icon_mode, icon_url, is_visible } = await request.json();
       if (!title || !title.trim() || !linkUrl || !linkUrl.trim()) {
         return json({ success: false, message: 'リンク名とURLは必須です' }, 400);
       }
       const modeVal = icon_mode === 'custom' ? 'custom' : 'auto';
       const visibleVal = Number(is_visible) === 0 ? 0 : 1;
       await env.DB.prepare(
-        'UPDATE bio_links SET title = ?, url = ?, icon_mode = ?, icon_url = ?, is_visible = ? WHERE id = ?'
+        'UPDATE bio_links SET title = ?, url = ?, subtitle = ?, badge_text = ?, icon_mode = ?, icon_url = ?, is_visible = ? WHERE id = ?'
       )
-        .bind(title.trim(), linkUrl.trim(), modeVal, (icon_url || '').trim(), visibleVal, id)
+        .bind(
+          title.trim(),
+          linkUrl.trim(),
+          (subtitle || '').trim(),
+          (badge_text || '').trim(),
+          modeVal,
+          (icon_url || '').trim(),
+          visibleVal,
+          id
+        )
         .run();
       return json({ success: true });
     }
