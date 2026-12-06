@@ -41,6 +41,25 @@
       display: flex;
       flex-direction: column;
     }
+
+    .blog-nav-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      width: 100%;
+      max-width: 1152px;
+      margin: 0 auto;
+      padding: 0.65rem 1rem;
+    }
+
+    .blog-nav-links {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
   </style>
 </head>
 <body>
@@ -48,39 +67,33 @@
 
   <div id="main-app-container" class="hidden">
     <!-- ポータル上部ナビ -->
-    <nav class="navbar is-spaced" role="navigation" aria-label="portal navigation">
-      <div class="container">
-        <div class="navbar-brand">
-          <a class="navbar-item has-text-weight-bold is-size-5" href="/portal">
-            <span class="icon has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
-            <span>部内ポータル</span>
+    <nav class="navbar has-shadow" role="navigation" aria-label="portal navigation">
+      <div class="blog-nav-container">
+        <a class="navbar-item has-text-weight-bold is-size-5 py-1 px-2" href="/portal">
+          <span class="icon has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
+          <span>部内ポータル</span>
+        </a>
+        <div class="blog-nav-links">
+          <a class="navbar-item py-1 px-2" href="/portal">
+            <span class="icon is-small mr-1"><i class="fa-solid fa-house"></i></span>
+            <span>ポータルTOP</span>
           </a>
-        </div>
-        <div class="navbar-menu is-active" style="box-shadow: none; background: transparent;">
-          <div class="navbar-end" style="flex-direction: row; flex-wrap: wrap; gap: 0.4rem;">
-            <a class="navbar-item" href="/portal">
-              <span class="icon is-small mr-1"><i class="fa-solid fa-house"></i></span>
-              <span>ポータルTOP</span>
-            </a>
-            <a class="navbar-item" href="/portal/works">
-              <span class="icon is-small mr-1"><i class="fa-solid fa-folder-open"></i></span>
-              <span>作品一覧</span>
-            </a>
-            <a class="navbar-item is-active has-text-weight-bold" href="/portal/blog">
-              <span class="icon is-small mr-1"><i class="fa-solid fa-newspaper"></i></span>
-              <span>ブログ</span>
-            </a>
-            <div class="navbar-item">
-              <a
-                id="btn-write-new-blog"
-                href="/portal/blog-editor"
-                class="button is-small is-info has-text-weight-bold"
-              >
-                <span class="icon is-small"><i class="fa-solid fa-pen-to-square"></i></span>
-                <span>新しい記事を書く</span>
-              </a>
-            </div>
-          </div>
+          <a class="navbar-item py-1 px-2" href="/portal/works">
+            <span class="icon is-small mr-1"><i class="fa-solid fa-folder-open"></i></span>
+            <span>作品一覧</span>
+          </a>
+          <a class="navbar-item is-active has-text-weight-bold py-1 px-2" href="/portal/blog">
+            <span class="icon is-small mr-1"><i class="fa-solid fa-newspaper"></i></span>
+            <span>ブログ</span>
+          </a>
+          <a
+            id="btn-write-new-blog"
+            href="/portal/blog-editor"
+            class="button is-small is-info has-text-weight-bold"
+          >
+            <span class="icon is-small"><i class="fa-solid fa-pen-to-square"></i></span>
+            <span>新しい記事を書く</span>
+          </a>
         </div>
       </div>
     </nav>
