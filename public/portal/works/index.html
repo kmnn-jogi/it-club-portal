@@ -180,141 +180,90 @@
         </div>
 
         <!-- 作品詳細ページ作成・カスタマイズエリア（Adminと同等） -->
-        <div class="filter-settings-box mt-4 mb-2">
-          <div class="level mb-3">
-            <div class="level-left">
-              <div>
-                <h4 class="title is-5 mb-1">
-                  <span class="icon has-text-info mr-1"><i class="fa-solid fa-file-pen"></i></span>
-                  作品詳細ページの設定（ポータル内「詳細を見る」ページ）
-                </h4>
-                <p class="is-size-7 has-text-grey">
-                  テンプレートを選んで操作方法や技術解説、スクリーンショットなどを自由に作成できます。
-                </p>
+        <!-- 作品詳細ページ作成・カスタマイズエリア（クリックで展開） -->
+        <details class="editor-accordion mt-4 mb-2">
+          <summary>
+            <span>
+              <span class="icon has-text-info mr-1"><i class="fa-solid fa-file-pen"></i></span>
+              詳細紹介ページを作成する（任意・テンプレート対応）
+            </span>
+          </summary>
+
+          <div class="editor-accordion-body">
+            <div class="level is-mobile mb-3 pt-2">
+              <div class="level-left">
+                <p class="is-size-7 has-text-grey">操作方法やこだわりポイントなどを記入できます</p>
+              </div>
+              <div class="level-right">
+                <div class="buttons has-addons mb-0">
+                  <button id="btn-req-work-mode-edit" type="button" class="button is-small is-info" onclick="switchReqWorkPageEditorMode('edit')">
+                    <span class="icon is-small"><i class="fa-solid fa-pen-to-square"></i></span>
+                    <span>編集</span>
+                  </button>
+                  <button id="btn-req-work-mode-preview" type="button" class="button is-small" onclick="switchReqWorkPageEditorMode('preview')">
+                    <span class="icon is-small"><i class="fa-solid fa-eye"></i></span>
+                    <span>プレビュー</span>
+                  </button>
+                </div>
               </div>
             </div>
-            <div class="level-right">
-              <div class="buttons has-addons mb-0">
-                <button id="btn-req-work-mode-edit" type="button" class="button is-small is-info"
-                  onclick="switchReqWorkPageEditorMode('edit')">
-                  <span class="icon is-small"><i class="fa-solid fa-pen-to-square"></i></span>
-                  <span>編集</span>
-                </button>
-                <button id="btn-req-work-mode-preview" type="button" class="button is-small"
-                  onclick="switchReqWorkPageEditorMode('preview')">
-                  <span class="icon is-small"><i class="fa-solid fa-eye"></i></span>
-                  <span>プレビュー</span>
+
+            <div class="columns is-vcentered mb-3">
+              <div class="column is-8">
+                <label class="label is-small">構成テンプレート</label>
+                <div id="dd-req-work-page-template" class="custom-dropdown"></div>
+              </div>
+              <div class="column is-4">
+                <label class="label is-small is-hidden-mobile">&nbsp;</label>
+                <button type="button" class="button is-info is-light is-fullwidth" onclick="applyReqWorkPageTemplate()">
+                  <span class="icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                  <span>テンプレート挿入</span>
                 </button>
               </div>
             </div>
-          </div>
 
-          <div class="columns is-vcentered mb-3">
-            <div class="column is-8">
-              <label class="label is-small">ページデザイン＆構成テンプレート</label>
-              <div id="dd-req-work-page-template" class="custom-dropdown"></div>
+            <!-- 編集ペイン -->
+            <div id="req-work-page-editor-pane">
+              <div class="rich-toolbar">
+                <div class="rich-toolbar-group">
+                  <button type="button" class="button is-small" onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'H2')"><strong>H2</strong></button>
+                  <button type="button" class="button is-small" onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'H3')"><strong>H3</strong></button>
+                  <button type="button" class="button is-small" onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'P')"><span>本文</span></button>
+                </div>
+                <div class="rich-toolbar-group">
+                  <button type="button" class="button is-small" onmousedown="event.preventDefault(); execReqWorkPageCmd('bold')"><span class="icon is-small"><i class="fa-solid fa-bold"></i></span></button>
+                  <button type="button" class="button is-small" onmousedown="event.preventDefault(); execReqWorkPageCmd('insertUnorderedList')"><span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span></button>
+                  <button type="button" class="button is-small is-link is-light" onclick="insertReqWorkPageImage()"><span class="icon is-small"><i class="fa-regular fa-image"></i></span><span>画像</span></button>
+                  <button type="button" class="button is-small is-info is-light" onclick="insertReqWorkPageLink()"><span class="icon is-small"><i class="fa-solid fa-link"></i></span><span>リンク</span></button>
+                </div>
+                <button type="button" class="button is-small is-light" onclick="document.getElementById('req-work-toolbar-adv').classList.toggle('is-open')">
+                  <span>表・装飾</span>
+                </button>
+                <div id="req-work-toolbar-adv" class="rich-toolbar-advanced">
+                  <button type="button" class="button is-small" onmousedown="event.preventDefault(); execReqWorkPageCmd('italic')"><span class="icon is-small"><i class="fa-solid fa-italic"></i></span></button>
+                  <button type="button" class="button is-small" onmousedown="event.preventDefault(); execReqWorkPageCmd('underline')"><span class="icon is-small"><i class="fa-solid fa-underline"></i></span></button>
+                  <button type="button" class="button is-small" onmousedown="event.preventDefault(); execReqWorkPageCmd('insertOrderedList')"><span class="icon is-small"><i class="fa-solid fa-list-ol"></i></span></button>
+                  <button type="button" class="button is-small" onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'BLOCKQUOTE')"><span class="icon is-small"><i class="fa-solid fa-quote-left"></i></span></button>
+                  <button type="button" class="button is-small is-info is-light" onclick="insertReqWorkPageTable()"><span class="icon is-small"><i class="fa-solid fa-table"></i></span><span>表</span></button>
+                  <button type="button" class="button is-small" onmousedown="event.preventDefault(); addReqWorkPageTableRow()"><span>+行</span></button>
+                  <button type="button" class="button is-small" onmousedown="event.preventDefault(); addReqWorkPageTableCol()"><span>+列</span></button>
+                  <button type="button" class="button is-small is-danger is-light" onmousedown="event.preventDefault(); removeReqWorkPageTableRow()"><span>-行</span></button>
+                  <button type="button" class="button is-small is-danger is-light" onmousedown="event.preventDefault(); removeReqWorkPageTableCol()"><span>-列</span></button>
+                </div>
+              </div>
+              <div id="req-work-page-rich-editor" class="rich-editor work-detail-body" contenteditable="true"
+                style="min-height: 200px; background-color: var(--bulma-scheme-main, #ffffff);"
+                data-placeholder="「テンプレート挿入」を押すか、ここに作品の詳細説明や操作方法を記入してください。"></div>
             </div>
-            <div class="column is-4">
-              <label class="label is-small">&nbsp;</label>
-              <button type="button" class="button is-info is-light is-fullwidth" onclick="applyReqWorkPageTemplate()">
-                <span class="icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
-                <span>テンプレートを本文に挿入</span>
-              </button>
-            </div>
-          </div>
 
-          <!-- 編集ペイン -->
-          <div id="req-work-page-editor-pane">
-            <div class="rich-toolbar">
-              <button type="button" class="button is-small" title="大見出し（H2）"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'H2')">
-                <strong>H2</strong>
-              </button>
-              <button type="button" class="button is-small" title="中見出し（H3）"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'H3')">
-                <strong>H3</strong>
-              </button>
-              <button type="button" class="button is-small" title="通常段落"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'P')">
-                <span>本文</span>
-              </button>
-
-              <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
-
-              <button type="button" class="button is-small" title="太字"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('bold')">
-                <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
-              </button>
-              <button type="button" class="button is-small" title="斜体"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('italic')">
-                <span class="icon is-small"><i class="fa-solid fa-italic"></i></span>
-              </button>
-              <button type="button" class="button is-small" title="下線"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('underline')">
-                <span class="icon is-small"><i class="fa-solid fa-underline"></i></span>
-              </button>
-              <button type="button" class="button is-small" title="箇条書き"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('insertUnorderedList')">
-                <span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span>
-              </button>
-              <button type="button" class="button is-small" title="番号付きリスト"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('insertOrderedList')">
-                <span class="icon is-small"><i class="fa-solid fa-list-ol"></i></span>
-              </button>
-              <button type="button" class="button is-small" title="引用ブロック"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('formatBlock', 'BLOCKQUOTE')">
-                <span class="icon is-small"><i class="fa-solid fa-quote-left"></i></span>
-              </button>
-
-              <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
-
-              <button type="button" class="button is-small is-info is-light" onclick="insertReqWorkPageTable()">
-                <span class="icon is-small"><i class="fa-solid fa-table"></i></span>
-                <span>表を挿入</span>
-              </button>
-
-              <button type="button" class="button is-small is-light"
-                onmousedown="event.preventDefault(); addReqWorkPageTableRow()" title="選択中の行の下に1行追加">
-                <span>+ 行</span>
-              </button>
-              <button type="button" class="button is-small is-light"
-                onmousedown="event.preventDefault(); addReqWorkPageTableCol()" title="選択中の列の右に1列追加">
-                <span>+ 列</span>
-              </button>
-              <button type="button" class="button is-small is-danger is-light"
-                onmousedown="event.preventDefault(); removeReqWorkPageTableRow()" title="選択中の行を削除">
-                <span>- 行</span>
-              </button>
-              <button type="button" class="button is-small is-danger is-light"
-                onmousedown="event.preventDefault(); removeReqWorkPageTableCol()" title="選択中の列を削除">
-                <span>- 列</span>
-              </button>
-
-              <button type="button" class="button is-small is-link is-light" onclick="insertReqWorkPageImage()">
-                <span class="icon is-small"><i class="fa-regular fa-image"></i></span>
-                <span>画像URL</span>
-              </button>
-              <button type="button" class="button is-small is-info is-light" onclick="insertReqWorkPageLink()">
-                <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
-                <span>リンク</span>
-              </button>
-              <button type="button" class="button is-small" title="書式リセット"
-                onmousedown="event.preventDefault(); execReqWorkPageCmd('removeFormat')">
-                <span class="icon is-small"><i class="fa-solid fa-eraser"></i></span>
-              </button>
-            </div>
-            <div id="req-work-page-rich-editor" class="rich-editor work-detail-body" contenteditable="true"
-              style="min-height: 220px; background-color: var(--bulma-scheme-main, #ffffff);"
-              data-placeholder="「テンプレートを本文に挿入」を押すか、ここに作品の詳細説明・操作方法・こだわりポイントなどを自由に記入してください。"></div>
-          </div>
-
-          <!-- プレビューペイン -->
-          <div id="req-work-page-preview-pane" class="hidden">
-            <div class="box p-4" style="min-height: 220px;">
-              <div id="req-work-page-preview-content" class="work-detail-body"></div>
+            <!-- プレビューペイン -->
+            <div id="req-work-page-preview-pane" class="hidden">
+              <div class="box p-4" style="min-height: 200px;">
+                <div id="req-work-page-preview-content" class="work-detail-body"></div>
+              </div>
             </div>
           </div>
-        </div>
+        </details>
       </section>
       <footer class="modal-card-foot is-justify-content-flex-end">
         <button class="button" onclick="closeModal('work-request-modal')">キャンセル</button>

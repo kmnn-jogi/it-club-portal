@@ -136,66 +136,83 @@
     }
   </style>
 </head>
-<body>
+<body class="has-bottom-action-bar">
   <div id="toast-container" aria-live="polite"></div>
 
   <div id="main-app-container" class="hidden">
     <!-- ポータル共通ナビバー＆ハンバーガーメニュー -->
     <header id="portal-navbar-host"></header>
 
-    <!-- スティッキー操作バー -->
+    <!-- スティッキー操作バー（PCは全ボタン表示、スマホはステータスと切替のみ） -->
     <div class="blog-editor-topbar">
       <div class="container is-fluid">
-        <div class="level is-mobile" style="flex-wrap: wrap; gap: 0.5rem;">
-          <div class="level-left" style="gap: 0.65rem;">
+        <div class="is-flex is-align-items-center is-justify-content-space-between" style="gap: 0.5rem; flex-wrap: wrap;">
+          <div class="is-flex is-align-items-center" style="gap: 0.45rem; min-width: 0;">
             <a id="editor-back-link" href="/portal/blog" class="button is-small is-dark">
               <span class="icon"><i class="fa-solid fa-arrow-left"></i></span>
-              <span>一覧へ戻る</span>
+              <span>戻る</span>
             </a>
-            <span id="editor-status-badge" class="tag is-warning is-light has-text-weight-bold">新規作成（下書き）</span>
-            <span id="editor-role-badge" class="tag is-info is-light">部員モード</span>
+            <span id="editor-status-badge" class="tag is-warning is-light has-text-weight-bold">新規作成</span>
+            <span id="editor-role-badge" class="tag is-info is-light is-hidden-mobile">部員モード</span>
           </div>
 
-          <div class="level-right" style="gap: 0.5rem; flex-wrap: wrap;">
+          <div class="is-flex is-align-items-center" style="gap: 0.45rem;">
             <button
               type="button"
               id="btn-unlock-admin-editor"
               class="button is-small is-warning is-outlined"
               onclick="promptAdminUnlockInEditor()"
-              title="幹部パスワードを入力すると、この画面から直接公開・検索設定を行えます"
             >
               <span class="icon is-small"><i class="fa-solid fa-shield-halved"></i></span>
-              <span>幹部モード切替</span>
+              <span>幹部モード</span>
             </button>
 
-            <button type="button" class="button is-small is-light" onclick="saveBlogPost('draft')">
+            <button type="button" class="button is-small is-light is-hidden-mobile" onclick="saveBlogPost('draft')">
               <span class="icon is-small"><i class="fa-solid fa-floppy-disk"></i></span>
               <span>下書き保存</span>
             </button>
 
-            <!-- 部員用ボタン -->
             <button
               type="button"
               id="btn-submit-pending"
-              class="button is-small is-info has-text-weight-bold"
+              class="button is-small is-info has-text-weight-bold is-hidden-mobile"
               onclick="saveBlogPost('pending')"
             >
               <span class="icon is-small"><i class="fa-solid fa-paper-plane"></i></span>
-              <span>幹部に承認申請する</span>
+              <span>承認申請</span>
             </button>
 
-            <!-- 幹部用ボタン -->
             <button
               type="button"
               id="btn-admin-publish"
-              class="button is-small is-success has-text-weight-bold hidden"
+              class="button is-small is-success has-text-weight-bold hidden is-hidden-mobile"
               onclick="saveBlogPost('publish')"
             >
               <span class="icon is-small"><i class="fa-solid fa-circle-check"></i></span>
-              <span>認証して公開する</span>
+              <span>認証して公開</span>
             </button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- スマホ専用：本文 / 設定 切替タブ -->
+    <div class="container is-fluid pt-3 is-hidden-tablet">
+      <div class="tabs is-toggle is-fullwidth is-small mb-0">
+        <ul>
+          <li id="mobile-tab-write" class="is-active">
+            <a onclick="switchMobileBlogPane('write')">
+              <span class="icon is-small"><i class="fa-solid fa-pen"></i></span>
+              <span>1. 記事を書く</span>
+            </a>
+          </li>
+          <li id="mobile-tab-meta">
+            <a onclick="switchMobileBlogPane('meta')">
+              <span class="icon is-small"><i class="fa-solid fa-sliders"></i></span>
+              <span>2. サムネイル・タグ設定</span>
+            </a>
+          </li>
+        </ul>
       </div>
     </div>
 
@@ -205,7 +222,7 @@
 
         <div class="columns is-variable is-5">
           <!-- ================= 左ペイン：記事執筆エリア ================= -->
-          <div class="column is-12-tablet is-8-desktop">
+          <div id="blog-col-write" class="column is-12-tablet is-8-desktop">
             <div class="box p-4 mb-4">
               <div class="field mb-3">
                 <input
@@ -245,212 +262,65 @@
               </div>
 
               <!-- 編集ペイン -->
+              <!-- 編集ペイン -->
               <div id="blog-editor-pane">
                 <div class="rich-toolbar">
-                  <!-- 見出し・段落 -->
-                  <button
-                    type="button"
-                    class="button is-small"
-                    title="大見出し（H2）"
-                    onmousedown="event.preventDefault(); execBlogCmd('formatBlock', 'H2')"
-                  >
-                    <strong>H2</strong>
-                  </button>
-                  <button
-                    type="button"
-                    class="button is-small"
-                    title="中見出し（H3）"
-                    onmousedown="event.preventDefault(); execBlogCmd('formatBlock', 'H3')"
-                  >
-                    <strong>H3</strong>
-                  </button>
-                  <button
-                    type="button"
-                    class="button is-small"
-                    title="通常段落"
-                    onmousedown="event.preventDefault(); execBlogCmd('formatBlock', 'P')"
-                  >
-                    <span>本文</span>
-                  </button>
+                  <!-- グループ1：見出し -->
+                  <div class="rich-toolbar-group">
+                    <button type="button" class="button is-small" title="大見出し" onmousedown="event.preventDefault(); execBlogCmd('formatBlock', 'H2')"><strong>H2</strong></button>
+                    <button type="button" class="button is-small" title="中見出し" onmousedown="event.preventDefault(); execBlogCmd('formatBlock', 'H3')"><strong>H3</strong></button>
+                    <button type="button" class="button is-small" title="本文" onmousedown="event.preventDefault(); execBlogCmd('formatBlock', 'P')"><span>本文</span></button>
+                  </div>
 
-                  <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
+                  <!-- グループ2：基本文字装飾 -->
+                  <div class="rich-toolbar-group">
+                    <button type="button" class="button is-small" title="太字" onmousedown="event.preventDefault(); execBlogCmd('bold')"><span class="icon is-small"><i class="fa-solid fa-bold"></i></span></button>
+                    <button type="button" class="button is-small" title="下線" onmousedown="event.preventDefault(); execBlogCmd('underline')"><span class="icon is-small"><i class="fa-solid fa-underline"></i></span></button>
+                    <label class="button is-small mb-0" title="文字色" style="cursor: pointer; padding: 0 0.45rem;">
+                      <span class="icon is-small"><i class="fa-solid fa-palette"></i></span>
+                      <input type="color" value="#0ea5e9" style="width: 16px; height: 16px; border: none; background: transparent; padding: 0;" onchange="execBlogCmd('foreColor', this.value)" />
+                    </label>
+                  </div>
 
-                  <!-- 文字装飾 -->
-                  <button
-                    type="button"
-                    class="button is-small"
-                    title="太字"
-                    onmousedown="event.preventDefault(); execBlogCmd('bold')"
-                  >
-                    <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
-                  </button>
-                  <button
-                    type="button"
-                    class="button is-small"
-                    title="斜体"
-                    onmousedown="event.preventDefault(); execBlogCmd('italic')"
-                  >
-                    <span class="icon is-small"><i class="fa-solid fa-italic"></i></span>
-                  </button>
-                  <button
-                    type="button"
-                    class="button is-small"
-                    title="下線"
-                    onmousedown="event.preventDefault(); execBlogCmd('underline')"
-                  >
-                    <span class="icon is-small"><i class="fa-solid fa-underline"></i></span>
-                  </button>
-                  <button
-                    type="button"
-                    class="button is-small"
-                    title="打ち消し線"
-                    onmousedown="event.preventDefault(); execBlogCmd('strikeThrough')"
-                  >
-                    <span class="icon is-small"><i class="fa-solid fa-strikethrough"></i></span>
-                  </button>
+                  <!-- グループ3：リスト・画像・リンク（頻出） -->
+                  <div class="rich-toolbar-group">
+                    <button type="button" class="button is-small" title="箇条書き" onmousedown="event.preventDefault(); execBlogCmd('insertUnorderedList')"><span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span></button>
+                    <button type="button" class="button is-small is-link is-light has-text-weight-semibold" onmousedown="event.preventDefault(); openBlogImageModal('body')">
+                      <span class="icon is-small"><i class="fa-regular fa-image"></i></span>
+                      <span>画像</span>
+                    </button>
+                    <button type="button" class="button is-small is-info is-light" onmousedown="event.preventDefault(); insertBlogLink()">
+                      <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
+                      <span>リンク</span>
+                    </button>
+                  </div>
 
-                  <!-- 文字色 -->
-                  <label
-                    class="button is-small mb-0"
-                    title="文字色を変更"
-                    style="cursor: pointer; padding: 0 0.5rem;"
-                  >
-                    <span class="icon is-small"><i class="fa-solid fa-palette"></i></span>
-                    <input
-                      type="color"
-                      value="#0ea5e9"
-                      style="width: 18px; height: 18px; border: none; background: transparent; padding: 0; cursor: pointer;"
-                      onchange="execBlogCmd('foreColor', this.value)"
-                    />
-                  </label>
-
-                  <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
-
-                  <!-- リスト・引用・コード -->
-                  <button
-                    type="button"
-                    class="button is-small"
-                    title="箇条書きリスト"
-                    onmousedown="event.preventDefault(); execBlogCmd('insertUnorderedList')"
-                  >
-                    <span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span>
-                  </button>
-                  <button
-                    type="button"
-                    class="button is-small"
-                    title="番号付きリスト"
-                    onmousedown="event.preventDefault(); execBlogCmd('insertOrderedList')"
-                  >
-                    <span class="icon is-small"><i class="fa-solid fa-list-ol"></i></span>
-                  </button>
-                  <button
-                    type="button"
-                    class="button is-small"
-                    title="引用ブロック"
-                    onmousedown="event.preventDefault(); execBlogCmd('formatBlock', 'BLOCKQUOTE')"
-                  >
-                    <span class="icon is-small"><i class="fa-solid fa-quote-left"></i></span>
-                  </button>
-                  <button
-                    type="button"
-                    class="button is-small"
-                    title="ソースコードブロック挿入"
-                    onmousedown="event.preventDefault(); insertBlogCodeBlock()"
-                  >
-                    <span class="icon is-small"><i class="fa-solid fa-terminal"></i></span>
-                    <span>コード</span>
-                  </button>
-
-                  <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
-
-                  <!-- 表の挿入・行/列操作 -->
-                  <button
-                    type="button"
-                    class="button is-small is-info is-light"
-                    onmousedown="event.preventDefault(); insertBlogTable()"
-                  >
-                    <span class="icon is-small"><i class="fa-solid fa-table"></i></span>
-                    <span>表を挿入</span>
-                  </button>
+                  <!-- 詳細ツール開閉ボタン -->
                   <button
                     type="button"
                     class="button is-small is-light"
-                    onmousedown="event.preventDefault(); addBlogTableRow()"
-                    title="選択中の行の下に1行追加"
+                    onclick="document.getElementById('blog-toolbar-adv').classList.toggle('is-open')"
                   >
-                    <span>+ 行</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="button is-small is-light"
-                    onmousedown="event.preventDefault(); addBlogTableCol()"
-                    title="選択中の列の右に1列追加"
-                  >
-                    <span>+ 列</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="button is-small is-danger is-light"
-                    onmousedown="event.preventDefault(); removeBlogTableRow()"
-                    title="選択中の行を削除"
-                  >
-                    <span>- 行</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="button is-small is-danger is-light"
-                    onmousedown="event.preventDefault(); removeBlogTableCol()"
-                    title="選択中の列を削除"
-                  >
-                    <span>- 列</span>
+                    <span class="icon is-small"><i class="fa-solid fa-ellipsis"></i></span>
+                    <span>表・コード等</span>
                   </button>
 
-                  <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 3px;"></span>
-
-                  <!-- 画像・リンク・埋め込み -->
-                  <button
-                    type="button"
-                    class="button is-small is-link is-light has-text-weight-semibold"
-                    onmousedown="event.preventDefault(); openBlogImageModal('body')"
-                  >
-                    <span class="icon is-small"><i class="fa-regular fa-image"></i></span>
-                    <span>画像を挿入</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="button is-small is-info is-light"
-                    onmousedown="event.preventDefault(); insertBlogLink()"
-                  >
-                    <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
-                    <span>リンク</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="button is-small"
-                    onmousedown="event.preventDefault(); insertBlogEmbed()"
-                    title="YouTubeやGoogleフォーム等のiframe埋め込み"
-                  >
-                    <span class="icon is-small"><i class="fa-solid fa-code"></i></span>
-                    <span>埋め込み</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="button is-small"
-                    title="書式リセット"
-                    onmousedown="event.preventDefault(); execBlogCmd('removeFormat')"
-                  >
-                    <span class="icon is-small"><i class="fa-solid fa-eraser"></i></span>
-                  </button>
+                  <!-- 折りたたみ詳細ツール -->
+                  <div id="blog-toolbar-adv" class="rich-toolbar-advanced">
+                    <button type="button" class="button is-small" title="斜体" onmousedown="event.preventDefault(); execBlogCmd('italic')"><span class="icon is-small"><i class="fa-solid fa-italic"></i></span></button>
+                    <button type="button" class="button is-small" title="打ち消し線" onmousedown="event.preventDefault(); execBlogCmd('strikeThrough')"><span class="icon is-small"><i class="fa-solid fa-strikethrough"></i></span></button>
+                    <button type="button" class="button is-small" title="番号付きリスト" onmousedown="event.preventDefault(); execBlogCmd('insertOrderedList')"><span class="icon is-small"><i class="fa-solid fa-list-ol"></i></span></button>
+                    <button type="button" class="button is-small" title="引用" onmousedown="event.preventDefault(); execBlogCmd('formatBlock', 'BLOCKQUOTE')"><span class="icon is-small"><i class="fa-solid fa-quote-left"></i></span></button>
+                    <button type="button" class="button is-small" onmousedown="event.preventDefault(); insertBlogCodeBlock()"><span class="icon is-small"><i class="fa-solid fa-terminal"></i></span><span>コード</span></button>
+                    <button type="button" class="button is-small is-info is-light" onmousedown="event.preventDefault(); insertBlogTable()"><span class="icon is-small"><i class="fa-solid fa-table"></i></span><span>表</span></button>
+                    <button type="button" class="button is-small" onmousedown="event.preventDefault(); addBlogTableRow()"><span>+行</span></button>
+                    <button type="button" class="button is-small" onmousedown="event.preventDefault(); addBlogTableCol()"><span>+列</span></button>
+                    <button type="button" class="button is-small is-danger is-light" onmousedown="event.preventDefault(); removeBlogTableRow()"><span>-行</span></button>
+                    <button type="button" class="button is-small is-danger is-light" onmousedown="event.preventDefault(); removeBlogTableCol()"><span>-列</span></button>
+                    <button type="button" class="button is-small" onmousedown="event.preventDefault(); insertBlogEmbed()"><span class="icon is-small"><i class="fa-solid fa-code"></i></span><span>埋め込み</span></button>
+                    <button type="button" class="button is-small" title="書式リセット" onmousedown="event.preventDefault(); execBlogCmd('removeFormat')"><span class="icon is-small"><i class="fa-solid fa-eraser"></i></span></button>
+                  </div>
                 </div>
-
-                <div
-                  id="blog-rich-editor"
-                  class="rich-editor work-detail-body blog-writing-surface"
-                  contenteditable="true"
-                  oninput="onBlogContentChanged()"
-                  data-placeholder="ここから記事本文を執筆してください。見出し（H2/H3）を使うと右側に自動で目次が生成されます。"
-                ></div>
-              </div>
 
               <!-- プレビューペイン -->
               <div id="blog-preview-pane" class="hidden">
@@ -465,7 +335,8 @@
           </div>
 
           <!-- ================= 右ペイン：記事メタ情報・公開設定 ================= -->
-          <div class="column is-12-tablet is-4-desktop">
+          <div id="blog-col-meta" class="column is-12-tablet is-4-desktop mobile-pane-hidden">
+            <div class="editor-sticky-sidebar">
             <!-- アイキャッチ画像 -->
             <div class="box p-4 mb-4">
               <h3 class="title is-6 mb-2">
@@ -748,6 +619,38 @@
     </div>
   </div>
 
+  <!-- スマホ専用：下部固定アクションバー -->
+  <div class="mobile-bottom-action-bar is-hidden-tablet">
+    <button type="button" class="button is-light" onclick="saveBlogPost('draft')">
+      <span class="icon is-small"><i class="fa-solid fa-floppy-disk"></i></span>
+      <span>下書き保存</span>
+    </button>
+    <button
+      type="button"
+      class="button is-info has-text-weight-bold"
+      onclick="document.getElementById('btn-admin-publish').classList.contains('hidden') ? saveBlogPost('pending') : saveBlogPost('publish')"
+    >
+      <span class="icon is-small"><i class="fa-solid fa-paper-plane"></i></span>
+      <span>保存して申請 / 公開</span>
+    </button>
+  </div>
+
+  <script>
+    function switchMobileBlogPane(pane) {
+      const writeCol = document.getElementById('blog-col-write');
+      const metaCol = document.getElementById('blog-col-meta');
+      const tabWrite = document.getElementById('mobile-tab-write');
+      const tabMeta = document.getElementById('mobile-tab-meta');
+      if (!writeCol || !metaCol) return;
+
+      const isWrite = pane === 'write';
+      writeCol.classList.toggle('mobile-pane-hidden', !isWrite);
+      metaCol.classList.toggle('mobile-pane-hidden', isWrite);
+      tabWrite?.classList.toggle('is-active', isWrite);
+      tabMeta?.classList.toggle('is-active', !isWrite);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  </script>
   <script src="/js/common.js"></script>
   <script src="/js/portal-auth.js"></script>
   <script src="/js/blog-editor.js"></script>
