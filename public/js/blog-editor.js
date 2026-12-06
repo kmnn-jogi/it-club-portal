@@ -2,11 +2,12 @@
 // 独立型 ブログ記事エディタ スクリプト（/portal/blog-editor/index.html）
 // =============================================================
 
-let isEditorAdminMode = false;
-let currentImageInsertTarget = 'body'; // 'body' | 'cover'
-let currentImageSourceTab = 'upload'; // 'upload' | 'url'
-let selectedRawImageFile = null;
-let processedImagePayload = null; // { mimeType, base64Data, dataUrl, width, height, byteSize, resizeMode }
+let isBlogEditorAdminMode = false;
+let currentBlogImageInsertTarget = 'body'; // 'body' | 'cover'
+let currentBlogImageSourceTab = 'upload'; // 'upload' | 'url'
+let selectedBlogRawImageFile = null;
+let processedBlogImagePayload = null; // { mimeType, base64Data, dataUrl, width, height, byteSize, resizeMode }
+let savedBlogEditorRange = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
   if (!(await requirePortalAuth())) return;
@@ -14,10 +15,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await fetchPortalPublicData();
   initBlogAttributesAndTags();
-  setupImageDropzone();
+  setupBlogImageDropzone();
 
   // 幹部トークンが保存されていれば自動的に幹部モードを有効化
-  await detectAdminPrivileges();
+  await detectBlogAdminPrivileges();
 
   // URLパラメータ ?id= があれば既存記事を読み込む
   const params = new URLSearchParams(window.location.search);
@@ -28,7 +29,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 // 幹部トークン取得ヘルパー
-function getStoredAdminToken() {
+function getBlogStoredAdminToken() {
   return (
     localStorage.getItem('admin_token') ||
     sessionStorage.getItem('admin_token') ||
@@ -38,8 +39,8 @@ function getStoredAdminToken() {
 }
 
 // 幹部権限の自動判定
-async function detectAdminPrivileges() {
-  const token = getStoredAdminToken();
+async function detectBlogAdminPrivileges() {
+  const token = getBlogStoredAdminToken();
   if (!token) return;
 
   try {
@@ -47,13 +48,13 @@ async function detectAdminPrivileges() {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (res.ok) {
-      enableEditorAdminMode();
+      enableBlogEditorAdminMode();
     }
   } catch (_) {}
 }
 
-function enableEditorAdminMode() {
-  isEditorAdminMode = true;
+function enableBlogEditorAdminMode() {
+  isBlogEditorAdminMode = true;
   document.getElementById('editor-role-badge').textContent = '幹部モード';
   document.getElementById('editor-role-badge').className = 'tag is-success is-light has-text-weight-bold';
   document.getElementById('btn-unlock-admin-editor')?.classList.add('hidden');
@@ -76,7 +77,7 @@ async function promptAdminUnlockInEditor() {
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.success && data.token) {
       localStorage.setItem('admin_token', data.token);
-      enableEditorAdminMode();
+      enableBlogEditorAdminMode();
       showToast('幹部モードに切り替えました！公開範囲と検索設定を変更できます', 'success');
     } else {
       showToast(data.message || '幹部パスワードが違います', 'error');
@@ -176,7 +177,7 @@ async function loadExistingBlogPost(id) {
     document.getElementById('blog-is-pinned').checked = Number(post.is_pinned) === 1;
 
     // 公開済み記事を部員が開いた場合の警告
-    if (post.status === 'published' && !isEditorAdminMode) {
+    if (post.status === 'published' && !isBlogEditorAdminMode) {
       showToast('この記事はすでに公開済みです。内容を修正するには「幹部モード切替」が必要です。', 'info', 5000);
     }
   } catch (e) {
@@ -279,7 +280,7 @@ function insertBlogLink() {
 }
 
 function insertBlogEmbed() {
-  const raw = window.prompt('埋め込み用の iframe コード、またはYouTube等のURLを入力してください：');
+  const raw = window.prompt('埋め込み用の iframe コードを入力してください：');
   if (!raw || !raw.trim()) return;
   const trimmed = raw.trim();
   if (trimmed.startsWith('<iframe')) {
@@ -389,31 +390,29 @@ function removeBlogTableCol() {
 }
 
 // ================= 画像挿入モーダル（D1アップロード［3段階リサイズ］＆ URL指定） =================
-let savedEditorRange = null;
-
-function saveEditorSelection() {
+function saveBlogEditorSelection() {
   const editor = document.getElementById('blog-rich-editor');
   const sel = window.getSelection();
   if (editor && sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
-    savedEditorRange = sel.getRangeAt(0).cloneRange();
+    savedBlogEditorRange = sel.getRangeAt(0).cloneRange();
   }
 }
 
-function restoreEditorSelection() {
+function restoreBlogEditorSelection() {
   const editor = document.getElementById('blog-rich-editor');
   if (!editor) return;
   editor.focus();
-  if (savedEditorRange) {
+  if (savedBlogEditorRange) {
     const sel = window.getSelection();
     sel.removeAllRanges();
-    sel.addRange(savedEditorRange);
+    sel.addRange(savedBlogEditorRange);
   }
 }
 
 function openBlogImageModal(targetMode = 'body') {
-  currentImageInsertTarget = targetMode;
+  currentBlogImageInsertTarget = targetMode;
   if (targetMode === 'body') {
-    saveEditorSelection();
+    saveBlogEditorSelection();
     document.getElementById('blog-image-modal-title').textContent = '記事本文に画像を挿入';
     document.getElementById('blog-img-alt-field').classList.remove('hidden');
   } else {
@@ -422,8 +421,8 @@ function openBlogImageModal(targetMode = 'body') {
   }
 
   // リセット
-  selectedRawImageFile = null;
-  processedImagePayload = null;
+  selectedBlogRawImageFile = null;
+  processedBlogImagePayload = null;
   document.getElementById('blog-img-file-input').value = '';
   document.getElementById('blog-upload-preview-area').classList.add('hidden');
   document.getElementById('blog-img-external-url').value = '';
@@ -435,7 +434,7 @@ function openBlogImageModal(targetMode = 'body') {
 }
 
 function switchBlogImageTab(tabName) {
-  currentImageSourceTab = tabName;
+  currentBlogImageSourceTab = tabName;
   const tabUpload = document.getElementById('tab-img-src-upload');
   const tabUrl = document.getElementById('tab-img-src-url');
   const paneUpload = document.getElementById('pane-img-src-upload');
@@ -454,7 +453,7 @@ function switchBlogImageTab(tabName) {
   }
 }
 
-function setupImageDropzone() {
+function setupBlogImageDropzone() {
   const dz = document.getElementById('blog-img-dropzone');
   if (!dz) return;
 
@@ -479,30 +478,30 @@ async function handleBlogImageFileSelected(file) {
     showToast('画像ファイルを選択してください', 'error');
     return;
   }
-  selectedRawImageFile = file;
+  selectedBlogRawImageFile = file;
   await reprocessSelectedBlogImage();
 }
 
-function getSelectedResizeMode() {
+function getSelectedBlogResizeMode() {
   const checked = document.querySelector('input[name="blog-img-resize-mode"]:checked');
   return checked ? checked.value : 'light';
 }
 
 // 非リサイズ / 弱リサイズ / 強リサイズ に応じて画像を変換・サイズ計算
 async function reprocessSelectedBlogImage() {
-  if (!selectedRawImageFile) return;
+  if (!selectedBlogRawImageFile) return;
 
-  const mode = getSelectedResizeMode();
-  const file = selectedRawImageFile;
+  const mode = getSelectedBlogResizeMode();
+  const file = selectedBlogRawImageFile;
 
   try {
     if (mode === 'none') {
       // 非リサイズ：元ファイルのバイナリをそのままBase64化
-      const dataUrl = await readFileAsDataUrl(file);
+      const dataUrl = await readBlogFileAsDataUrl(file);
       const base64Data = dataUrl.split(',')[1] || '';
-      const dims = await getImageDimensions(dataUrl);
+      const dims = await getBlogImageDimensions(dataUrl);
 
-      processedImagePayload = {
+      processedBlogImagePayload = {
         mimeType: file.type,
         base64Data,
         dataUrl,
@@ -515,12 +514,12 @@ async function reprocessSelectedBlogImage() {
       // 弱リサイズ（長辺1600px / 品質0.88）または 強リサイズ（長辺800px / 品質0.72）
       const maxDim = mode === 'strong' ? 800 : 1600;
       const quality = mode === 'strong' ? 0.72 : 0.88;
-      const dataUrl = await readFileAsDataUrl(file);
-      const resized = await resizeImageWithCanvas(dataUrl, maxDim, quality);
+      const dataUrl = await readBlogFileAsDataUrl(file);
+      const resized = await resizeBlogImageWithCanvas(dataUrl, maxDim, quality);
       const base64Data = resized.dataUrl.split(',')[1] || '';
       const approxBytes = Math.round((base64Data.length * 3) / 4);
 
-      processedImagePayload = {
+      processedBlogImagePayload = {
         mimeType: resized.mimeType,
         base64Data,
         dataUrl: resized.dataUrl,
@@ -534,23 +533,23 @@ async function reprocessSelectedBlogImage() {
     // プレビュー表示更新
     const previewArea = document.getElementById('blog-upload-preview-area');
     previewArea.classList.remove('hidden');
-    document.getElementById('blog-upload-preview-img').src = processedImagePayload.dataUrl;
+    document.getElementById('blog-upload-preview-img').src = processedBlogImagePayload.dataUrl;
     document.getElementById('blog-upload-file-name').textContent = file.name;
 
     const origKB = (file.size / 1024).toFixed(1);
-    const nextKB = (processedImagePayload.byteSize / 1024).toFixed(1);
+    const nextKB = (processedBlogImagePayload.byteSize / 1024).toFixed(1);
     const modeLabel = mode === 'none' ? '非リサイズ（原寸）' : mode === 'light' ? '弱リサイズ' : '強リサイズ';
 
     document.getElementById('blog-upload-size-info').textContent =
       `[${modeLabel}] 容量: ${origKB} KB → ${nextKB} KB`;
     document.getElementById('blog-upload-dim-info').textContent =
-      `解像度: ${processedImagePayload.width} × ${processedImagePayload.height} px`;
+      `解像度: ${processedBlogImagePayload.width} × ${processedBlogImagePayload.height} px`;
   } catch (err) {
     showToast('画像の読み込み処理に失敗しました: ' + err.message, 'error');
   }
 }
 
-function readFileAsDataUrl(file) {
+function readBlogFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
@@ -559,7 +558,7 @@ function readFileAsDataUrl(file) {
   });
 }
 
-function getImageDimensions(dataUrl) {
+function getBlogImageDimensions(dataUrl) {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
@@ -568,7 +567,7 @@ function getImageDimensions(dataUrl) {
   });
 }
 
-function resizeImageWithCanvas(dataUrl, maxDimension, quality) {
+function resizeBlogImageWithCanvas(dataUrl, maxDimension, quality) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -620,8 +619,8 @@ async function confirmInsertBlogImage() {
   const altText = document.getElementById('blog-img-alt-text').value.trim() || 'ブログ画像';
   let finalImageUrl = '';
 
-  if (currentImageSourceTab === 'upload') {
-    if (!processedImagePayload) {
+  if (currentBlogImageSourceTab === 'upload') {
+    if (!processedBlogImagePayload) {
       showToast('アップロードする画像ファイルを選択してください', 'error');
       return;
     }
@@ -634,9 +633,9 @@ async function confirmInsertBlogImage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          mimeType: processedImagePayload.mimeType,
-          base64Data: processedImagePayload.base64Data,
-          resizeMode: processedImagePayload.resizeMode,
+          mimeType: processedBlogImagePayload.mimeType,
+          base64Data: processedBlogImagePayload.base64Data,
+          resizeMode: processedBlogImagePayload.resizeMode,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -659,11 +658,11 @@ async function confirmInsertBlogImage() {
 
   closeModal('blog-image-modal');
 
-  if (currentImageInsertTarget === 'cover') {
+  if (currentBlogImageInsertTarget === 'cover') {
     setBlogCoverImage(finalImageUrl);
     showToast('アイキャッチ画像を設定しました', 'success');
   } else {
-    restoreEditorSelection();
+    restoreBlogEditorSelection();
     insertBlogSnippet(`<p><img src="${escapeHtml(finalImageUrl)}" alt="${escapeHtml(altText)}" /></p><p><br></p>`);
     showToast('記事本文に画像を挿入しました', 'success');
   }
@@ -726,7 +725,7 @@ async function saveBlogPost(action) {
   const method = editId ? 'PUT' : 'POST';
 
   const headers = { 'Content-Type': 'application/json' };
-  const adminToken = getStoredAdminToken();
+  const adminToken = getBlogStoredAdminToken();
   if (adminToken) {
     headers['Authorization'] = `Bearer ${adminToken}`;
   }
