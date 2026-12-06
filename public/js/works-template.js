@@ -126,23 +126,22 @@ const WORK_PAGE_TEMPLATES = {
       <blockquote>練習で意識した点や、聴いてくれる人へのメッセージをどうぞ！</blockquote>
     `,
   },
-    report: {
-    label: '7. ランキング結果・コンテスト報告用',
+    custom_7: {
+    label: '7. 大会ランキング',
     icon: 'fa-solid fa-trophy',
     html: `
-      <&結果</h2>
-      <div><br>
-      <&
-      <&
-      <&<th>順位</th><th>名前</th><th>スコア</th></tr>
-      </thead>
-      <&
-      <&<td>１位</td><td>〇〇</td><td>１００点</td></tr>
-      <&<td>２位</td><td><span style="color: rgb(171, 177, 191); font-size: 15.68px; font-style: normal; font-weight: 400;">〇〇</span></td><td>９０点</td></tr>
-      <&<td>３位</td><td><span style="color: rgb(171, 177, 191); font-size: 15.68px; font-style: normal; font-weight: 400;">〇〇</span></td><td>８０点</td></tr>
-      </tbody>
+      <h2>結果</h2>
+      <table>
+        <thead>
+          <tr><th>順位</th><th>名前</th><th>スコア</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>１位</td><td>〇〇</td><td>100</td></tr>
+          <tr><td>２位</td><td>〇〇</td><td>90</td></tr>
+          <tr><td>3位</td><td>〇〇</td><td>80</td></tr>
+        </tbody>
       </table>
-      </div>
+      <blockquote>よく頑張りました！！</blockquote>
     `,
   },
 };
