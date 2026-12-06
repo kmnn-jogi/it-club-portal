@@ -1315,6 +1315,16 @@
                 </span>
               </button>
             </li>
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-blog" data-group="コンテンツ管理"
+                data-label="ブログ管理" onclick="switchAdminTab('tab-blog')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-newspaper"></i></span>
+                  <span>ブログ管理</span>
+                </span>
+                <span id="admin-blog-pending-badge" class="tag is-warning is-rounded is-small hidden">0</span>
+              </button>
+            </li>
           </ul>
         </div>
 
@@ -2325,6 +2335,81 @@
 
             <h3 class="title is-4 mb-3">登録済みアンケート一覧</h3>
             <div id="admin-forms-list"></div>
+          </div>
+
+          <!-- タブ: ブログ管理 -->
+          <div id="tab-blog" class="admin-tab-pane hidden">
+            <!-- 全体設定 -->
+            <div class="box mb-5">
+              <h3 class="title is-4 mb-2">
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-sliders"></i></span>
+                ブログ機能 全体設定
+              </h3>
+              <p class="is-size-7 has-text-grey mb-4">
+                ブログ機能の有効/無効を切り替えると、トップページやポータルのナビゲーションリンクも自動で表示/非表示になります。
+              </p>
+
+              <div class="filter-settings-box mb-4">
+                <div class="field mb-3">
+                  <label class="checkbox is-size-5 has-text-weight-bold">
+                    <input id="admin-setting-blog-enabled" type="checkbox" />
+                    <span class="ml-2">ブログ機能を有効にする（ON / OFF）</span>
+                  </label>
+                </div>
+                <div class="field">
+                  <label class="checkbox has-text-weight-semibold">
+                    <input id="admin-setting-blog-member-post" type="checkbox" checked />
+                    <span class="ml-1">一般部員からの記事投稿・下書き作成を許可する</span>
+                  </label>
+                  <p class="help">※オフにすると、ポータル内の「記事を書く」ボタンが非表示になり幹部のみ投稿可能になります。</p>
+                </div>
+              </div>
+
+              <button id="btn-save-blog-settings" type="button" class="button is-info" onclick="saveAdminBlogGlobalSettings()">
+                <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
+                <span>ブログ全体設定を保存する</span>
+              </button>
+            </div>
+
+            <!-- 記事一覧・承認管理 -->
+            <div class="box">
+              <div class="level mb-3">
+                <div class="level-left">
+                  <div>
+                    <h3 class="title is-4 mb-1">
+                      <span class="icon has-text-info mr-1"><i class="fa-solid fa-newspaper"></i></span>
+                      ブログ記事一覧・承認管理
+                    </h3>
+                    <p class="is-size-7 has-text-grey">部員が投稿した「承認待ち」記事の確認・認証公開や、公開範囲・検索掲載の設定ができます。</p>
+                  </div>
+                </div>
+                <div class="level-right">
+                  <div class="buttons">
+                    <div class="select is-small">
+                      <select id="admin-blog-status-filter" onchange="renderAdminBlogTable()">
+                        <option value="">すべての状態</option>
+                        <option value="pending">承認待ちのみ</option>
+                        <option value="published">公開中のみ</option>
+                        <option value="draft">下書きのみ</option>
+                        <option value="hidden">非公開のみ</option>
+                      </select>
+                    </div>
+                    <button type="button" class="button is-small is-light" onclick="loadAdminBlogData()">
+                      <span class="icon"><i class="fa-solid fa-rotate"></i></span>
+                      <span>再読み込み</span>
+                    </button>
+                    <a href="/portal/blog-editor" class="button is-small is-info">
+                      <span class="icon"><i class="fa-solid fa-pen-to-square"></i></span>
+                      <span>新規記事作成</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div id="admin-blog-list-container">
+                <p class="has-text-grey">読み込み中...</p>
+              </div>
+            </div>
           </div>
 
           <!-- タブ: サイト全体設定（メインカラー・サイト名・ロゴ・表示項目） -->

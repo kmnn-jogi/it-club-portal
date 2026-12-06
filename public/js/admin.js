@@ -100,6 +100,7 @@ async function enterAdminDashboard() {
   loadDriveRequests();
   loadHourlyViews();
   loadSystemInfo();
+  loadAdminBlogData();
 }
 
 async function loadPublicData() {
@@ -266,6 +267,8 @@ function switchAdminTab(tabId) {
     loadAdminForms();
   } else if (tabId === 'tab-settings') {
     loadAdminCalendars();
+  } else if (tabId === 'tab-blog') {
+    loadAdminBlogData();
   }
 }
 
@@ -2890,21 +2893,17 @@ function editAdminForm(id) {
 let adminBlogPostsCache = [];
 
 function getAdminAuthHeaders(extra = {}) {
-  const adminToken = (
-    localStorage.getItem('admin_token') ||
-    sessionStorage.getItem('admin_token') ||
-    localStorage.getItem('adminToken') ||
-    ''
-  ).trim();
-  const siteToken = (
-    localStorage.getItem('site_token') ||
-    sessionStorage.getItem('site_token') ||
-    adminToken
+  const token = (adminToken || sessionStorage.getItem('it_club_token') || '').trim();
+  const sToken = (
+    siteToken ||
+    localStorage.getItem('it_club_site_token') ||
+    sessionStorage.getItem('it_club_site_token') ||
+    token
   ).trim();
 
   return {
-    ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
-    ...(siteToken ? { 'X-Site-Token': siteToken } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(sToken ? { 'X-Site-Token': sToken } : {}),
     ...extra,
   };
 }
