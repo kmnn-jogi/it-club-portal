@@ -33,10 +33,13 @@ async function requirePortalAuth(options = { inlineLock: false }) {
 
 // 共通ナビバー・左スライドハンバーガーメニュー・フッターを描画
 function renderPortalShell() {
-  const path = window.location.pathname.replace(/\/+$/, '') || '/portal';
+  const path = window.location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/portal';
 
   const isCurrent = (target) => {
     if (target === '/portal/works' && (path === '/portal/works' || path === '/portal/work')) {
+      return 'is-active';
+    }
+    if (target === '/portal/blog' && (path === '/portal/blog' || path === '/portal/blog/post')) {
       return 'is-active';
     }
     return path === target ? 'is-active' : '';
@@ -83,7 +86,7 @@ function renderPortalShell() {
                   </span>
                 </a>
               </li>
-              <li>
+              <li data-portal-nav="schedule">
                 <a class="portal-drawer-link ${isCurrent('/portal/schedule')}" href="/portal/schedule">
                   <span class="portal-drawer-link-left">
                     <span class="icon is-small has-text-info"><i class="fa-regular fa-calendar-check"></i></span>
@@ -91,11 +94,27 @@ function renderPortalShell() {
                   </span>
                 </a>
               </li>
-              <li>
+              <li data-portal-nav="works">
                 <a class="portal-drawer-link ${isCurrent('/portal/works')}" href="/portal/works">
                   <span class="portal-drawer-link-left">
                     <span class="icon is-small has-text-info"><i class="fa-solid fa-code-branch"></i></span>
                     <span>作品一覧</span>
+                  </span>
+                </a>
+              </li>
+              <li data-portal-nav="blog" class="hidden">
+                <a class="portal-drawer-link ${isCurrent('/portal/blog')}" href="/portal/blog">
+                  <span class="portal-drawer-link-left">
+                    <span class="icon is-small has-text-info"><i class="fa-solid fa-newspaper"></i></span>
+                    <span>部員ブログ</span>
+                  </span>
+                </a>
+              </li>
+              <li data-portal-nav="blog-editor" class="hidden">
+                <a class="portal-drawer-link ${isCurrent('/portal/blog-editor')}" href="/portal/blog-editor">
+                  <span class="portal-drawer-link-left">
+                    <span class="icon is-small has-text-info"><i class="fa-solid fa-pen-to-square"></i></span>
+                    <span>記事を書く</span>
                   </span>
                 </a>
               </li>
@@ -157,10 +176,33 @@ function renderPortalShell() {
 
   try {
     const cached = localStorage.getItem(SITE_BRANDING_CACHE_KEY);
-    if (cached && typeof applySiteBrandingAndTheme === 'function') {
-      applySiteBrandingAndTheme(JSON.parse(cached));
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (typeof applySiteBrandingAndTheme === 'function') {
+        applySiteBrandingAndTheme(parsed);
+      }
+      updatePortalDrawerMenuVisibility(parsed);
     }
   } catch (_) {}
+}
+
+function updatePortalDrawerMenuVisibility(s = {}) {
+  const isEnabled = (val) => val === undefined || val === null || val === '' || val === '1' || val === 'true';
+  const isBlogMaster = s.blog_enabled === '1' || s.blog_enabled === 'true';
+  const isBlogShown = isBlogMaster && isEnabled(s.portal_show_blog);
+
+  const navVisibilityMap = {
+    schedule: isEnabled(s.portal_show_schedule),
+    works: isEnabled(s.portal_show_works),
+    blog: isBlogShown,
+    'blog-editor': isBlogShown && s.blog_allow_member_post !== '0',
+  };
+
+  Object.entries(navVisibilityMap).forEach(([key, show]) => {
+    document.querySelectorAll(`[data-portal-nav="${key}"]`).forEach((el) => {
+      el.classList.toggle('hidden', !show);
+    });
+  });
 }
 
 function togglePortalDrawer() {
