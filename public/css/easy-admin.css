@@ -1,5 +1,5 @@
 /* =============================================================
-   かんたん管理モード（easy-admin）専用スタイル
+   かんたん管理モード（easy-admin）専用スタイル＆切替スイッチ
    ============================================================= */
 
 /* 1. 上級者向け目印（data-adv）がついた要素をすべて非表示 */
@@ -7,7 +7,7 @@ html[data-easy-mode="1"] [data-adv] {
   display: none !important;
 }
 
-/* 2. かんたんモード専用パーツ（切り替えリンク等）の表示制御 */
+/* 2. かんたんモード専用パーツ（バッジ等）の表示制御 */
 .easy-only {
   display: none !important;
 }
@@ -15,8 +15,7 @@ html[data-easy-mode="1"] .easy-only {
   display: inline-flex !important;
 }
 
-/* 3. かんたんモード中であることが分かる控えめなバッジ装飾 */
-html[data-easy-mode="1"] .easy-mode-badge {
+.easy-mode-badge {
   background: #e0f2fe;
   color: #0369a1;
   border: 1px solid #bae6fd;
@@ -24,4 +23,75 @@ html[data-easy-mode="1"] .easy-mode-badge {
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 9999px;
+}
+
+/* 3. ハンバーガーメニュー内のオンオフスイッチ */
+.easy-switch-box {
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid rgba(14, 165, 233, 0.35);
+  background: rgba(14, 165, 233, 0.08);
+}
+
+.easy-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.easy-switch-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.easy-switch-hint {
+  font-size: 0.72rem;
+  opacity: 0.75;
+  margin-top: 0.3rem;
+}
+
+.easy-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.easy-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.easy-switch-slider {
+  position: absolute;
+  inset: 0;
+  background-color: #94a3b8;
+  border-radius: 999px;
+  transition: background-color 0.2s ease;
+}
+
+.easy-switch-slider::before {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.easy-switch input:checked + .easy-switch-slider {
+  background-color: var(--aqua-primary, #0ea5e9);
+}
+
+.easy-switch input:checked + .easy-switch-slider::before {
+  transform: translateX(20px);
 }

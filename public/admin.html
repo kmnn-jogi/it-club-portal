@@ -1175,10 +1175,27 @@
   </style>
 
   <!-- かんたん管理モード自動判定 -->
+  <!-- かんたん管理モード判定＆切替 -->
+  <link rel="stylesheet" href="/css/easy-admin.css" />
   <script>
-    if (location.pathname.includes('easy-admin') || new URLSearchParams(location.search).get('easy') === '1') {
-      document.documentElement.dataset.easyMode = '1';
-      document.write('<link rel="stylesheet" href="/css/easy-admin.css">');
+    (function () {
+      const q = new URLSearchParams(location.search).get('easy');
+      const saved = localStorage.getItem('admin_easy_mode');
+      const isEasy = q === '1' || location.pathname.includes('easy-admin') || (q !== '0' && saved === '1');
+      if (isEasy) document.documentElement.dataset.easyMode = '1';
+    })();
+    function toggleEasyMode(isEasy) {
+      if (isEasy) {
+        document.documentElement.dataset.easyMode = '1';
+        localStorage.setItem('admin_easy_mode', '1');
+        const sec = document.getElementById('tab-security');
+        if (sec && !sec.classList.contains('hidden') && typeof switchAdminTab === 'function') {
+          switchAdminTab('tab-news');
+        }
+      } else {
+        delete document.documentElement.dataset.easyMode;
+        localStorage.setItem('admin_easy_mode', '0');
+      }
     }
   </script>
 </head>
@@ -1240,7 +1257,6 @@
           </a>
           <span class="tag is-info is-light has-text-weight-semibold ml-3 is-hidden-mobile">幹部管理ダッシュボード</span>
           <span class="easy-only easy-mode-badge ml-2">かんたんモード</span>
-          <a href="/admin" class="easy-only button is-small is-light ml-2">詳細版へ切替</a>
         </div>
 
         <div class="buttons mb-0">
@@ -1270,6 +1286,23 @@
           </span>
           <button type="button" class="delete" aria-label="閉じる" onclick="closeAdminSidebarMobile()"></button>
         </div>
+
+        <!-- かんたんモード オンオフスイッチ -->
+        <div class="easy-switch-box mb-4">
+          <label class="easy-switch-row" for="easy-mode-toggle">
+            <span class="easy-switch-label">
+              <i class="fa-solid fa-wand-magic-sparkles has-text-info mr-1"></i>かんたんモード
+            </span>
+            <span class="easy-switch">
+              <input type="checkbox" id="easy-mode-toggle" onchange="toggleEasyMode(this.checked)" />
+              <span class="easy-switch-slider"></span>
+            </span>
+          </label>
+          <p class="easy-switch-hint">ON：基本操作のみ / OFF：全機能表示</p>
+        </div>
+        <script>
+          document.getElementById('easy-mode-toggle').checked = document.documentElement.dataset.easyMode === '1';
+        </script>
 
         <!-- カテゴリ1: コンテンツ管理 -->
         <div class="admin-sidebar-group">
