@@ -1393,51 +1393,262 @@ async function loadHourlyViews() {
 
 
 // Cloudflare Pages デプロイバージョン情報の取得と描画
+// Cloudflare Pages デプロイ情報・D1使用状況の取得と描画
+let latestDeployInfoCache = null;
+
 async function loadSystemInfo() {
   const tbody = document.getElementById('system-info-tbody');
+  const d1Container = document.getElementById('d1-usage-container');
   try {
     const res = await memberFetch('/api/admin/system-info');
     if (!res.ok) return;
     const info = await res.json();
+    latestDeployInfoCache = info;
+
+    const shaShort = info.cfPagesCommitSha || '不明';
+    const shaFull = info.cfPagesCommitShaFull || '';
 
     tbody.innerHTML = `
       <tr>
-        <th style="width: 30%;">デプロイバージョン（Commit SHA）</th>
+        <th style="width: 28%;">デプロイバージョン（Commit SHA）</th>
         <td>
-          <code>${escapeHtml(info.cfPagesCommitSha)}</code>
-          ${info.cfPagesCommitShaFull ? `<span class="is-size-7 has-text-grey ml-2">(${escapeHtml(info.cfPagesCommitShaFull)})</span>` : ''}
+          <div class="is-flex is-align-items-center is-justify-content-space-between is-flex-wrap-wrap" style="gap: 0.5rem;">
+            <div>
+              <code>${escapeHtml(shaShort)}</code>
+              ${shaFull ? `<span class="is-size-7 has-text-grey ml-2">(${escapeHtml(shaFull)})</span>` : ''}
+            </div>
+            <button type="button" class="button is-small is-info" onclick="openDeployDetailModal()">
+              <span class="icon is-small"><i class="fa-solid fa-code-compare"></i></span>
+              <span>詳細・変更コードを見る</span>
+            </button>
+          </div>
         </td>
       </tr>
       <tr>
         <th>Commit メッセージ</th>
         <td>
-          ${info.cfPagesCommitMessage
-        ? `<strong>${escapeHtml(info.cfPagesCommitMessage)}</strong>`
-        : '<span class="has-text-grey">（環境変数未設定のためSHAのみ表示）</span>'
-      }
+          ${
+            info.cfPagesCommitMessage
+              ? `<strong>${escapeHtml(info.cfPagesCommitMessage)}</strong>`
+              : '<span class="has-text-grey">（取得できませんでした：環境変数 GITHUB_REPO を設定すると自動取得されます）</span>'
+          }
         </td>
       </tr>
       <tr>
-        <th>デプロイ日時（JST）</th>
+        <th>デプロイ / コミット日時（JST）</th>
         <td>
-          ${info.cfPagesDeployedAt
-        ? `<strong>${escapeHtml(info.cfPagesDeployedAt)}</strong>`
-        : '<span class="has-text-grey">（日時情報なし）</span>'
-      }
+          ${
+            info.cfPagesDeployedAt
+              ? `<strong>${escapeHtml(info.cfPagesDeployedAt)}</strong>`
+              : '<span class="has-text-grey">（日時情報なし）</span>'
+          }
+          ${info.commitAuthor ? `<span class="tag is-light ml-2">作成者: ${escapeHtml(info.commitAuthor)}</span>` : ''}
         </td>
       </tr>
       <tr>
         <th>デプロイブランチ</th>
-        <td><code>${escapeHtml(info.cfPagesBranch)}</code></td>
+        <td><code>${escapeHtml(info.cfPagesBranch || '不明')}</code></td>
       </tr>
       <tr>
         <th>デプロイURL</th>
-        <td><a href="${escapeHtml(info.cfPagesUrl)}" target="_blank" rel="noopener">${escapeHtml(info.cfPagesUrl)}</a></td>
+        <td><a href="${escapeHtml(info.cfPagesUrl || '#')}" target="_blank" rel="noopener">${escapeHtml(info.cfPagesUrl || '')}</a></td>
       </tr>
     `;
+
+    // D1データベース使用状況の描画
+    if (d1Container) {
+      renderD1UsageInfo(info.d1Usage, d1Container);
+    }
   } catch (e) {
     tbody.innerHTML = '<tr><td class="has-text-danger">デプロイ情報の取得に失敗しました。</td></tr>';
+    if (d1Container) {
+      d1Container.innerHTML = '<p class="has-text-danger">D1使用状況の取得に失敗しました。</p>';
+    }
   }
+}
+
+function renderD1UsageInfo(d1, container) {
+  if (!d1) {
+    container.innerHTML = '<p class="has-text-grey">D1使用状況データがありません。</p>';
+    return;
+  }
+
+  const usedBytes = Number(d1.usedBytes || 0);
+  const limitBytes = Number(d1.limitBytes || 5 * 1024 * 1024 * 1024); // 無料枠 5GB
+  const percent = Math.min(100, (usedBytes / limitBytes) * 100);
+  const formatSize = (bytes) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(3)} GB`;
+  };
+
+  const tables = d1.tables || [];
+  const totalRows = tables.reduce((sum, t) => sum + Number(t.rowCount || 0), 0);
+
+  container.innerHTML = `
+    <div class="columns is-multiline mb-3">
+      <div class="column is-4">
+        <div class="notification is-info is-light p-3 mb-0">
+          <p class="is-size-7 has-text-grey">現在のデータベース使用容量</p>
+          <p class="title is-4 mb-1">${formatSize(usedBytes)}</p>
+          <p class="is-size-7">無料枠上限（5.00 GB）の <strong>${percent.toFixed(4)}%</strong></p>
+        </div>
+      </div>
+      <div class="column is-4">
+        <div class="notification is-light p-3 mb-0">
+          <p class="is-size-7 has-text-grey">テーブル数 / 総レコード数</p>
+          <p class="title is-4 mb-1">${tables.length} <span class="is-size-6">テーブル</span> / ${totalRows.toLocaleString()} <span class="is-size-6">件</span></p>
+          <p class="is-size-7 has-text-grey">ページサイズ: ${d1.pageSize || 4096} B × ${d1.pageCount || 0} ページ</p>
+        </div>
+      </div>
+      <div class="column is-4">
+        <div class="notification is-light p-3 mb-0">
+          <p class="is-size-7 has-text-grey mb-1">ストレージ使用率</p>
+          <progress class="progress is-info mb-2" value="${percent}" max="100">${percent.toFixed(2)}%</progress>
+          <p class="is-size-7 has-text-grey">残り空き容量: 約 ${formatSize(Math.max(0, limitBytes - usedBytes))}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table class="table is-fullwidth is-striped is-narrow is-hoverable">
+        <thead>
+          <tr>
+            <th>テーブル名</th>
+            <th class="has-text-right">保存レコード数</th>
+            <th class="has-text-right">構成割合</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${
+            tables.length === 0
+              ? '<tr><td colspan="3" class="has-text-grey">テーブルが見つかりません</td></tr>'
+              : tables
+                  .map((t) => {
+                    const cnt = Number(t.rowCount || 0);
+                    const ratio = totalRows > 0 ? ((cnt / totalRows) * 100).toFixed(1) : '0.0';
+                    return `
+                      <tr>
+                        <td><code>${escapeHtml(t.name)}</code></td>
+                        <td class="has-text-right"><strong>${cnt.toLocaleString()}</strong> 件</td>
+                        <td class="has-text-right is-size-7 has-text-grey">${ratio}%</td>
+                      </tr>
+                    `;
+                  })
+                  .join('')
+          }
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// デプロイ詳細・コード変更差分モーダルを開く
+async function openDeployDetailModal() {
+  const bodyEl = document.getElementById('deploy-detail-modal-body');
+  if (!bodyEl) return;
+
+  openModal('deploy-detail-modal');
+  bodyEl.innerHTML = '<p class="has-text-grey"><i class="fa-solid fa-spinner fa-spin mr-2"></i>GitHubから変更コード差分を取得中...</p>';
+
+  try {
+    const res = await memberFetch('/api/admin/deploy-detail');
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok || !data.success) {
+      bodyEl.innerHTML = `
+        <div class="notification is-warning is-light">
+          <p class="has-text-weight-bold mb-1">変更コード差分を取得できませんでした</p>
+          <p class="is-size-7">${escapeHtml(data.message || 'Cloudflare Pages の環境変数に GITHUB_REPO（例: user/repo）を設定してください。')}</p>
+        </div>
+      `;
+      return;
+    }
+
+    const files = data.files || [];
+    const stats = data.stats || { additions: 0, deletions: 0, total: 0 };
+
+    bodyEl.innerHTML = `
+      <div class="box p-4 mb-4" style="border-left: 4px solid var(--aqua-primary, #0ea5e9);">
+        <div class="tags mb-2">
+          <span class="tag is-info is-light">SHA: ${escapeHtml((data.sha || '').slice(0, 7))}</span>
+          <span class="tag is-success is-light">+${stats.additions} 追加行</span>
+          <span class="tag is-danger is-light">-${stats.deletions} 削除行</span>
+          <span class="tag is-light">変更ファイル: ${files.length} 件</span>
+        </div>
+        <p class="title is-5 mb-2" style="white-space: pre-wrap;">${escapeHtml(data.message || '')}</p>
+        <p class="is-size-7 has-text-grey">
+          作成者: <strong>${escapeHtml(data.author || '-')}</strong> ／ 日時: <strong>${escapeHtml(data.dateJst || '-')}</strong>
+          ${data.htmlUrl ? ` ／ <a href="${escapeHtml(data.htmlUrl)}" target="_blank" rel="noopener">GitHubで開く <i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : ''}
+        </p>
+      </div>
+
+      <h4 class="title is-5 mb-3">変更されたファイルとコード差分（${files.length}ファイル）</h4>
+      ${
+        files.length === 0
+          ? '<p class="has-text-grey">変更されたファイルはありません。</p>'
+          : files
+              .map((f, idx) => {
+                const statusBadge =
+                  f.status === 'added'
+                    ? '<span class="tag is-success is-small">新規追加</span>'
+                    : f.status === 'removed'
+                    ? '<span class="tag is-danger is-small">削除</span>'
+                    : f.status === 'renamed'
+                    ? '<span class="tag is-warning is-small">名前変更</span>'
+                    : '<span class="tag is-info is-small">変更</span>';
+
+                return `
+                  <details class="box p-3 mb-3" ${idx < 3 ? 'open' : ''}>
+                    <summary style="cursor: pointer; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                      <span style="word-break: break-all;">
+                        ${statusBadge}
+                        <code class="ml-1">${escapeHtml(f.filename)}</code>
+                      </span>
+                      <span class="is-size-7" style="flex-shrink: 0;">
+                        <span class="has-text-success">+${f.additions}</span> /
+                        <span class="has-text-danger">-${f.deletions}</span>
+                      </span>
+                    </summary>
+                    <div class="mt-3" style="overflow-x: auto;">
+                      ${renderDiffPatchHtml(f.patch)}
+                    </div>
+                  </details>
+                `;
+              })
+              .join('')
+      }
+    `;
+  } catch (err) {
+    bodyEl.innerHTML = `<div class="notification is-danger is-light">通信エラーが発生しました: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function renderDiffPatchHtml(patch) {
+  if (!patch) {
+    return '<p class="is-size-7 has-text-grey">（バイナリファイルまたは差分が大きすぎるため表示を省略しました）</p>';
+  }
+  const lines = patch.split('\n');
+  const htmlLines = lines
+    .map((line) => {
+      let bg = 'transparent';
+      let color = '#e2e8f0';
+      if (line.startsWith('@@')) {
+        bg = 'rgba(56, 189, 248, 0.18)';
+        color = '#7dd3fc';
+      } else if (line.startsWith('+')) {
+        bg = 'rgba(34, 197, 94, 0.22)';
+        color = '#86efac';
+      } else if (line.startsWith('-')) {
+        bg = 'rgba(239, 68, 68, 0.22)';
+        color = '#fca5a5';
+      }
+      return `<div style="background:${bg}; color:${color}; padding: 1px 8px; white-space: pre; font-family: monospace; font-size: 0.8rem;">${escapeHtml(line || ' ')}</div>`;
+    })
+    .join('');
+
+  return `<div style="background: #0f172a; border-radius: 8px; padding: 0.5rem 0; max-height: 360px; overflow: auto;">${htmlLines}</div>`;
 }
 
 

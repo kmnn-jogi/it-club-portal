@@ -2931,8 +2931,52 @@
               </div>
             </div>
           </div>
+          <!-- D1 データベース使用状況 -->
+          <div class="box mt-5">
+            <div class="level mb-3">
+              <div class="level-left">
+                <div>
+                  <h3 class="title is-4 mb-1">
+                    <span class="icon has-text-info mr-2"><i class="fa-solid fa-database"></i></span>
+                    D1 データベース使用状況
+                  </h3>
+                  <p class="is-size-7 has-text-grey">データベースの現在の消費容量と各テーブルの保存件数です</p>
+                </div>
+              </div>
+              <div class="level-right">
+                <button class="button is-small is-light" onclick="loadSystemInfo()">
+                  <span class="icon"><i class="fa-solid fa-rotate"></i></span>
+                  <span>更新</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="d1-usage-container">
+              <p class="has-text-grey">データベース情報を読み込み中...</p>
+            </div>
+          </div>
+
         </div>
       </main>
+      <!-- ================= モーダル：デプロイ変更内容・コード差分詳細 ================= -->
+      <div id="deploy-detail-modal" class="modal">
+        <div class="modal-background" onclick="closeModal('deploy-detail-modal')"></div>
+        <div class="modal-card" style="max-width: 920px; width: calc(100vw - 1.5rem);">
+          <header class="modal-card-head">
+            <p class="modal-card-title">
+              <span class="icon has-text-info mr-1"><i class="fa-solid fa-code-commit"></i></span>
+              デプロイ変更詳細・コード差分
+            </p>
+            <button class="delete" aria-label="close" onclick="closeModal('deploy-detail-modal')"></button>
+          </header>
+          <section class="modal-card-body" id="deploy-detail-modal-body">
+            <p class="has-text-grey">変更履歴を読み込み中...</p>
+          </section>
+          <footer class="modal-card-foot is-justify-content-flex-end">
+            <button class="button" onclick="closeModal('deploy-detail-modal')">閉じる</button>
+          </footer>
+        </div>
+      </div>
     </div>
 
     <!-- ================= フッター（Built with Gemini 表記） ================= -->

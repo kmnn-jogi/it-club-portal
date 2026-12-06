@@ -1506,31 +1506,38 @@ export async function onRequest(context) {
       return json({ date: todayStr, total, hourly });
     }
 
-    // 11. Cloudflare Pages デプロイバージョン情報
+    // 11. Cloudflare Pages デプロイバージョン情報 ＋ D1使用状況
     if (path === '/admin/system-info' && method === 'GET') {
       try {
         const branch = env.CF_PAGES_BRANCH || 'main';
         const fullSha = env.CF_PAGES_COMMIT_SHA || '';
         const shortSha = fullSha ? fullSha.slice(0, 7) : '未取得';
-        const commitMessage = env.CF_PAGES_COMMIT_MESSAGE || '情報なし';
         const pagesUrl = env.CF_PAGES_URL || '';
-        const deployedAtRaw = env.CF_PAGES_DEPLOYED_AT || '';
 
-        let deployedAtJst = '';
-        if (deployedAtRaw) {
-          const parsedDate = new Date(deployedAtRaw);
+        const [d1Usage, ghResult] = await Promise.all([
+          getD1DatabaseUsage(env.DB),
+          fetchGitHubCommitInfo(env),
+        ]);
+
+        const gh = ghResult?.data || null;
+
+        let deployedAtJst = gh?.dateJst || '';
+        if (!deployedAtJst && env.CF_PAGES_DEPLOYED_AT) {
+          const parsedDate = new Date(env.CF_PAGES_DEPLOYED_AT);
           deployedAtJst = !Number.isNaN(parsedDate.getTime())
             ? parsedDate.toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
-            : deployedAtRaw;
+            : env.CF_PAGES_DEPLOYED_AT;
         }
 
         return json({
           cfPagesBranch: branch,
           cfPagesCommitSha: shortSha,
           cfPagesCommitShaFull: fullSha,
-          cfPagesCommitMessage: commitMessage,
+          cfPagesCommitMessage: gh?.message || env.CF_PAGES_COMMIT_MESSAGE || '',
           cfPagesDeployedAt: deployedAtJst,
+          commitAuthor: gh?.author || '',
           cfPagesUrl: pagesUrl,
+          d1Usage,
         });
       } catch (e) {
         return json({
@@ -1539,8 +1546,27 @@ export async function onRequest(context) {
           cfPagesCommitMessage: e.message,
           cfPagesDeployedAt: '-',
           cfPagesUrl: '',
+          d1Usage: null,
         });
       }
+    }
+
+    // 11-2. デプロイ変更詳細・コード差分（GitHub Commit Diff）取得
+    if (path === '/admin/deploy-detail' && method === 'GET') {
+      const ghResult = await fetchGitHubCommitInfo(env);
+      if (!ghResult || !ghResult.ok) {
+        return json(
+          {
+            success: false,
+            message: ghResult?.error || '変更コード差分を取得できませんでした。',
+          },
+          400
+        );
+      }
+      return json({
+        success: true,
+        ...ghResult.data,
+      });
     }
 
     // 12. リンクプロフィール用リンク一覧の取得・追加・並び替え・編集・削除
@@ -1936,4 +1962,162 @@ function parseIcalEvents(icsText, calMeta = {}) {
   }
 
   return events;
+}
+
+// =============================================================
+// D1 データベース使用状況・テーブル別レコード数取得
+// =============================================================
+async function getD1DatabaseUsage(db) {
+  const tablesRes = await db
+    .prepare(
+      `SELECT name FROM sqlite_master
+       WHERE type = 'table'
+         AND name NOT LIKE 'sqlite_%'
+         AND name NOT LIKE '_cf_%'
+       ORDER BY name ASC`
+    )
+    .all();
+
+  const tables = [];
+  let estimatedDataBytes = 0;
+
+  for (const row of tablesRes.results || []) {
+    const tableName = String(row.name);
+    const safeName = tableName.replace(/"/g, '""');
+
+    const countRow = await db.prepare(`SELECT COUNT(*) AS cnt FROM "${safeName}"`).first();
+    const rowCount = Number(countRow?.cnt || 0);
+    tables.push({
+      name: tableName,
+      rowCount,
+    });
+
+    // PRAGMA が制限される環境向けに実データバイト数も計算
+    if (rowCount > 0) {
+      try {
+        const colsRes = await db.prepare(`PRAGMA table_info("${safeName}")`).all();
+        const colExprs = (colsRes.results || []).map(
+          (c) => `COALESCE(LENGTH(CAST("${String(c.name).replace(/"/g, '""')}" AS BLOB)), 0)`
+        );
+        if (colExprs.length > 0) {
+          const sizeRow = await db
+            .prepare(`SELECT COALESCE(SUM(${colExprs.join(' + ')}), 0) AS total_bytes FROM "${safeName}"`)
+            .first();
+          estimatedDataBytes += Number(sizeRow?.total_bytes || 0);
+        }
+      } catch (_) {
+        // 個別サイズ計算失敗時はスキップ
+      }
+    }
+  }
+
+  let pageCount = 0;
+  let pageSize = 4096;
+  let usedBytes = 0;
+
+  try {
+    const pageCountRow = await db.prepare('PRAGMA page_count').first();
+    const pageSizeRow = await db.prepare('PRAGMA page_size').first();
+    pageCount = Number(pageCountRow?.page_count || 0);
+    pageSize = Number(pageSizeRow?.page_size || 4096);
+    if (pageCount > 0) {
+      usedBytes = pageCount * pageSize;
+    }
+  } catch (_) {
+    // Cloudflare D1 本番で PRAGMA page_count が制限された場合はフォールバック
+  }
+
+  if (usedBytes === 0 && estimatedDataBytes > 0) {
+    usedBytes = estimatedDataBytes;
+    pageCount = Math.max(1, Math.ceil(usedBytes / pageSize));
+  }
+
+  return {
+    usedBytes,
+    limitBytes: 5 * 1024 * 1024 * 1024, // Cloudflare D1 無料枠 5GB
+    pageCount,
+    pageSize,
+    tables,
+  };
+}
+
+// =============================================================
+// GitHub API からコミットメッセージ・日時・コード差分を取得
+// =============================================================
+async function fetchGitHubCommitInfo(env) {
+  const sha = (env.CF_PAGES_COMMIT_SHA || '').trim();
+  const repo = (env.GITHUB_REPO || '').trim(); // 例: "username/repo-name"
+
+  if (!sha) {
+    return {
+      ok: false,
+      error: 'CF_PAGES_COMMIT_SHA が取得できません（ローカル環境ではなく Cloudflare Pages 本番環境で動作します）。',
+    };
+  }
+  if (!repo) {
+    return {
+      ok: false,
+      error: 'Cloudflare Pages の環境変数に GITHUB_REPO（例: ユーザー名/リポジトリ名）が設定されていません。',
+    };
+  }
+
+  const headers = {
+    'User-Agent': 'Cloudflare-Pages-Admin-Dashboard',
+    Accept: 'application/vnd.github.v3+json',
+  };
+  if (env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${env.GITHUB_TOKEN.trim()}`;
+  }
+
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/commits/${sha}`, { headers });
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: `GitHub API エラー (HTTP ${res.status}): リポジトリ名（${repo}）が正しいか、Privateリポジトリの場合は GITHUB_TOKEN が設定されているか確認してください。`,
+      };
+    }
+
+    const commitData = await res.json();
+    const rawDate = commitData?.commit?.author?.date || commitData?.commit?.committer?.date || '';
+    let dateJst = '';
+    if (rawDate) {
+      const d = new Date(rawDate);
+      if (!Number.isNaN(d.getTime())) {
+        dateJst = new Intl.DateTimeFormat('ja-JP', {
+          timeZone: 'Asia/Tokyo',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }).format(d);
+      }
+    }
+
+    return {
+      ok: true,
+      data: {
+        sha: commitData.sha,
+        message: commitData?.commit?.message || '',
+        author: commitData?.commit?.author?.name || commitData?.author?.login || '',
+        dateJst,
+        htmlUrl: commitData.html_url || '',
+        stats: commitData.stats || { additions: 0, deletions: 0, total: 0 },
+        files: (commitData.files || []).map((f) => ({
+          filename: f.filename,
+          status: f.status,
+          additions: f.additions,
+          deletions: f.deletions,
+          patch: f.patch || '',
+        })),
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: `GitHub API 通信エラー: ${err.message}`,
+    };
+  }
 }
