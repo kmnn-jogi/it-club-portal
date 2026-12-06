@@ -126,6 +126,25 @@ const WORK_PAGE_TEMPLATES = {
       <blockquote>練習で意識した点や、聴いてくれる人へのメッセージをどうぞ！</blockquote>
     `,
   },
+    report: {
+    label: '7. カスタムテスト',
+    icon: 'fa-solid fa-trophy',
+    html: `
+      <&結果</h2>
+      <div><br>
+      <&
+      <&
+      <&<th>順位</th><th>名前</th><th>スコア</th></tr>
+      </thead>
+      <&
+      <&<td>１位</td><td>〇〇</td><td>１００点</td></tr>
+      <&<td>２位</td><td><span style="color: rgb(171, 177, 191); font-size: 15.68px; font-style: normal; font-weight: 400;">〇〇</span></td><td>９０点</td></tr>
+      <&<td>３位</td><td><span style="color: rgb(171, 177, 191); font-size: 15.68px; font-style: normal; font-weight: 400;">〇〇</span></td><td>８０点</td></tr>
+      </tbody>
+      </table>
+      </div>
+    `,
+  },
 };
 
 // ================= リッチエディタ共通：表の挿入・行/列の増減 =================
