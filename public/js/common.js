@@ -774,7 +774,6 @@ function renderUnifiedSiteNavbar(s = {}) {
   const isBlogMasterEnabled = s.blog_enabled === '1' || s.blog_enabled === 'true';
 
   const siteName = (s.site_name || '').trim() || '情報技術部';
-  const siteSubtitle = (s.site_subtitle || '').trim() || 'スケジュール・共有ドライブ・作品一覧';
   const logoMode = s.site_logo_mode === 'image' ? 'image' : 'icon';
   const logoIcon = (s.site_logo_icon || '').trim() || 'fa-solid fa-laptop-code';
   const logoImage = (s.site_logo_image || '').trim();
@@ -877,7 +876,7 @@ function renderUnifiedSiteNavbar(s = {}) {
       </a>`;
   }
 
-  // 上部ナビバー本体
+  // 上部ナビバー本体（サブタイトルなし・アイコンとサイト名のみ）
   host.innerHTML = `
     <nav class="navbar has-shadow" role="navigation" aria-label="main navigation">
       <div class="container" style="display: flex; align-items: center; justify-content: space-between; padding: 0.55rem 1rem; gap: 0.5rem;">
@@ -887,18 +886,9 @@ function renderUnifiedSiteNavbar(s = {}) {
           </button>
           <a href="${brandHref}" style="display: flex; align-items: center; gap: 0.55rem; color: inherit; text-decoration: none; min-width: 0;">
             <span class="icon is-medium has-text-info" style="flex-shrink: 0;">${logoVisualHtml}</span>
-            <div style="min-width: 0; line-height: 1.25;">
-              <div class="has-text-weight-bold is-size-5" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                ${escapeHtml(siteName)}
-              </div>
-              ${
-                isPortal
-                  ? `<div class="is-size-7 has-text-grey is-hidden-mobile" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                       ${escapeHtml(siteSubtitle)}
-                     </div>`
-                  : ''
-              }
-            </div>
+            <span class="has-text-weight-bold is-size-5" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              ${escapeHtml(siteName)}
+            </span>
           </a>
         </div>
         <div style="flex-shrink: 0;">
