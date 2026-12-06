@@ -2205,28 +2205,6 @@ document.addEventListener('DOMContentLoaded', () => {
   renderBioPresetButtons();
 });
 
-function applyBioPreset(presetKey) {
-  const p = BIO_DESIGN_PRESETS[presetKey];
-  if (!p) return;
-
-  document.getElementById('set-bio-bg-mode').value = p.bgMode;
-  document.getElementById('set-bio-bg-color').value = p.bgColor;
-  document.getElementById('set-bio-bg-color-text').value = p.bgColor;
-  document.getElementById('set-bio-bg-color2').value = p.bgColor2;
-  document.getElementById('set-bio-bg-color2-text').value = p.bgColor2;
-  document.getElementById('set-bio-text-color').value = p.textColor;
-  document.getElementById('set-bio-theme').value = p.theme;
-  document.getElementById('set-bio-button-style').value = p.buttonStyle;
-  document.getElementById('set-bio-avatar-shape').value = p.avatarShape;
-  document.getElementById('set-bio-avatar-border').value = p.avatarBorder;
-  document.getElementById('set-bio-layout-mode').value = p.layoutMode;
-  document.getElementById('set-bio-font-style').value = p.fontStyle;
-  document.getElementById('set-bio-hover-effect').value = p.hoverEffect;
-
-  updateBioPreview();
-  showToast('デザインプリセットを適用しました（「保存する」で公開反映されます）', 'info', 2600);
-}
-
 function renderBioProfileSettingsToForm(s) {
   const elEnabled = document.getElementById('set-bio-enabled');
   if (!elEnabled) return;
