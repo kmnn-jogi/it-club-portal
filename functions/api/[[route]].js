@@ -197,6 +197,36 @@ async function ensureSchema(db) {
     )`
   ).run();
 
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS blog_media (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      mime_type TEXT NOT NULL,
+      data_base64 TEXT NOT NULL,
+      resize_mode TEXT DEFAULT 'light',
+      created_at TEXT DEFAULT ''
+    )`
+  ).run();
+
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS blog_posts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      summary TEXT DEFAULT '',
+      content TEXT DEFAULT '',
+      cover_image TEXT DEFAULT '',
+      author TEXT NOT NULL,
+      attribute_id INTEGER,
+      tags TEXT DEFAULT '',
+      status TEXT DEFAULT 'draft',
+      visibility TEXT DEFAULT 'member',
+      allow_search_index INTEGER DEFAULT 1,
+      is_pinned INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT '',
+      updated_at TEXT DEFAULT '',
+      published_at TEXT DEFAULT ''
+    )`
+  ).run();
+
   for (const q of alterQueries) {
     try {
       await db.prepare(q).run();
@@ -607,6 +637,8 @@ export async function onRequest(context) {
         'index_show_sns',
         'index_show_portal_link',
         'direct_portal_mode',
+        'blog_enabled',
+        'blog_allow_member_post',
       ];
       const placeholders = brandingKeys.map(() => '?').join(', ');
       const res = await env.DB.prepare(
@@ -620,13 +652,92 @@ export async function onRequest(context) {
       return json({ branding });
     }
 
-    // ================= ここから下はサイト閲覧権限必須 =================
-    if (!(await isMemberAuthorized())) {
-      return json({ error: 'Site Locked' }, 401);
+    // 0-5. 一般公開ブログ一覧・記事詳細取得（パスワード不要・公開記事のみ）
+    if (path === '/blog/public' && method === 'GET') {
+      const enabledRow = await env.DB.prepare("SELECT value FROM settings WHERE key = 'blog_enabled'").first();
+      const isEnabled = enabledRow?.value === '1' || enabledRow?.value === 'true';
+      if (!isEnabled) {
+        return json({ enabled: false, posts: [] });
+      }
+
+      const postsRes = await env.DB.prepare(
+        `SELECT b.id, b.title, b.summary, b.cover_image, b.author, b.attribute_id, b.tags,
+                b.is_pinned, b.created_at, b.updated_at, b.published_at,
+                a.name AS attribute_name, a.color AS attribute_color
+         FROM blog_posts b
+         LEFT JOIN work_attributes a ON b.attribute_id = a.id
+         WHERE b.status = 'published' AND b.visibility = 'public'
+         ORDER BY b.is_pinned DESC, b.published_at DESC, b.id DESC`
+      ).all();
+
+      return json({
+        enabled: true,
+        posts: postsRes.results || [],
+      });
     }
 
-    // 2. 公開データ一括取得（本日の時間帯別閲覧数をカウント）
-    if (path === '/public-data' && method === 'GET') {
+    if (path.startsWith('/blog/public/') && method === 'GET') {
+      const enabledRow = await env.DB.prepare("SELECT value FROM settings WHERE key = 'blog_enabled'").first();
+      const isEnabled = enabledRow?.value === '1' || enabledRow?.value === 'true';
+      if (!isEnabled) {
+        return json({ enabled: false, error: 'Blog Disabled' }, 403);
+      }
+
+      const id = path.split('/').pop();
+      const post = await env.DB.prepare(
+        `SELECT b.*, a.name AS attribute_name, a.color AS attribute_color
+         FROM blog_posts b
+         LEFT JOIN work_attributes a ON b.attribute_id = a.id
+         WHERE b.id = ?`
+      )
+        .bind(id)
+        .first();
+
+      if (!post || post.status !== 'published') {
+        return json({ error: '記事が見つかりません' }, 404);
+      }
+
+      if (post.visibility !== 'public') {
+        return json(
+          {
+            requiresMemberAuth: true,
+            title: post.title,
+            message: 'この記事は部員限定公開です。ポータルパスワードでログインしてください。',
+          },
+          401
+        );
+      }
+
+      return json({ enabled: true, post });
+    }
+
+    // 0-6. D1 保存画像の配信エンドポイント（ブラウザキャッシュ対応）
+    if (path.startsWith('/blog/media/') && method === 'GET') {
+      const id = path.split('/').pop();
+      const media = await env.DB.prepare('SELECT mime_type, data_base64 FROM blog_media WHERE id = ?')
+        .bind(id)
+        .first();
+
+      if (!media || !media.data_base64) {
+        return new Response('Not Found', { status: 404 });
+      }
+
+      const binaryStr = atob(media.data_base64);
+      const bytes = new Uint8Array(binaryStr.length);
+      for (let i = 0; i < binaryStr.length; i++) {
+        bytes[i] = binaryStr.charCodeAt(i);
+      }
+
+      return new Response(bytes, {
+        headers: {
+          'Content-Type': media.mime_type || 'image/webp',
+          'Cache-Control': 'public, max-age=31536000, immutable',
+        },
+      });
+    }
+
+    // ================= ここから下はサイト閲覧権限必須 =================
+    if (!(await isMemberAuthorized())) {
       const nowJst = new Date(Date.now() + 9 * 60 * 60 * 1000);
       const todayStr = nowJst.toISOString().slice(0, 10);
       const currentHour = nowJst.getUTCHours();
@@ -1062,6 +1173,260 @@ export async function onRequest(context) {
       return json({ success: true });
     }
 
+    // 4-3. 部員ポータル用 ブログ一覧・詳細・作成・編集・D1画像アップロード
+    if (path === '/portal/blog' && method === 'GET') {
+      const sRes = await env.DB.prepare(
+        "SELECT key, value FROM settings WHERE key IN ('blog_enabled', 'blog_allow_member_post')"
+      ).all();
+      const s = {};
+      (sRes.results || []).forEach((r) => (s[r.key] = r.value));
+
+      const isEnabled = s.blog_enabled === '1' || s.blog_enabled === 'true';
+      if (!isEnabled && !isAdminAuthorized()) {
+        return json({ enabled: false, posts: [], drafts: [] }, 403);
+      }
+
+      const publishedRes = await env.DB.prepare(
+        `SELECT b.id, b.title, b.summary, b.cover_image, b.author, b.attribute_id, b.tags,
+                b.status, b.visibility, b.allow_search_index, b.is_pinned,
+                b.created_at, b.updated_at, b.published_at,
+                a.name AS attribute_name, a.color AS attribute_color
+         FROM blog_posts b
+         LEFT JOIN work_attributes a ON b.attribute_id = a.id
+         WHERE b.status = 'published'
+         ORDER BY b.is_pinned DESC, b.published_at DESC, b.id DESC`
+      ).all();
+
+      const draftsRes = await env.DB.prepare(
+        `SELECT b.id, b.title, b.summary, b.cover_image, b.author, b.attribute_id, b.tags,
+                b.status, b.visibility, b.created_at, b.updated_at,
+                a.name AS attribute_name, a.color AS attribute_color
+         FROM blog_posts b
+         LEFT JOIN work_attributes a ON b.attribute_id = a.id
+         WHERE b.status IN ('draft', 'pending')
+         ORDER BY b.id DESC`
+      ).all();
+
+      return json({
+        enabled: isEnabled,
+        allowMemberPost: s.blog_allow_member_post !== '0',
+        posts: publishedRes.results || [],
+        drafts: draftsRes.results || [],
+      });
+    }
+
+    if (path.startsWith('/portal/blog/') && method === 'GET') {
+      const id = path.split('/').pop();
+      const post = await env.DB.prepare(
+        `SELECT b.*, a.name AS attribute_name, a.color AS attribute_color
+         FROM blog_posts b
+         LEFT JOIN work_attributes a ON b.attribute_id = a.id
+         WHERE b.id = ?`
+      )
+        .bind(id)
+        .first();
+
+      if (!post) {
+        return json({ error: '記事が見つかりません' }, 404);
+      }
+      return json({ post });
+    }
+
+    if (path === '/blog/posts' && method === 'POST') {
+      const isAdmin = isAdminAuthorized();
+      const sRes = await env.DB.prepare(
+        "SELECT key, value FROM settings WHERE key IN ('blog_enabled', 'blog_allow_member_post')"
+      ).all();
+      const s = {};
+      (sRes.results || []).forEach((r) => (s[r.key] = r.value));
+
+      if (!isAdmin) {
+        if (s.blog_enabled !== '1' && s.blog_enabled !== 'true') {
+          return json({ success: false, message: '現在ブログ機能は無効になっています' }, 403);
+        }
+        if (s.blog_allow_member_post === '0') {
+          return json({ success: false, message: '現在、部員からの新規投稿受付は停止中です' }, 403);
+        }
+      }
+
+      const b = await request.json();
+      const title = String(b.title || '').trim();
+      const author = String(b.author || '').trim();
+      if (!title || !author) {
+        return json({ success: false, message: '記事タイトルと執筆者名は必須です' }, 400);
+      }
+
+      const nowJst = new Date().toLocaleString('ja-JP', {
+        timeZone: 'Asia/Tokyo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      let status = b.action === 'pending' ? 'pending' : 'draft';
+      let visibility = 'member';
+      let allowSearch = 1;
+      let isPinned = 0;
+      let publishedAt = '';
+
+      if (isAdmin) {
+        if (b.action === 'publish' || b.status === 'published') {
+          status = 'published';
+          publishedAt = nowJst;
+        } else if (b.status === 'hidden') {
+          status = 'hidden';
+        }
+        visibility = b.visibility === 'public' ? 'public' : 'member';
+        allowSearch = Number(b.allow_search_index) === 0 ? 0 : 1;
+        isPinned = Number(b.is_pinned) === 1 ? 1 : 0;
+      }
+
+      const attrVal = b.attribute_id ? parseInt(b.attribute_id, 10) : null;
+      const result = await env.DB.prepare(
+        `INSERT INTO blog_posts
+         (title, summary, content, cover_image, author, attribute_id, tags, status, visibility, allow_search_index, is_pinned, created_at, updated_at, published_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+        .bind(
+          title,
+          String(b.summary || '').trim(),
+          String(b.content || ''),
+          String(b.cover_image || '').trim(),
+          author,
+          attrVal,
+          String(b.tags || '').trim(),
+          status,
+          visibility,
+          allowSearch,
+          isPinned,
+          nowJst,
+          nowJst,
+          publishedAt
+        )
+        .run();
+
+      return json({
+        success: true,
+        id: result.meta?.last_row_id || null,
+        status,
+      });
+    }
+
+    if (path.startsWith('/blog/posts/') && method === 'PUT') {
+      const id = path.split('/').pop();
+      const existing = await env.DB.prepare('SELECT * FROM blog_posts WHERE id = ?').bind(id).first();
+      if (!existing) {
+        return json({ success: false, message: '対象の記事が見つかりません' }, 404);
+      }
+
+      const isAdmin = isAdminAuthorized();
+      if (!isAdmin && existing.status === 'published') {
+        return json({ success: false, message: 'すでに承認・公開済みの記事は部員側からは編集できません' }, 403);
+      }
+
+      const b = await request.json();
+      const title = String(b.title || '').trim();
+      const author = String(b.author || '').trim();
+      if (!title || !author) {
+        return json({ success: false, message: '記事タイトルと執筆者名は必須です' }, 400);
+      }
+
+      const nowJst = new Date().toLocaleString('ja-JP', {
+        timeZone: 'Asia/Tokyo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      let status = b.action === 'pending' ? 'pending' : 'draft';
+      let visibility = existing.visibility || 'member';
+      let allowSearch = Number(existing.allow_search_index) === 0 ? 0 : 1;
+      let isPinned = Number(existing.is_pinned) === 1 ? 1 : 0;
+      let publishedAt = existing.published_at || '';
+
+      if (isAdmin) {
+        if (b.action === 'publish' || b.status === 'published') {
+          status = 'published';
+          if (!publishedAt) publishedAt = nowJst;
+        } else if (b.status === 'hidden') {
+          status = 'hidden';
+        } else if (b.action === 'draft' || b.status === 'draft') {
+          status = 'draft';
+        } else if (b.action === 'pending' || b.status === 'pending') {
+          status = 'pending';
+        }
+        visibility = b.visibility === 'public' ? 'public' : 'member';
+        allowSearch = Number(b.allow_search_index) === 0 ? 0 : 1;
+        isPinned = Number(b.is_pinned) === 1 ? 1 : 0;
+      }
+
+      const attrVal = b.attribute_id ? parseInt(b.attribute_id, 10) : null;
+      await env.DB.prepare(
+        `UPDATE blog_posts
+         SET title = ?, summary = ?, content = ?, cover_image = ?, author = ?, attribute_id = ?, tags = ?,
+             status = ?, visibility = ?, allow_search_index = ?, is_pinned = ?, updated_at = ?, published_at = ?
+         WHERE id = ?`
+      )
+        .bind(
+          title,
+          String(b.summary || '').trim(),
+          String(b.content || ''),
+          String(b.cover_image || '').trim(),
+          author,
+          attrVal,
+          String(b.tags || '').trim(),
+          status,
+          visibility,
+          allowSearch,
+          isPinned,
+          nowJst,
+          publishedAt,
+          id
+        )
+        .run();
+
+      return json({ success: true, id: Number(id), status });
+    }
+
+    if (path === '/blog/upload-image' && method === 'POST') {
+      const { mimeType, base64Data, resizeMode } = await request.json();
+      const allowed = ['image/webp', 'image/jpeg', 'image/png', 'image/gif'];
+      if (!allowed.includes(mimeType) || !base64Data) {
+        return json({ success: false, message: '対応していない画像形式です（JPEG / PNG / WebP / GIF）' }, 400);
+      }
+
+      // D1の1行データ上限対策（Base64で約1.4MB ≒ 元ファイル約1MBまで）
+      if (base64Data.length > 1400 * 1024) {
+        return json(
+          {
+            success: false,
+            message:
+              '画像データが大きすぎます（非リサイズの場合は約1MBまで）。「弱リサイズ」または「強リサイズ」を選択してアップロードしてください。',
+          },
+          400
+        );
+      }
+
+      const nowJst = new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' });
+      const modeVal = ['none', 'light', 'strong'].includes(resizeMode) ? resizeMode : 'light';
+
+      const result = await env.DB.prepare(
+        'INSERT INTO blog_media (mime_type, data_base64, resize_mode, created_at) VALUES (?, ?, ?, ?)'
+      )
+        .bind(mimeType, base64Data, modeVal, nowJst)
+        .run();
+
+      const mediaId = result.meta?.last_row_id;
+      return json({
+        success: true,
+        url: `/api/blog/media/${mediaId}`,
+      });
+    }
+
     // ================= ここから下は幹部認証必須 =================
     if (!isAdminAuthorized()) {
       return json({ error: 'Unauthorized' }, 401);
@@ -1246,6 +1611,8 @@ export async function onRequest(context) {
         'index_show_sns',
         'index_show_portal_link',
         'direct_portal_mode',
+        'blog_enabled',
+        'blog_allow_member_post',
       ];
       for (const k of keys) {
         if (body[k] !== undefined) {
@@ -1311,6 +1678,7 @@ export async function onRequest(context) {
       const id = path.split('/').pop();
       await env.DB.prepare('UPDATE works SET attribute_id = NULL WHERE attribute_id = ?').bind(id).run();
       await env.DB.prepare('UPDATE work_requests SET attribute_id = NULL WHERE attribute_id = ?').bind(id).run();
+      await env.DB.prepare('UPDATE blog_posts SET attribute_id = NULL WHERE attribute_id = ?').bind(id).run();
       await env.DB.prepare('DELETE FROM work_attributes WHERE id = ?').bind(id).run();
       return json({ success: true });
     }
@@ -1622,6 +1990,68 @@ export async function onRequest(context) {
     if (path.startsWith('/admin/bio-links/') && method === 'DELETE') {
       const id = path.split('/').pop();
       await env.DB.prepare('DELETE FROM bio_links WHERE id = ?').bind(id).run();
+      return json({ success: true });
+    }
+    // 15. 幹部用 ブログ管理（全件取得・認証公開・公開範囲切替・SEO設定・削除）
+    if (path === '/admin/blog' && method === 'GET') {
+      const res = await env.DB.prepare(
+        `SELECT b.*, a.name AS attribute_name, a.color AS attribute_color
+         FROM blog_posts b
+         LEFT JOIN work_attributes a ON b.attribute_id = a.id
+         ORDER BY
+           CASE b.status WHEN 'pending' THEN 1 WHEN 'draft' THEN 2 WHEN 'published' THEN 3 ELSE 4 END ASC,
+           b.is_pinned DESC,
+           b.id DESC`
+      ).all();
+      return json({ posts: res.results || [] });
+    }
+
+    if (path.startsWith('/admin/blog/') && path.endsWith('/status') && method === 'PATCH') {
+      const parts = path.split('/');
+      const id = parts[parts.length - 2];
+      const existing = await env.DB.prepare('SELECT * FROM blog_posts WHERE id = ?').bind(id).first();
+      if (!existing) {
+        return json({ success: false, message: '記事が見つかりません' }, 404);
+      }
+
+      const b = await request.json();
+      const nowJst = new Date().toLocaleString('ja-JP', {
+        timeZone: 'Asia/Tokyo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      const nextStatus = b.status || existing.status;
+      const nextVisibility =
+        b.visibility === 'public' ? 'public' : b.visibility === 'member' ? 'member' : existing.visibility;
+      const nextSearchIndex =
+        b.allow_search_index !== undefined
+          ? Number(b.allow_search_index) === 1
+            ? 1
+            : 0
+          : Number(existing.allow_search_index);
+      const nextPinned =
+        b.is_pinned !== undefined ? (Number(b.is_pinned) === 1 ? 1 : 0) : Number(existing.is_pinned);
+      const publishedAt =
+        nextStatus === 'published' && !existing.published_at ? nowJst : existing.published_at || '';
+
+      await env.DB.prepare(
+        `UPDATE blog_posts
+         SET status = ?, visibility = ?, allow_search_index = ?, is_pinned = ?, published_at = ?
+         WHERE id = ?`
+      )
+        .bind(nextStatus, nextVisibility, nextSearchIndex, nextPinned, publishedAt, id)
+        .run();
+
+      return json({ success: true });
+    }
+
+    if (path.startsWith('/admin/blog/') && method === 'DELETE') {
+      const id = path.split('/').pop();
+      await env.DB.prepare('DELETE FROM blog_posts WHERE id = ?').bind(id).run();
       return json({ success: true });
     }
 
