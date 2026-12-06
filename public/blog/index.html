@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>活動ブログ | 情報技術部</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/css/common.css" />
+  <style>
+    .blog-card {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    .blog-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+    }
+
+    .blog-card-thumb {
+      position: relative;
+      height: 185px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .blog-card-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s ease;
+    }
+
+    .blog-card:hover .blog-card-thumb img {
+      transform: scale(1.04);
+    }
+
+    .blog-card-body {
+      padding: 1.2rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .blog-card-summary {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      line-height: 1.65;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- ナビゲーションバー -->
+  <nav class="navbar is-spaced" role="navigation" aria-label="main navigation">
+    <div class="container">
+      <div class="navbar-brand">
+        <a class="navbar-item has-text-weight-bold is-size-5" href="/">
+          <span class="icon has-text-info mr-2"><i id="nav-site-icon" class="fa-solid fa-laptop-code"></i></span>
+          <span id="nav-site-name">情報技術部</span>
+        </a>
+      </div>
+      <div class="navbar-menu is-active" style="box-shadow: none; background: transparent;">
+        <div class="navbar-end" style="flex-direction: row; flex-wrap: wrap; gap: 0.4rem;">
+          <a class="navbar-item" href="/">
+            <span class="icon is-small mr-1"><i class="fa-solid fa-house"></i></span>
+            <span>トップ</span>
+          </a>
+          <a class="navbar-item" href="/showcase">
+            <span class="icon is-small mr-1"><i class="fa-solid fa-display"></i></span>
+            <span>作品展示</span>
+          </a>
+          <a class="navbar-item is-active has-text-weight-bold" href="/blog">
+            <span class="icon is-small mr-1"><i class="fa-solid fa-newspaper"></i></span>
+            <span>活動ブログ</span>
+          </a>
+          <div class="navbar-item">
+            <a class="button is-small is-info is-outlined" href="/portal">
+              <span class="icon is-small"><i class="fa-solid fa-right-to-bracket"></i></span>
+              <span>部員ポータル</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ヒーローヘッダー -->
+  <section class="hero is-info is-bold">
+    <div class="hero-body py-5">
+      <div class="container">
+        <p class="is-size-7 has-text-weight-semibold mb-1" style="opacity: 0.9;">
+          <i class="fa-solid fa-rss mr-1"></i> ACTIVITY BLOG &amp; TECH NOTES
+        </p>
+        <h1 class="title is-2 mb-2" id="blog-page-heading">活動ブログ</h1>
+        <p class="subtitle is-6 mb-0" id="blog-page-subtitle">
+          日々の活動記録・制作の裏話・技術解説をお届けします
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- メインコンテンツ -->
+  <section class="section pt-5 pb-6">
+    <div class="container">
+      <!-- ブログ無効時の表示 -->
+      <div id="blog-disabled-notice" class="box has-text-centered py-6 hidden">
+        <span class="icon is-large has-text-grey-light mb-3"><i class="fa-solid fa-ban fa-3x"></i></span>
+        <h2 class="title is-4">現在、ブログは公開されていません</h2>
+        <p class="has-text-grey mb-4">公開が再開されるまでしばらくお待ちください。</p>
+        <a href="/" class="button is-info">トップページへ戻る</a>
+      </div>
+
+      <!-- 検索・絞り込みバー -->
+      <div id="blog-main-content">
+        <div class="box p-4 mb-5">
+          <div class="columns is-vcentered is-multiline is-variable is-3">
+            <div class="column is-12-tablet is-5-desktop">
+              <div class="control has-icons-left">
+                <input
+                  id="public-blog-search"
+                  class="input"
+                  type="text"
+                  placeholder="タイトル・概要・執筆者・タグで検索..."
+                  oninput="filterPublicBlogPosts()"
+                />
+                <span class="icon is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
+              </div>
+            </div>
+            <div class="column is-12-tablet is-4-desktop">
+              <div class="select is-fullwidth">
+                <select id="public-blog-attr-filter" onchange="filterPublicBlogPosts()">
+                  <option value="">すべての属性・カテゴリ</option>
+                </select>
+              </div>
+            </div>
+            <div class="column is-12-tablet is-3-desktop has-text-right-desktop">
+              <span id="public-blog-count" class="tag is-info is-light is-medium">0 件の記事</span>
+            </div>
+          </div>
+
+          <!-- 人気タグフィルタ -->
+          <div id="public-blog-tag-bar" class="tags mt-2 mb-0 hidden"></div>
+        </div>
+
+        <!-- 記事一覧グリッド -->
+        <div id="public-blog-grid" class="columns is-multiline">
+          <div class="column is-12 has-text-centered py-6">
+            <p class="has-text-grey"><i class="fa-solid fa-spinner fa-spin mr-2"></i>記事を読み込み中...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/blog-public.js"></script>
+</body>
+</html>

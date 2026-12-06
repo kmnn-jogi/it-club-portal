@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ブログ記事 | 情報技術部</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/css/common.css" />
+  <style>
+    .article-container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .article-cover-banner {
+      width: 100%;
+      max-height: 420px;
+      object-fit: cover;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+    }
+
+    .article-toc-box {
+      border-left: 4px solid var(--aqua-primary, #0ea5e9);
+      background: rgba(14, 165, 233, 0.06);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+    }
+
+    .article-toc-box ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .article-toc-box li {
+      padding: 0.25rem 0;
+    }
+
+    .article-toc-box li.is-h3 {
+      padding-left: 1.2rem;
+      font-size: 0.92rem;
+    }
+
+    .article-content-body {
+      font-size: 1.05rem;
+      line-height: 1.9;
+    }
+
+    .article-content-body img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 12px;
+      margin: 1rem 0;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+    }
+
+    .article-content-body pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 1.1rem 1.3rem;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9rem;
+      margin: 1.2rem 0;
+    }
+
+    .article-content-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.2rem 0;
+    }
+
+    .article-content-body th,
+    .article-content-body td {
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      padding: 0.6rem 0.85rem;
+      text-align: left;
+    }
+
+    .article-content-body th {
+      background: rgba(14, 165, 233, 0.12);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- ナビゲーションバー -->
+  <nav class="navbar is-spaced" role="navigation" aria-label="main navigation">
+    <div class="container">
+      <div class="navbar-brand">
+        <a class="navbar-item has-text-weight-bold is-size-5" href="/">
+          <span class="icon has-text-info mr-2"><i id="nav-site-icon" class="fa-solid fa-laptop-code"></i></span>
+          <span id="nav-site-name">情報技術部</span>
+        </a>
+      </div>
+      <div class="navbar-menu is-active" style="box-shadow: none; background: transparent;">
+        <div class="navbar-end" style="flex-direction: row; flex-wrap: wrap; gap: 0.4rem;">
+          <a id="nav-back-blog-link" class="navbar-item" href="/blog">
+            <span class="icon is-small mr-1"><i class="fa-solid fa-arrow-left"></i></span>
+            <span>ブログ一覧へ</span>
+          </a>
+          <a class="navbar-item" href="/portal">
+            <span class="icon is-small mr-1"><i class="fa-solid fa-house"></i></span>
+            <span>部員ポータル</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <section class="section pt-5 pb-6">
+    <div class="container">
+      <div class="article-container">
+        <!-- 読み込み中 -->
+        <div id="post-loading-box" class="box has-text-centered py-6">
+          <p class="has-text-grey"><i class="fa-solid fa-spinner fa-spin mr-2"></i>記事を読み込み中...</p>
+        </div>
+
+        <!-- 部員限定記事のパスワードロック画面 -->
+        <div id="post-member-lock-box" class="box p-6 has-text-centered hidden" style="max-width: 520px; margin: 2rem auto;">
+          <span class="icon is-large has-text-warning mb-3"><i class="fa-solid fa-lock fa-3x"></i></span>
+          <h2 class="title is-4 mb-2" id="locked-post-title">部員限定記事</h2>
+          <p class="is-size-7 has-text-grey mb-4">
+            この記事は部員限定公開に設定されています。閲覧するには部員用パスワードを入力してください。
+          </p>
+          <form onsubmit="unlockMemberBlogPost(event)">
+            <div class="field has-addons is-justify-content-center">
+              <div class="control is-expanded">
+                <input
+                  id="post-member-pass-input"
+                  class="input"
+                  type="password"
+                  placeholder="部員用パスワードを入力"
+                  required
+                />
+              </div>
+              <div class="control">
+                <button type="submit" id="btn-unlock-member-post" class="button is-info has-text-weight-bold">
+                  ロック解除
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- エラー・記事なし表示 -->
+        <div id="post-error-box" class="box has-text-centered py-6 hidden">
+          <span class="icon is-large has-text-danger mb-3"><i class="fa-regular fa-circle-xmark fa-3x"></i></span>
+          <h2 class="title is-4" id="post-error-title">記事が見つかりません</h2>
+          <p class="has-text-grey mb-4" id="post-error-desc">指定された記事は削除されたか、現在非公開です。</p>
+          <a href="/blog" class="button is-info">ブログ一覧へ戻る</a>
+        </div>
+
+        <!-- 記事本体 -->
+        <article id="post-article-view" class="box p-5 p-6-tablet hidden">
+          <!-- アイキャッチ -->
+          <div id="post-cover-wrapper" class="mb-5 hidden">
+            <img id="post-cover-img" class="article-cover-banner" src="" alt="" />
+          </div>
+
+          <!-- 属性・公開範囲・日付 -->
+          <div class="is-flex is-align-items-center is-justify-content-space-between mb-3" style="flex-wrap: wrap; gap: 0.5rem;">
+            <div class="tags mb-0" id="post-meta-badges"></div>
+            <div class="is-size-7 has-text-grey" id="post-dates-text"></div>
+          </div>
+
+          <!-- タイトル -->
+          <h1 class="title is-2 mb-3" id="post-title-heading" style="line-height: 1.35;"></h1>
+
+          <!-- 執筆者＆操作ボタン -->
+          <div class="level is-mobile mb-4 pb-3" style="border-bottom: 1px solid rgba(148,163,184,0.25); flex-wrap: wrap; gap: 0.5rem;">
+            <div class="level-left">
+              <span class="is-size-6 has-text-weight-semibold">
+                <i class="fa-solid fa-pen-nib has-text-info mr-1"></i>
+                <span id="post-author-text"></span>
+              </span>
+            </div>
+            <div class="level-right" style="gap: 0.4rem;">
+              <button type="button" class="button is-small is-light" onclick="copyBlogPostUrl()">
+                <span class="icon is-small"><i class="fa-solid fa-share-nodes"></i></span>
+                <span>URLをコピー</span>
+              </button>
+              <a id="btn-edit-this-post" href="#" class="button is-small is-info is-light hidden">
+                <span class="icon is-small"><i class="fa-solid fa-pen"></i></span>
+                <span>この記事を編集</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- 自動生成目次 -->
+          <div id="post-toc-container" class="article-toc-box mb-5 hidden">
+            <p class="has-text-weight-bold is-size-6 mb-2">
+              <i class="fa-solid fa-list-ul has-text-info mr-1"></i>目次
+            </p>
+            <ul id="post-toc-list"></ul>
+          </div>
+
+          <!-- 本文HTML -->
+          <div id="post-body-content" class="work-detail-body article-content-body mb-5"></div>
+
+          <!-- タグ一覧 -->
+          <div id="post-tags-footer" class="pt-4 mb-4 hidden" style="border-top: 1px solid rgba(148,163,184,0.25);">
+            <div class="tags" id="post-tags-list"></div>
+          </div>
+
+          <!-- フッターナビ -->
+          <div class="has-text-centered pt-3">
+            <a id="footer-back-blog-btn" href="/blog" class="button is-info is-outlined">
+              <span class="icon"><i class="fa-solid fa-arrow-left"></i></span>
+              <span>ブログ一覧へ戻る</span>
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/blog-post.js"></script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>部員ブログ・活動記録 | 情報技術部 部内ポータル</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/css/common.css" />
+  <style>
+    .portal-blog-card {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .portal-blog-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+    }
+
+    .portal-blog-thumb {
+      position: relative;
+      height: 170px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .portal-blog-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .portal-blog-body {
+      padding: 1.15rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <div id="main-app-container" class="hidden">
+    <!-- ポータル上部ナビ -->
+    <nav class="navbar is-spaced" role="navigation" aria-label="portal navigation">
+      <div class="container">
+        <div class="navbar-brand">
+          <a class="navbar-item has-text-weight-bold is-size-5" href="/portal">
+            <span class="icon has-text-info mr-2"><i class="fa-solid fa-laptop-code"></i></span>
+            <span>部内ポータル</span>
+          </a>
+        </div>
+        <div class="navbar-menu is-active" style="box-shadow: none; background: transparent;">
+          <div class="navbar-end" style="flex-direction: row; flex-wrap: wrap; gap: 0.4rem;">
+            <a class="navbar-item" href="/portal">
+              <span class="icon is-small mr-1"><i class="fa-solid fa-house"></i></span>
+              <span>ポータルTOP</span>
+            </a>
+            <a class="navbar-item" href="/portal/works">
+              <span class="icon is-small mr-1"><i class="fa-solid fa-folder-open"></i></span>
+              <span>作品一覧</span>
+            </a>
+            <a class="navbar-item is-active has-text-weight-bold" href="/portal/blog">
+              <span class="icon is-small mr-1"><i class="fa-solid fa-newspaper"></i></span>
+              <span>ブログ</span>
+            </a>
+            <div class="navbar-item">
+              <a
+                id="btn-write-new-blog"
+                href="/portal/blog-editor"
+                class="button is-small is-info has-text-weight-bold"
+              >
+                <span class="icon is-small"><i class="fa-solid fa-pen-to-square"></i></span>
+                <span>新しい記事を書く</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ヒーローヘッダー -->
+    <section class="hero is-info is-bold">
+      <div class="hero-body py-5">
+        <div class="container">
+          <div class="level is-mobile" style="flex-wrap: wrap; gap: 1rem;">
+            <div class="level-left">
+              <div>
+                <h1 class="title is-2 mb-2">
+                  <i class="fa-solid fa-newspaper mr-2"></i>部員ブログ・活動記録
+                </h1>
+                <p class="subtitle is-6 mb-0">
+                  部員限定記事・一般公開記事の閲覧と、新しいブログ記事の執筆・承認申請ができます
+                </p>
+              </div>
+            </div>
+            <div class="level-right">
+              <a
+                id="hero-write-blog-btn"
+                href="/portal/blog-editor"
+                class="button is-white is-medium has-text-info has-text-weight-bold"
+              >
+                <span class="icon"><i class="fa-solid fa-feather-pointed"></i></span>
+                <span>記事を執筆する</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section pt-5 pb-6">
+      <div class="container">
+        <!-- ブログ機能停止中メッセージ -->
+        <div id="portal-blog-disabled-box" class="box has-text-centered py-6 hidden">
+          <span class="icon is-large has-text-grey-light mb-3"><i class="fa-solid fa-eye-slash fa-3x"></i></span>
+          <h2 class="title is-4">現在、ブログ機能は管理者により停止されています</h2>
+          <p class="has-text-grey mb-4">再開されるまでお待ちください。</p>
+          <a href="/portal" class="button is-info">ポータルTOPへ戻る</a>
+        </div>
+
+        <div id="portal-blog-main">
+          <!-- タブ切替（公開中記事 / 下書き・承認待ち） -->
+          <div class="tabs is-boxed mb-4">
+            <ul>
+              <li id="tab-portal-blog-published" class="is-active">
+                <a onclick="switchPortalBlogTab('published')">
+                  <span class="icon is-small"><i class="fa-solid fa-book-open"></i></span>
+                  <span>公開中の記事一覧</span>
+                  <span id="badge-published-count" class="tag is-info is-rounded ml-2">0</span>
+                </a>
+              </li>
+              <li id="tab-portal-blog-drafts">
+                <a onclick="switchPortalBlogTab('drafts')">
+                  <span class="icon is-small"><i class="fa-solid fa-file-pen"></i></span>
+                  <span>下書き・幹部承認待ち</span>
+                  <span id="badge-drafts-count" class="tag is-warning is-rounded ml-2">0</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <!-- (1) 公開中の記事一覧ペイン -->
+          <div id="pane-portal-blog-published">
+            <div class="box p-4 mb-4">
+              <div class="columns is-vcentered is-multiline is-variable is-3">
+                <div class="column is-12-tablet is-5-desktop">
+                  <div class="control has-icons-left">
+                    <input
+                      id="portal-blog-search"
+                      class="input"
+                      type="text"
+                      placeholder="タイトル・概要・執筆者・タグで検索..."
+                      oninput="filterPortalBlogPosts()"
+                    />
+                    <span class="icon is-left"><i class="fa-solid fa-magnifying-glass"></i></span>
+                  </div>
+                </div>
+                <div class="column is-6-tablet is-4-desktop">
+                  <div class="select is-fullwidth">
+                    <select id="portal-blog-attr-filter" onchange="filterPortalBlogPosts()">
+                      <option value="">すべての属性</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="column is-6-tablet is-3-desktop">
+                  <div class="select is-fullwidth">
+                    <select id="portal-blog-vis-filter" onchange="filterPortalBlogPosts()">
+                      <option value="">すべての公開範囲</option>
+                      <option value="public">一般公開のみ</option>
+                      <option value="member">部員限定のみ</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="portal-blog-published-grid" class="columns is-multiline">
+              <div class="column is-12 has-text-centered py-6">
+                <p class="has-text-grey"><i class="fa-solid fa-spinner fa-spin mr-2"></i>記事を読み込み中...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- (2) 下書き・承認待ち一覧ペイン -->
+          <div id="pane-portal-blog-drafts" class="hidden">
+            <div class="notification is-info is-light mb-4">
+              <p class="is-size-7">
+                <i class="fa-solid fa-circle-info mr-1"></i>
+                下書き保存中の記事や、幹部へ承認申請済みの記事一覧です。「編集を続ける」からいつでも修正・再申請できます。
+              </p>
+            </div>
+            <div id="portal-blog-drafts-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/portal-auth.js"></script>
+  <script src="/js/portal-blog.js"></script>
+</body>
+</html>
