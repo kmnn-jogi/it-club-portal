@@ -6,6 +6,9 @@
   <title>リンク一覧 | 情報技術部</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
   <style>
     html, body {
@@ -20,52 +23,132 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
+      position: relative;
       transition: background 0.3s ease, color 0.3s ease;
     }
 
+    /* 背景画像オーバーレイ */
+    body.has-bg-image::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, var(--bg-overlay-opacity, 0.42));
+      backdrop-filter: blur(var(--bg-blur, 0px));
+      -webkit-backdrop-filter: blur(var(--bg-blur, 0px));
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* フォントバリエーション */
+    body.font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif; }
+    body.font-rounded { font-family: "M PLUS Rounded 1c", sans-serif; }
+    body.font-serif { font-family: "Shippori Mincho", serif; }
+    body.font-mono { font-family: "JetBrains Mono", "Hiragino Kaku Gothic ProN", monospace; }
+
     .links-container {
+      position: relative;
+      z-index: 1;
       width: 100%;
-      max-width: 620px;
+      max-width: 640px;
       padding: 2.75rem 1.25rem 4rem;
       margin: 0 auto;
     }
 
-    .bio-avatar {
-      width: 104px;
-      height: 104px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 3px solid rgba(255, 255, 255, 0.75);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+    /* アバター形状＆枠線 */
+    .bio-avatar-wrap {
+      width: 108px;
+      height: 108px;
       margin: 0 auto 1rem;
-      display: block;
-      background-color: rgba(255, 255, 255, 0.2);
-    }
-
-    .bio-avatar-placeholder {
-      width: 104px;
-      height: 104px;
-      border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 0 auto 1rem;
-      background: rgba(255, 255, 255, 0.2);
-      border: 3px solid rgba(255, 255, 255, 0.65);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
+      position: relative;
+    }
+
+    .bio-avatar-wrap.ring-gradient {
+      padding: 4px;
+      background: linear-gradient(45deg, #f59e0b, #ec4899, #8b5cf6, #0ea5e9);
+    }
+
+    .bio-avatar-wrap.ring-neon {
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.8), 0 0 36px rgba(56, 189, 248, 0.4);
+    }
+
+    .bio-avatar, .bio-avatar-placeholder {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border: 3px solid rgba(255, 255, 255, 0.78);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+      background-color: rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bio-avatar-wrap.ring-gradient .bio-avatar,
+    .bio-avatar-wrap.ring-gradient .bio-avatar-placeholder {
+      border: 2px solid #ffffff;
+    }
+
+    /* アバター形状クラス */
+    .avatar-circle, .avatar-circle .bio-avatar, .avatar-circle .bio-avatar-placeholder { border-radius: 50%; }
+    .avatar-rounded, .avatar-rounded .bio-avatar, .avatar-rounded .bio-avatar-placeholder { border-radius: 26px; }
+    .avatar-square, .avatar-square .bio-avatar, .avatar-square .bio-avatar-placeholder { border-radius: 6px; }
+    .avatar-hexagon, .avatar-hexagon .bio-avatar, .avatar-hexagon .bio-avatar-placeholder {
+      border-radius: 0;
+      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
     }
 
     .bio-description {
       white-space: pre-wrap;
       line-height: 1.65;
-      max-width: 500px;
+      max-width: 520px;
       margin: 0 auto 2rem;
       opacity: 0.92;
       overflow-wrap: anywhere;
     }
 
+    /* リンク一覧レイアウトバリエーション */
+    #bio-links-list.layout-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    #bio-links-list.layout-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    #bio-links-list.layout-grid-2 .bio-link-item {
+      flex-direction: column;
+      text-align: center;
+      padding: 1.15rem 0.85rem;
+      margin-bottom: 0;
+      gap: 0.55rem;
+    }
+
+    #bio-links-list.layout-grid-2 .bio-link-arrow {
+      display: none;
+    }
+
+    #bio-links-list.layout-featured-first .bio-link-item:first-child {
+      padding: 1.3rem 1.35rem;
+      font-size: 1.12rem;
+      border-width: 2px;
+      transform: scale(1.01);
+    }
+
+    @media screen and (max-width: 480px) {
+      #bio-links-list.layout-grid-2 {
+        gap: 0.65rem;
+      }
+    }
+
     /* リンクボタン共通 */
     .bio-link-item {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -76,25 +159,51 @@
       text-decoration: none;
       font-weight: 700;
       font-size: 1rem;
-      transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+      overflow: hidden;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
     }
 
-    .bio-link-item:hover {
-      transform: translateY(-3px) scale(1.01);
+    /* 順次フェードイン */
+    @keyframes linkFadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .bio-link-animate {
+      animation: linkFadeUp 0.4s ease backwards;
+    }
+
+    /* ホバーエフェクトバリエーション */
+    .hover-lift .bio-link-item:hover { transform: translateY(-3px) scale(1.01); }
+    .hover-zoom .bio-link-item:hover { transform: scale(1.03); }
+    .hover-slide .bio-link-item:hover { transform: translateX(5px); }
+    .hover-shine .bio-link-item::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.55s ease;
+      pointer-events: none;
+    }
+    .hover-shine .bio-link-item:hover::after {
+      left: 150%;
     }
 
     /* ボタン形状バリエーション */
-    .bio-btn-rounded {
-      border-radius: 14px;
-    }
-    .bio-btn-pill {
-      border-radius: 999px;
-    }
-    .bio-btn-square {
-      border-radius: 4px;
+    .bio-btn-rounded { border-radius: 14px; }
+    .bio-btn-pill { border-radius: 999px; }
+    .bio-btn-square { border-radius: 4px; }
+    .bio-btn-double { border-radius: 10px; outline: 2px solid currentColor; outline-offset: -5px; }
+    .bio-btn-chamfer {
+      border-radius: 0;
+      clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
     }
 
-    /* テーマ別スタイル */
+    /* ================= テーマ別スタイル（全10種） ================= */
+    /* 1. グラスモーフィズム */
     .theme-glass .bio-link-item {
       background: rgba(255, 255, 255, 0.22);
       backdrop-filter: blur(12px);
@@ -103,10 +212,9 @@
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
       color: inherit;
     }
-    .theme-glass .bio-link-item:hover {
-      background: rgba(255, 255, 255, 0.34);
-    }
+    .theme-glass .bio-link-item:hover { background: rgba(255, 255, 255, 0.34); }
 
+    /* 2. クリーン・ホワイト */
     .theme-clean .bio-link-item {
       background: #ffffff;
       color: #0f172a;
@@ -114,6 +222,7 @@
       box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
     }
 
+    /* 3. ダーク・モダン */
     .theme-dark .bio-link-item {
       background: rgba(15, 23, 42, 0.88);
       color: #f8fafc;
@@ -121,6 +230,7 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
     }
 
+    /* 4. ポップ・立体シャドウ */
     .theme-pop .bio-link-item {
       background: #ffffff;
       color: #0f172a;
@@ -132,6 +242,66 @@
       box-shadow: 6px 6px 0px #0f172a;
     }
 
+    /* 5. サイバー・ネオン（新規） */
+    .theme-neon .bio-link-item {
+      background: rgba(9, 13, 26, 0.85);
+      color: #e0f2fe;
+      border: 1.5px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45), inset 0 0 10px rgba(56, 189, 248, 0.15);
+    }
+    .theme-neon .bio-link-item:hover {
+      border-color: #f472b6;
+      box-shadow: 0 0 18px rgba(244, 114, 182, 0.65), inset 0 0 12px rgba(244, 114, 182, 0.25);
+    }
+
+    /* 6. ニューモーフィズム（新規） */
+    .theme-neumorphism .bio-link-item {
+      background: rgba(255, 255, 255, 0.25);
+      color: inherit;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 6px 6px 14px rgba(0, 0, 0, 0.16), -4px -4px 12px rgba(255, 255, 255, 0.25);
+    }
+
+    /* 7. レトロターミナル（新規） */
+    .theme-retro .bio-link-item {
+      background: #0a0f0d;
+      color: #4ade80;
+      border: 2px solid #4ade80;
+      box-shadow: 0 0 0 2px #0a0f0d, 0 0 0 4px #4ade80;
+    }
+    .theme-retro .bio-link-item:hover {
+      background: #4ade80;
+      color: #0a0f0d;
+    }
+
+    /* 8. パステル・ソフト（新規） */
+    .theme-pastel .bio-link-item {
+      background: #fff1f2;
+      color: #881337;
+      border: 2px solid #fda4af;
+      box-shadow: 0 6px 16px rgba(244, 63, 94, 0.12);
+    }
+
+    /* 9. ミニマル・下線のみ（新規） */
+    .theme-minimal .bio-link-item {
+      background: transparent;
+      color: inherit;
+      border: none;
+      border-bottom: 1.5px solid currentColor;
+      border-radius: 0 !important;
+      padding-left: 0.4rem;
+      padding-right: 0.4rem;
+    }
+
+    /* 10. グラデーション枠線（新規） */
+    .theme-gradient-border .bio-link-item {
+      background: linear-gradient(#ffffff, #ffffff) padding-box,
+                  linear-gradient(135deg, #0ea5e9, #8b5cf6, #ec4899) border-box;
+      color: #0f172a;
+      border: 2.5px solid transparent;
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.16);
+    }
+
     /* アウトライン指定時の上書き */
     .bio-btn-outline {
       background: transparent !important;
@@ -141,14 +311,14 @@
     }
 
     .bio-link-icon-box {
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.9);
       overflow: hidden;
     }
 
@@ -158,10 +328,32 @@
       object-fit: cover;
     }
 
-    .bio-link-label {
+    .bio-link-text-wrap {
       flex: 1 1 auto;
       text-align: center;
+      min-width: 0;
       overflow-wrap: anywhere;
+    }
+
+    .bio-link-subtitle {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 500;
+      opacity: 0.8;
+      margin-top: 0.15rem;
+    }
+
+    .bio-link-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 0.12rem 0.5rem;
+      border-radius: 999px;
+      background: #f59e0b;
+      color: #ffffff;
+      vertical-align: middle;
+      margin-left: 0.4rem;
+      letter-spacing: 0.03em;
     }
 
     .bio-qr-card {
@@ -180,7 +372,7 @@
     }
   </style>
 </head>
-<body>
+<body class="font-sans">
   <!-- 読み込み中 -->
   <div id="links-loading-screen" class="section has-text-centered py-6" style="width: 100%;">
     <progress class="progress is-small is-info" style="max-width: 280px; margin: 0 auto;" max="100"></progress>
@@ -206,7 +398,7 @@
       <p id="bio-profile-desc" class="bio-description is-size-6"></p>
     </div>
 
-    <div id="bio-links-list"></div>
+    <div id="bio-links-list" class="layout-list"></div>
 
     <!-- QRコード表示エリア -->
     <div id="bio-qr-wrapper" class="has-text-centered hidden">
@@ -254,6 +446,47 @@
       publicBioQrInstance.download({ name: 'profile-links-qr', extension: 'png' });
     }
 
+    function applyBioBackground(p) {
+      const c1 = p.bgColor || '#0ea5e9';
+      const c2 = p.bgColor2 || '#2563eb';
+      const angle = p.bgAngle || '135deg';
+      document.body.classList.remove('has-bg-image');
+      document.body.style.backgroundImage = '';
+
+      if (p.bgMode === 'color') {
+        document.body.style.background = c1;
+      } else if (p.bgMode === 'mesh') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `
+          radial-gradient(at 15% 15%, ${c2} 0px, transparent 55%),
+          radial-gradient(at 85% 20%, #ec4899 0px, transparent 50%),
+          radial-gradient(at 75% 85%, ${c2} 0px, transparent 55%),
+          radial-gradient(at 20% 85%, #38bdf8 0px, transparent 50%)
+        `;
+      } else if (p.bgMode === 'pattern-dots') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `radial-gradient(${c2} 1.5px, transparent 1.5px)`;
+        document.body.style.backgroundSize = '22px 22px';
+      } else if (p.bgMode === 'pattern-grid') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `
+          linear-gradient(to right, ${c2}33 1px, transparent 1px),
+          linear-gradient(to bottom, ${c2}33 1px, transparent 1px)
+        `;
+        document.body.style.backgroundSize = '28px 28px';
+      } else if (p.bgMode === 'image' && p.bgImageUrl) {
+        document.body.classList.add('has-bg-image');
+        document.body.style.background = `url("${p.bgImageUrl.replace(/"/g, '%22')}") center / cover no-repeat fixed`;
+        document.body.style.setProperty('--bg-overlay-opacity', p.bgOverlay ?? '0.45');
+        document.body.style.setProperty('--bg-blur', `${p.bgBlur || 0}px`);
+      } else {
+        document.body.style.background =
+          angle === 'radial'
+            ? `radial-gradient(circle at top, ${c1} 0%, ${c2} 100%)`
+            : `linear-gradient(${angle}, ${c1} 0%, ${c2} 100%)`;
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
       const loadingEl = document.getElementById('links-loading-screen');
       const closedEl = document.getElementById('links-closed-screen');
@@ -276,30 +509,30 @@
 
         document.title = `${p.name || 'リンク一覧'}`;
 
-        // 背景色適用
-        if (p.bgMode === 'color') {
-          document.body.style.background = p.bgColor || '#0ea5e9';
-        } else {
-          document.body.style.background = `linear-gradient(135deg, ${p.bgColor || '#0ea5e9'} 0%, ${p.bgColor2 || '#2563eb'} 100%)`;
-        }
+        // フォント・背景・文字色適用
+        document.body.className = `font-${p.fontStyle || 'sans'}`;
+        applyBioBackground(p);
 
-        // 文字色適用
         if (p.textColor && p.textColor !== 'auto') {
           document.body.style.color = p.textColor;
+        } else if (p.bgMode === 'image') {
+          document.body.style.color = '#ffffff';
         } else {
           document.body.style.color = isColorDark(p.bgColor) ? '#ffffff' : '#0f172a';
         }
 
-        // テーマクラス適用
+        // テーマ＆ホバーエフェクトクラス適用
         mainEl.classList.add(`theme-${p.theme || 'glass'}`);
+        mainEl.classList.add(`hover-${p.hoverEffect || 'lift'}`);
 
-        // アイコン描画
+        // アイコン描画（形状・リング枠線対応）
         const avatarArea = document.getElementById('bio-avatar-area');
-        if (p.avatarUrl) {
-          avatarArea.innerHTML = `<img src="${escapeHtml(p.avatarUrl)}" alt="${escapeHtml(p.name)}" class="bio-avatar" onerror="this.style.display='none'" />`;
-        } else {
-          avatarArea.innerHTML = `<div class="bio-avatar-placeholder"><i class="fa-solid fa-laptop-code fa-2x"></i></div>`;
-        }
+        const shapeClass = `avatar-${p.avatarShape || 'circle'}`;
+        const ringClass = p.avatarBorder && p.avatarBorder !== 'none' ? `ring-${p.avatarBorder}` : '';
+        const innerAvatar = p.avatarUrl
+          ? `<img src="${escapeHtml(p.avatarUrl)}" alt="${escapeHtml(p.name)}" class="bio-avatar" onerror="this.style.display='none'" />`
+          : `<div class="bio-avatar-placeholder"><i class="fa-solid fa-laptop-code fa-2x"></i></div>`;
+        avatarArea.innerHTML = `<div class="bio-avatar-wrap ${shapeClass} ${ringClass}">${innerAvatar}</div>`;
 
         // 名前・説明描画
         document.getElementById('bio-profile-name').textContent = p.name || '';
@@ -310,22 +543,25 @@
           descEl.classList.add('hidden');
         }
 
-        // リンク一覧描画
-        const btnStyleClass =
-          p.buttonStyle === 'pill'
-            ? 'bio-btn-pill'
-            : p.buttonStyle === 'square'
-            ? 'bio-btn-square'
-            : p.buttonStyle === 'outline'
-            ? 'bio-btn-rounded bio-btn-outline'
-            : 'bio-btn-rounded';
-
+        // リンク一覧レイアウト＆ボタン形状描画
         const listEl = document.getElementById('bio-links-list');
+        listEl.className = `layout-${p.layoutMode || 'list'}`;
+
+        const btnStyleMap = {
+          pill: 'bio-btn-pill',
+          square: 'bio-btn-square',
+          outline: 'bio-btn-rounded bio-btn-outline',
+          double: 'bio-btn-double',
+          chamfer: 'bio-btn-chamfer',
+          rounded: 'bio-btn-rounded',
+        };
+        const btnStyleClass = btnStyleMap[p.buttonStyle] || 'bio-btn-rounded';
+
         if (links.length === 0) {
           listEl.innerHTML = '<p class="has-text-centered is-size-7" style="opacity: 0.8;">登録されているリンクはまだありません。</p>';
         } else {
           listEl.innerHTML = links
-            .map((item) => {
+            .map((item, idx) => {
               const safeUrl = ensureAbsoluteUrl(item.url);
               const meta = detectSnsIcon(item.title, item.url);
               const iconContent =
@@ -333,11 +569,23 @@
                   ? `<img src="${escapeHtml(item.icon_url)}" alt="" onerror="this.style.display='none'" />`
                   : `<span style="color: ${escapeHtml(meta.color)};">${renderSiteIconHtml(meta, 'fa-lg', false)}</span>`;
 
+              const badgeHtml = item.badge_text
+                ? `<span class="bio-link-badge">${escapeHtml(item.badge_text)}</span>`
+                : '';
+              const subtitleHtml = item.subtitle
+                ? `<span class="bio-link-subtitle">${escapeHtml(item.subtitle)}</span>`
+                : '';
+
               return `
-                <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="bio-link-item ${btnStyleClass}">
+                <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer"
+                   class="bio-link-item bio-link-animate ${btnStyleClass}"
+                   style="animation-delay: ${Math.min(idx * 0.05, 0.5)}s;">
                   <span class="bio-link-icon-box">${iconContent}</span>
-                  <span class="bio-link-label">${escapeHtml(item.title)}</span>
-                  <span style="width: 36px; text-align: right; opacity: 0.65;">
+                  <span class="bio-link-text-wrap">
+                    <span>${escapeHtml(item.title)}${badgeHtml}</span>
+                    ${subtitleHtml}
+                  </span>
+                  <span class="bio-link-arrow" style="width: 36px; text-align: right; opacity: 0.65;">
                     <i class="fa-solid fa-arrow-up-right-from-square is-size-7"></i>
                   </span>
                 </a>
