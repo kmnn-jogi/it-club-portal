@@ -1,0 +1,27 @@
+/* =============================================================
+   かんたん管理モード（easy-admin）専用スタイル
+   ============================================================= */
+
+/* 1. 上級者向け目印（data-adv）がついた要素をすべて非表示 */
+html[data-easy-mode="1"] [data-adv] {
+  display: none !important;
+}
+
+/* 2. かんたんモード専用パーツ（切り替えリンク等）の表示制御 */
+.easy-only {
+  display: none !important;
+}
+html[data-easy-mode="1"] .easy-only {
+  display: inline-flex !important;
+}
+
+/* 3. かんたんモード中であることが分かる控えめなバッジ装飾 */
+html[data-easy-mode="1"] .easy-mode-badge {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}

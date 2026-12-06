@@ -1174,7 +1174,13 @@
     }
   </style>
 
-
+  <!-- かんたん管理モード自動判定 -->
+  <script>
+    if (location.pathname.includes('easy-admin') || new URLSearchParams(location.search).get('easy') === '1') {
+      document.documentElement.dataset.easyMode = '1';
+      document.write('<link rel="stylesheet" href="/css/easy-admin.css">');
+    }
+  </script>
 </head>
 
 <body>
@@ -1233,6 +1239,8 @@
             <span data-site-name>情報技術部</span>
           </a>
           <span class="tag is-info is-light has-text-weight-semibold ml-3 is-hidden-mobile">幹部管理ダッシュボード</span>
+          <span class="easy-only easy-mode-badge ml-2">かんたんモード</span>
+          <a href="/admin" class="easy-only button is-small is-light ml-2">詳細版へ切替</a>
         </div>
 
         <div class="buttons mb-0">
@@ -1392,7 +1400,7 @@
                 </span>
               </button>
             </li>
-            <li>
+            <li data-adv>
               <button type="button" class="admin-sidebar-item" data-tab="tab-security" data-group="サイト設定・分析"
                 data-label="デプロイ情報・閲覧数" onclick="switchAdminTab('tab-security')">
                 <span class="admin-sidebar-item-left">
@@ -1523,7 +1531,7 @@
             </div>
 
             <!-- NEWバッジ表示期間設定 -->
-            <div class="box mb-5">
+            <div class="box mb-5" data-adv>
               <h3 class="title is-5 mb-2">
                 <span class="icon has-text-info mr-1"><i class="fa-solid fa-sparkles"></i></span>
                 ポータル「NEW」バッジ表示期間設定
@@ -1555,7 +1563,7 @@
           <!-- タブ2: 作品・属性管理 -->
           <div id="tab-works" class="admin-tab-pane hidden">
             <!-- 属性の追加・管理エリア -->
-            <div class="box mb-5">
+            <div class="box mb-5" data-adv>
               <h3 class="title is-4 mb-2">
                 <span class="icon has-text-info mr-1"><i class="fa-solid fa-swatchbook"></i></span>
                 属性（ジャンル・カテゴリ）の追加と管理
@@ -1633,7 +1641,7 @@
                     <div id="dd-admin-work-attr" class="custom-dropdown"></div>
                   </div>
                 </div>
-                <div class="column is-6">
+                <div class="column is-6" data-adv>
                   <div class="field">
                     <label class="label">タグ（カンマ区切りで複数入力可）</label>
                     <div class="control">
@@ -1664,7 +1672,7 @@
               </div>
 
               <!-- 作品詳細ページ作成・カスタマイズエリア -->
-              <div class="filter-settings-box mt-4 mb-4">
+              <div class="filter-settings-box mt-4 mb-4" data-adv>
                 <div class="level mb-3">
                   <div class="level-left">
                     <div>
@@ -1889,7 +1897,7 @@
               </div>
 
               <div class="mb-4">
-                <div class="field mb-4">
+                <div class="field mb-4" data-adv>
                   <label class="checkbox has-text-weight-semibold">
                     <input id="sns-show-on-index" type="checkbox" checked />
                     <span class="icon has-text-info ml-1"><i class="fa-solid fa-globe"></i></span>
@@ -1998,7 +2006,7 @@
                     </div>
                   </div>
 
-                  <div class="columns">
+                  <div class="columns" data-adv>
                     <div class="column is-6">
                       <div class="field">
                         <label class="label is-small">アイコン形状</label>
@@ -2043,6 +2051,7 @@
                     </div>
                   </div>
 
+                  <div data-adv>
                   <hr />
 
                   <h4 class="title is-5 mb-3">背景スタイル・カラー設定</h4>
@@ -2210,6 +2219,7 @@
                       </div>
                     </div>
                   </div>
+                  </div>
                 </div>
 
                 <!-- 右列：スマホ画面リアルタイムプレビュー ＋ QR設定 -->
@@ -2356,7 +2366,7 @@
                 </div>
               </div>
 
-              <div class="columns">
+              <div class="columns" data-adv>
                 <div class="column is-8">
                   <div class="field">
                     <label class="label is-small">サブタイトル・補足説明（任意）</label>
@@ -2377,7 +2387,7 @@
                 </div>
               </div>
 
-              <div class="field">
+              <div class="field" data-adv>
                 <label class="label is-small">アイコンの設定方法</label>
                 <div class="control">
                   <label class="radio mr-4">
@@ -2458,7 +2468,7 @@
                   placeholder="https://docs.google.com/forms/d/e/.../viewform または <iframe ...>" />
                 <p class="help">※共有URLまたはGoogle Formの「送信 → &lt;&gt;埋め込みHTML」をそのまま貼り付けできます。</p>
               </div>
-              <div class="field">
+              <div class="field" data-adv>
                 <label class="checkbox">
                   <input id="form-button-only" type="checkbox" />
                   <span class="ml-1 has-text-weight-semibold">ファイル提出系フォーム（埋め込みせずボタンのみ表示する）</span>
@@ -2470,7 +2480,7 @@
                   placeholder="回答対象者や注意事項などを記入してください"></textarea>
               </div>
               <div class="columns is-vcentered">
-                <div class="column is-4">
+                <div class="column is-4" data-adv>
                   <div class="field">
                     <label class="label">埋め込み枠の高さ（px）</label>
                     <input id="form-height" class="input" type="number" value="680" min="360" max="2000" />
@@ -2501,7 +2511,7 @@
           <!-- タブ: ブログ管理 -->
           <div id="tab-blog" class="admin-tab-pane hidden">
             <!-- 全体設定 -->
-            <div class="box mb-5">
+            <div class="box mb-5" data-adv>
               <h3 class="title is-4 mb-2">
                 <span class="icon has-text-info mr-1"><i class="fa-solid fa-sliders"></i></span>
                 ブログ機能 全体設定
@@ -2605,7 +2615,7 @@
 
                   <div class="field">
                     <label class="label">サイト名の横に表示するロゴ</label>
-                    <div class="control mb-2">
+                    <div class="control mb-2" data-adv>
                       <label class="radio mr-4">
                         <input type="radio" name="site-logo-mode" value="icon" checked
                           onchange="toggleSiteLogoMode()" />
@@ -2703,7 +2713,7 @@
             </div>
 
             <!-- 1-2. トップページ接続動作設定（直接ポータル接続） -->
-            <div class="box mb-5">
+            <div class="box mb-5" data-adv>
               <h3 class="title is-4 mb-2">
                 <span class="icon has-text-info mr-1"><i class="fa-solid fa-right-to-bracket"></i></span>
                 トップURL（/）アクセス時の接続先設定
@@ -2830,7 +2840,7 @@
                 </p>
               </div>
 
-              <div class="field">
+              <div class="field" data-adv>
                 <label class="label">展示用 Google Drive フォルダ URL（必須）</label>
                 <div class="control">
                   <input id="set-showcase-drive-url" class="input" type="url"
@@ -2850,7 +2860,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="column is-6">
+                <div class="column is-6" data-adv>
                   <div class="field">
                     <label class="label">ダウンロード許可設定</label>
                     <label class="checkbox mt-2">
@@ -3009,7 +3019,7 @@
                     <input id="cal-name" class="input" type="text" placeholder="例：通常活動 / 大会・イベント予定" />
                   </div>
                 </div>
-                <div class="column is-4">
+                <div class="column is-4" data-adv>
                   <div class="field">
                     <label class="label">取得元タイプ</label>
                     <div class="select is-fullwidth">
@@ -3035,7 +3045,7 @@
               </div>
 
               <!-- スプレッドシート専用詳細設定 -->
-              <div id="cal-sheet-fields">
+              <div id="cal-sheet-fields" data-adv>
                 <div class="columns">
                   <div class="column is-4">
                     <div class="field">
@@ -3074,7 +3084,7 @@
                 </div>
               </div>
 
-              <div class="columns">
+              <div class="columns" data-adv>
                 <div class="column is-4">
                   <div class="field">
                     <label class="label">フィルタ動作</label>
