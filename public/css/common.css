@@ -1061,3 +1061,93 @@ iframe[src*="forms.gle"] {
   color-scheme: light;
   border: 0;
 }
+
+/* =============================================================
+   横並びボタン＆長文のゴチャつき防止（全ページ共通）
+   ============================================================= */
+
+/* 1. ボタン内の文字は1行に統一して高さを揃える（極端に長い場合のみ省略） */
+.button {
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  height: 2.5em;
+}
+
+.button.is-small {
+  height: 2.1em;
+}
+
+.button.is-medium {
+  height: 2.85em;
+}
+
+/* 2. ボタングループの間隔を均一化し、スマホ幅では2列グリッドで綺麗に並べる */
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem !important;
+}
+
+.buttons .button {
+  margin-bottom: 0 !important;
+  margin-right: 0 !important;
+}
+
+@media screen and (max-width: 640px) {
+  .buttons:not(.has-addons) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  /* ボタンが1個だけ、または奇数個の最後の1個は横幅いっぱいに広げる */
+  .buttons:not(.has-addons) > .button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .buttons:not(.has-addons) > .button {
+    width: 100%;
+  }
+}
+
+/* 3. 長い1行テキスト（URL・ファイル名・サブタイトル等）の省略用クラス */
+.text-ellipsis-1 {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* 4. カードタイトル等の2行制限用クラス */
+.text-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 5. 一般公開側ナビバーのスマホ整列（ロゴ1段目・リンク2段目で均等配置） */
+@media screen and (max-width: 768px) {
+  .blog-nav-container {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 0.45rem !important;
+  }
+
+  .blog-nav-links {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 0.35rem !important;
+    width: 100%;
+  }
+
+  .blog-nav-links .navbar-item,
+  .blog-nav-links .button {
+    justify-content: center;
+    text-align: center;
+    border-radius: 6px;
+    background-color: rgba(148, 163, 184, 0.08);
+  }
+}
