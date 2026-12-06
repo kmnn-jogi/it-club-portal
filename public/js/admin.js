@@ -2505,10 +2505,12 @@ const elDirectPortal = document.getElementById('set-direct-portal-mode');
   document.getElementById('set-portal-show-news').checked = isOn(s.portal_show_news);
   document.getElementById('set-portal-show-works').checked = isOn(s.portal_show_works);
   document.getElementById('set-portal-show-drive').checked = isOn(s.portal_show_drive);
+  document.getElementById('set-portal-show-blog').checked = isOn(s.portal_show_blog);
   document.getElementById('set-portal-show-sns').checked = isOn(s.portal_show_sns);
 
   document.getElementById('set-index-show-about').checked = isOn(s.index_show_about);
   document.getElementById('set-index-show-showcase').checked = isOn(s.index_show_showcase);
+  document.getElementById('set-index-show-blog').checked = isOn(s.index_show_blog);
   document.getElementById('set-index-show-sns').checked = isOn(s.index_show_sns);
   document.getElementById('set-index-show-portal-link').checked = isOn(s.index_show_portal_link);
 
@@ -2531,9 +2533,11 @@ async function saveSiteGeneralSettings() {
     portal_show_news: document.getElementById('set-portal-show-news').checked ? '1' : '0',
     portal_show_works: document.getElementById('set-portal-show-works').checked ? '1' : '0',
     portal_show_drive: document.getElementById('set-portal-show-drive').checked ? '1' : '0',
+    portal_show_blog: document.getElementById('set-portal-show-blog').checked ? '1' : '0',
     portal_show_sns: document.getElementById('set-portal-show-sns').checked ? '1' : '0',
     index_show_about: document.getElementById('set-index-show-about').checked ? '1' : '0',
     index_show_showcase: document.getElementById('set-index-show-showcase').checked ? '1' : '0',
+    index_show_blog: document.getElementById('set-index-show-blog').checked ? '1' : '0',
     index_show_sns: document.getElementById('set-index-show-sns').checked ? '1' : '0',
     index_show_portal_link: document.getElementById('set-index-show-portal-link').checked ? '1' : '0',
   };

@@ -699,29 +699,30 @@ function applySiteBrandingAndTheme(s = {}) {
 
   // 4. portal.html / index.html の各セクション表示制御
   const isEnabled = (val) => val === undefined || val === null || val === '' || val === '1' || val === 'true';
+  const isBlogMasterEnabled = s.blog_enabled === '1' || s.blog_enabled === 'true';
 
   const portalSectionMap = {
-    schedule: s.portal_show_schedule,
-    news: s.portal_show_news,
-    works: s.portal_show_works,
-    drive: s.portal_show_drive,
-    sns: s.portal_show_sns,
+    schedule: isEnabled(s.portal_show_schedule),
+    news: isEnabled(s.portal_show_news),
+    works: isEnabled(s.portal_show_works),
+    drive: isEnabled(s.portal_show_drive),
+    blog: isBlogMasterEnabled && isEnabled(s.portal_show_blog),
+    sns: isEnabled(s.portal_show_sns),
   };
-  Object.entries(portalSectionMap).forEach(([key, val]) => {
-    const show = isEnabled(val);
+  Object.entries(portalSectionMap).forEach(([key, show]) => {
     document.querySelectorAll(`[data-portal-section="${key}"]`).forEach((el) => {
       el.classList.toggle('hidden', !show);
     });
   });
 
   const indexSectionMap = {
-    about: s.index_show_about,
-    showcase: s.index_show_showcase,
-    sns: s.index_show_sns,
-    portal: s.index_show_portal_link,
+    about: isEnabled(s.index_show_about),
+    showcase: isEnabled(s.index_show_showcase),
+    blog: isBlogMasterEnabled && isEnabled(s.index_show_blog),
+    sns: isEnabled(s.index_show_sns),
+    portal: isEnabled(s.index_show_portal_link),
   };
-  Object.entries(indexSectionMap).forEach(([key, val]) => {
-    const show = isEnabled(val);
+  Object.entries(indexSectionMap).forEach(([key, show]) => {
     document.querySelectorAll(`[data-index-section="${key}"]`).forEach((el) => {
       el.classList.toggle('hidden', !show);
     });
