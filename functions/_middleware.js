@@ -96,6 +96,28 @@ export async function onRequest(context) {
         if (tenant) tenantId = String(tenant.id);
       }
 
+      if (tenantPrefix && (url.pathname === '/admin' || url.pathname === '/admin/')) {
+        url.pathname = '/admin.html';
+      }
+
+      if (
+        !tenantPrefix &&
+        (url.pathname === '/admin' || url.pathname === '/admin/' ||
+          url.pathname === '/admin.html')
+      ) {
+        const defaultTenant = await env.DB.prepare(
+          'SELECT slug FROM platform_tenants WHERE id = ? AND is_active = 1'
+        ).bind(DEFAULT_TENANT_ID).first();
+        if (defaultTenant?.slug) {
+          const redirectUrl = new URL(
+            `/${encodeURIComponent(defaultTenant.slug)}/admin`,
+            url.origin
+          );
+          redirectUrl.search = url.search;
+          return Response.redirect(redirectUrl.toString(), 302);
+        }
+      }
+
       if (!tenantPrefix && (url.pathname === '/portal' || url.pathname.startsWith('/portal/'))) {
         const defaultTenant = await env.DB.prepare(
           'SELECT slug FROM platform_tenants WHERE id = ? AND is_active = 1'

@@ -155,7 +155,7 @@ function enableBlogEditorAdminMode() {
   document.getElementById('btn-unlock-admin-editor')?.classList.add('hidden');
   document.getElementById('btn-admin-publish')?.classList.remove('hidden');
   document.getElementById('admin-blog-publish-panel')?.classList.remove('hidden');
-  document.getElementById('editor-back-link').href = '/admin.html';
+  document.getElementById('editor-back-link').href = window.tenantPath('/admin');
 }
 
 // エディタ画面から直接幹部モードへ切り替え

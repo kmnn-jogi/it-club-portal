@@ -1227,7 +1227,7 @@ function renderUnifiedSiteNavbar(s = {}) {
     ? [
         { href: '/index.html', label: '一般公開ホーム', icon: 'fa-solid fa-globe', show: true },
         {
-          href: '/admin.html',
+          href: '/admin',
           label: typeof adminToken !== 'undefined' && adminToken ? '幹部管理画面へ' : '幹部ログイン',
           icon: 'fa-solid fa-user-shield',
           show: true,
