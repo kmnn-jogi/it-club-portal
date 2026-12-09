@@ -653,6 +653,7 @@ export async function onRequest(context) {
         'portal_show_works',
         'portal_show_drive',
         'portal_show_blog',
+        'portal_show_forms',
         'portal_show_sns',
         'index_show_about',
         'index_show_showcase',

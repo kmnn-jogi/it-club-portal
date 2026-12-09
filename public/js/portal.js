@@ -566,6 +566,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   ensureScheduleDetailModal();
   await fetchPortalPublicData();
+  if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_schedule'))) {
+    window.location.replace('/portal/');
+    return;
+  }
   applyHeroDesign(appData.settings || {}, 'schedule-hero-section');
   await loadFullSchedule();
 });
@@ -1209,6 +1213,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   );
 
   await fetchPortalPublicData();
+  if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_works'))) {
+    window.location.replace('/portal/');
+    return;
+  }
   applyHeroDesign(appData.settings || {}, 'works-hero-section');
   populateWorksFilterOptions();
   renderWorks();
@@ -1759,6 +1767,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   await fetchPortalPublicData();
+  if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_works'))) {
+    window.location.replace('/portal/');
+    return;
+  }
   renderWorkDetail(workId);
 });
 
@@ -1845,6 +1857,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('main-app-container')?.classList.remove('hidden');
 
   await fetchPortalPublicData();
+  if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_forms'))) {
+    window.location.replace('/portal/');
+    return;
+  }
   applyHeroDesign(appData.settings || {}, 'forms-hero-section');
   await loadPortalForms();
 });
@@ -1970,6 +1986,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('main-app-container')?.classList.remove('hidden');
 
   await fetchPortalPublicData();
+  if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_blog'))) {
+    window.location.replace('/portal/');
+    return;
+  }
   populatePortalBlogAttributes();
   await loadPortalBlogData();
 });

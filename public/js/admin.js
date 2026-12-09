@@ -2980,8 +2980,6 @@ const elDirectPortal = document.getElementById('set-direct-portal-mode');
   const elName = document.getElementById('set-site-name');
   if (!elName) return;
 
-  const isOn = (val) => val === undefined || val === null || val === '' || val === '1' || val === 'true';
-
   elName.value = s.site_name || '情報技術部';
   document.getElementById('set-site-subtitle').value = s.site_subtitle || 'スケジュール・共有ドライブ・作品一覧';
 
@@ -2999,18 +2997,21 @@ const elDirectPortal = document.getElementById('set-direct-portal-mode');
   document.getElementById('set-site-main-color').value = mainColor;
   document.getElementById('set-site-main-color-text').value = mainColor;
 
-  document.getElementById('set-portal-show-schedule').checked = isOn(s.portal_show_schedule);
-  document.getElementById('set-portal-show-news').checked = isOn(s.portal_show_news);
-  document.getElementById('set-portal-show-works').checked = isOn(s.portal_show_works);
-  document.getElementById('set-portal-show-drive').checked = isOn(s.portal_show_drive);
-  document.getElementById('set-portal-show-blog').checked = isOn(s.portal_show_blog);
-  document.getElementById('set-portal-show-sns').checked = isOn(s.portal_show_sns);
-
-  document.getElementById('set-index-show-about').checked = isOn(s.index_show_about);
-  document.getElementById('set-index-show-showcase').checked = isOn(s.index_show_showcase);
-  document.getElementById('set-index-show-blog').checked = isOn(s.index_show_blog);
-  document.getElementById('set-index-show-sns').checked = isOn(s.index_show_sns);
-  document.getElementById('set-index-show-portal-link').checked = isOn(s.index_show_portal_link);
+  if (typeof SITE_FEATURES !== 'undefined') {
+    ['portal', 'index'].forEach((area) => {
+      const host = document.getElementById(`site-feature-options-${area}`);
+      if (!host) return;
+      host.innerHTML = SITE_FEATURES
+        .filter((feature) => feature.area === area)
+        .map((feature, index) => `
+          <label class="checkbox is-block ${index === 0 ? '' : 'mt-2'}">
+            <input id="set-${feature.id}" type="checkbox" ${isFeatureEnabled(s, feature) ? 'checked' : ''} />
+            <span class="ml-1 has-text-weight-semibold">${escapeHtml(feature.label)}</span>
+          </label>
+        `)
+        .join('');
+    });
+  }
 
   updateSiteBrandingPreview();
   if (typeof applySiteBrandingAndTheme === 'function') {
@@ -3027,18 +3028,13 @@ async function saveSiteGeneralSettings() {
     site_logo_icon: document.getElementById('set-site-logo-icon').value.trim() || 'fa-solid fa-laptop-code',
     site_logo_image: document.getElementById('set-site-logo-image').value.trim(),
     site_main_color: document.getElementById('set-site-main-color').value || '#0ea5e9',
-    portal_show_schedule: document.getElementById('set-portal-show-schedule').checked ? '1' : '0',
-    portal_show_news: document.getElementById('set-portal-show-news').checked ? '1' : '0',
-    portal_show_works: document.getElementById('set-portal-show-works').checked ? '1' : '0',
-    portal_show_drive: document.getElementById('set-portal-show-drive').checked ? '1' : '0',
-    portal_show_blog: document.getElementById('set-portal-show-blog').checked ? '1' : '0',
-    portal_show_sns: document.getElementById('set-portal-show-sns').checked ? '1' : '0',
-    index_show_about: document.getElementById('set-index-show-about').checked ? '1' : '0',
-    index_show_showcase: document.getElementById('set-index-show-showcase').checked ? '1' : '0',
-    index_show_blog: document.getElementById('set-index-show-blog').checked ? '1' : '0',
-    index_show_sns: document.getElementById('set-index-show-sns').checked ? '1' : '0',
-    index_show_portal_link: document.getElementById('set-index-show-portal-link').checked ? '1' : '0',
   };
+  if (typeof SITE_FEATURES !== 'undefined') {
+    SITE_FEATURES.forEach((feature) => {
+      const input = document.getElementById(`set-${feature.id}`);
+      payload[feature.id] = input?.checked ? '1' : '0';
+    });
+  }
 
   const res = await memberFetch('/api/admin/settings', {
     method: 'POST',

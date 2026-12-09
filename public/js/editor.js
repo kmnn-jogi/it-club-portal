@@ -14,6 +14,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('main-app-container')?.classList.remove('hidden');
 
   await fetchPortalPublicData();
+  if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_blog'))) {
+    window.location.replace('/portal/');
+    return;
+  }
   initBlogAttributesAndTags();
   setupBlogImageDropzone();
 

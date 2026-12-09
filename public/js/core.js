@@ -8,6 +8,32 @@ let siteToken = localStorage.getItem('it_club_site_token') || sessionStorage.get
 let confirmModalResolver = null;
 let savedEditorRange = null;
 
+const SITE_FEATURES = [
+  { id: 'portal_show_schedule', area: 'portal', label: '直近の活動予定（スプレッドシート連携）', defaultEnabled: true },
+  { id: 'portal_show_news', area: 'portal', label: '部内お知らせ一覧', defaultEnabled: true },
+  { id: 'portal_show_works', area: 'portal', label: '部員の作品一覧カード', defaultEnabled: true },
+  { id: 'portal_show_drive', area: 'portal', label: '部員用 Google Drive カード', defaultEnabled: true },
+  { id: 'portal_show_blog', area: 'portal', label: '部員ブログカード', defaultEnabled: true, masterKey: 'blog_enabled' },
+  { id: 'portal_show_forms', area: 'portal', label: 'アンケート・フォーム', defaultEnabled: true },
+  { id: 'portal_show_sns', area: 'portal', label: '外部リンク・SNS一覧', defaultEnabled: true },
+  { id: 'index_show_about', area: 'index', label: '部活紹介・活動概要セクション', defaultEnabled: true },
+  { id: 'index_show_showcase', area: 'index', label: '一般公開・作品展示ギャラリーへの誘導', defaultEnabled: true, masterKey: 'showcase_enabled' },
+  { id: 'index_show_blog', area: 'index', label: '活動ブログへの誘導ボタン', defaultEnabled: true, masterKey: 'blog_enabled' },
+  { id: 'index_show_sns', area: 'index', label: '外部リンク・SNS一覧', defaultEnabled: true },
+  { id: 'index_show_portal_link', area: 'index', label: '部員専用ポータルへの入り口', defaultEnabled: true },
+];
+
+function isFeatureEnabled(settings, feature) {
+  if (!feature) return true;
+  if (feature.masterKey) {
+    const master = settings?.[feature.masterKey];
+    if (master !== undefined && master !== null && master !== '' &&
+        master !== '1' && master !== 'true') return false;
+  }
+  const value = settings?.[feature.id];
+  return value === undefined || value === null || value === '' || value === '1' || value === 'true';
+}
+
 // URL補完ヘルパー関数 (http/httpsがない場合補完する)
 function ensureAbsoluteUrl(url) {
   if (!url) return '#';
@@ -815,34 +841,29 @@ function applySiteBrandingAndTheme(s = {}) {
   });
 
   // 4. portal.html / index.html の各セクション表示制御
-  const isEnabled = (val) => val === undefined || val === null || val === '' || val === '1' || val === 'true';
-  const isBlogMasterEnabled = s.blog_enabled === '1' || s.blog_enabled === 'true';
-
+  const getFeature = (id) => SITE_FEATURES.find((feature) => feature.id === id);
   const portalSectionMap = {
-    schedule: isEnabled(s.portal_show_schedule),
-    news: isEnabled(s.portal_show_news),
-    works: isEnabled(s.portal_show_works),
-    drive: isEnabled(s.portal_show_drive),
-    blog: isBlogMasterEnabled && isEnabled(s.portal_show_blog),
-    sns: isEnabled(s.portal_show_sns),
+    schedule: isFeatureEnabled(s, getFeature('portal_show_schedule')),
+    news: isFeatureEnabled(s, getFeature('portal_show_news')),
+    works: isFeatureEnabled(s, getFeature('portal_show_works')),
+    drive: isFeatureEnabled(s, getFeature('portal_show_drive')),
+    blog: isFeatureEnabled(s, getFeature('portal_show_blog')),
+    forms: isFeatureEnabled(s, getFeature('portal_show_forms')),
+    sns: isFeatureEnabled(s, getFeature('portal_show_sns')),
   };
   Object.entries(portalSectionMap).forEach(([key, show]) => {
-    document.querySelectorAll(`[data-portal-section="${key}"]`).forEach((el) => {
-      el.classList.toggle('hidden', !show);
-    });
+    document.querySelectorAll(`[data-portal-section="${key}"]`).forEach((el) => el.classList.toggle('hidden', !show));
   });
 
   const indexSectionMap = {
-    about: isEnabled(s.index_show_about),
-    showcase: isEnabled(s.index_show_showcase),
-    blog: isBlogMasterEnabled && isEnabled(s.index_show_blog),
-    sns: isEnabled(s.index_show_sns),
-    portal: isEnabled(s.index_show_portal_link),
+    about: isFeatureEnabled(s, getFeature('index_show_about')),
+    showcase: isFeatureEnabled(s, getFeature('index_show_showcase')),
+    blog: isFeatureEnabled(s, getFeature('index_show_blog')),
+    sns: isFeatureEnabled(s, getFeature('index_show_sns')),
+    portal: isFeatureEnabled(s, getFeature('index_show_portal_link')),
   };
   Object.entries(indexSectionMap).forEach(([key, show]) => {
-    document.querySelectorAll(`[data-index-section="${key}"]`).forEach((el) => {
-      el.classList.toggle('hidden', !show);
-    });
+    document.querySelectorAll(`[data-index-section="${key}"]`).forEach((el) => el.classList.toggle('hidden', !show));
   });
 
   // 5. 全ページ共通ナビゲーションバー＆ハンバーガーメニューの描画
@@ -921,6 +942,7 @@ function renderUnifiedSiteNavbar(s = {}) {
 
   const isEnabled = (val) => val === undefined || val === null || val === '' || val === '1' || val === 'true';
   const isBlogMasterEnabled = s.blog_enabled === '1' || s.blog_enabled === 'true';
+  const getFeature = (id) => SITE_FEATURES.find((feature) => feature.id === id);
 
   const siteName = (s.site_name || '').trim() || '情報技術部';
   const logoMode = s.site_logo_mode === 'image' ? 'image' : 'icon';
@@ -966,22 +988,22 @@ function renderUnifiedSiteNavbar(s = {}) {
   const primaryItems = isPortal
     ? [
         { href: '/portal/', label: 'ポータルホーム', icon: 'fa-solid fa-house', show: true },
-        { href: '/portal/schedule/', label: '活動予定', icon: 'fa-regular fa-calendar-check', show: isEnabled(s.portal_show_schedule) },
-        { href: '/portal/works/', label: '作品一覧', icon: 'fa-solid fa-folder-open', show: isEnabled(s.portal_show_works) },
-        { href: '/portal/blog/', label: '部員ブログ', icon: 'fa-solid fa-newspaper', show: isBlogMasterEnabled && isEnabled(s.portal_show_blog) },
+        { href: '/portal/schedule/', label: '活動予定', icon: 'fa-regular fa-calendar-check', show: isFeatureEnabled(s, getFeature('portal_show_schedule')) },
+        { href: '/portal/works/', label: '作品一覧', icon: 'fa-solid fa-folder-open', show: isFeatureEnabled(s, getFeature('portal_show_works')) },
+        { href: '/portal/blog/', label: '部員ブログ', icon: 'fa-solid fa-newspaper', show: isFeatureEnabled(s, getFeature('portal_show_blog')) },
         {
           href: '/portal/blog-editor/',
           label: '記事を書く',
           icon: 'fa-solid fa-pen-to-square',
-          show: isBlogMasterEnabled && isEnabled(s.portal_show_blog) && s.blog_allow_member_post !== '0',
+          show: isFeatureEnabled(s, getFeature('portal_show_blog')) && s.blog_allow_member_post !== '0',
         },
-        { href: '/portal/forms/', label: 'アンケート・フォーム', icon: 'fa-solid fa-square-poll-vertical', show: true },
+        { href: '/portal/forms/', label: 'アンケート・フォーム', icon: 'fa-solid fa-square-poll-vertical', show: isFeatureEnabled(s, getFeature('portal_show_forms')) },
       ]
     : [
         { href: '/index.html', label: 'トップページ', icon: 'fa-solid fa-house', show: true },
-        { href: '/showcase.html', label: '作品展示ギャラリー', icon: 'fa-solid fa-photo-film', show: isEnabled(s.index_show_showcase) },
-        { href: '/blog/', label: '活動ブログ', icon: 'fa-solid fa-newspaper', show: isBlogMasterEnabled && isEnabled(s.index_show_blog) },
-        { href: '/links.html', label: 'リンク集', icon: 'fa-solid fa-link', show: isEnabled(s.index_show_sns) },
+        { href: '/showcase.html', label: '作品展示ギャラリー', icon: 'fa-solid fa-photo-film', show: isFeatureEnabled(s, getFeature('index_show_showcase')) },
+        { href: '/blog/', label: '活動ブログ', icon: 'fa-solid fa-newspaper', show: isFeatureEnabled(s, getFeature('index_show_blog')) },
+        { href: '/links.html', label: 'リンク集', icon: 'fa-solid fa-link', show: isFeatureEnabled(s, getFeature('index_show_sns')) },
       ];
 
   const secondaryItems = isPortal
