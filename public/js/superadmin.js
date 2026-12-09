@@ -11,6 +11,10 @@ function platformEscape(value) {
   })[character]);
 }
 
+function platformColor(value) {
+  return /^#[0-9a-f]{6}$/i.test(String(value || '')) ? value : '#0ea5e9';
+}
+
 async function platformApi(path, options = {}) {
   const headers = new Headers(options.headers || {});
   if (platformToken) headers.set('Authorization', `Bearer ${platformToken}`);
@@ -65,13 +69,14 @@ async function loadTenantOverview() {
 
   list.innerHTML = data.tenants.map((tenant) => {
     const disabled = tenant.is_active !== 1;
+    const accentColor = platformColor(tenant.site_main_color);
     const displayedPath = `/${tenant.slug}/`;
     const openUrl = `/${encodeURIComponent(tenant.slug)}/`;
     return `
-      <article class="box tenant-card ${disabled ? 'is-disabled' : ''}" data-tenant-id="${platformEscape(tenant.id)}">
+      <article class="box tenant-card ${disabled ? 'is-disabled' : ''}" data-tenant-id="${platformEscape(tenant.id)}" style="--tenant-color:${accentColor}">
         <div class="columns is-vcentered is-multiline mb-1">
           <div class="column is-5">
-            <p class="title is-5 mb-1">${platformEscape(tenant.site_name || tenant.name)}</p>
+            <p class="title is-5 mb-1 tenant-site-name">${platformEscape(tenant.site_name || tenant.name)}</p>
             <p class="is-size-7 has-text-grey slug-value">
               <a href="${platformEscape(openUrl)}" target="_blank" rel="noopener noreferrer">
                 ${platformEscape(displayedPath)} <i class="fa-solid fa-arrow-up-right-from-square"></i>

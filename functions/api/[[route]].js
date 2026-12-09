@@ -282,19 +282,46 @@ export async function onRequest(context) {
     await ensureDefaultTenantPasswords(runtimeEnv.DB, runtimeEnv);
 
     if (path === '/clubs' && method === 'GET') {
-      const result = await runtimeEnv.DB.prepare(
-        `SELECT t.slug, t.name, s.value AS site_name
-         FROM platform_tenants t
-         LEFT JOIN settings s ON s.tenant_id = t.id AND s.key = 'site_name'
-         WHERE t.is_active = 1
-         ORDER BY CASE WHEN t.id = ? THEN 0 ELSE 1 END,
-                  t.created_at ASC, t.name COLLATE NOCASE ASC`
-      ).bind(DEFAULT_TENANT_ID).all();
+      const [result, settingResult] = await Promise.all([
+        runtimeEnv.DB.prepare(
+          `SELECT t.id, t.slug, t.name
+           FROM platform_tenants t
+           WHERE t.is_active = 1
+           ORDER BY CASE WHEN t.id = ? THEN 0 ELSE 1 END,
+                    t.created_at ASC, t.name COLLATE NOCASE ASC`
+        ).bind(DEFAULT_TENANT_ID).all(),
+        runtimeEnv.DB.prepare(
+          `SELECT s.tenant_id, s.key, s.value FROM settings s
+           INNER JOIN platform_tenants t ON t.id = s.tenant_id AND t.is_active = 1
+           WHERE s.key IN (
+             'site_name', 'site_subtitle', 'site_logo_mode', 'site_logo_icon',
+             'site_logo_image', 'site_main_color', 'site_theme_mode',
+             'site_font_style', 'site_card_style'
+           )`
+        ).all(),
+      ]);
+      const settingsByTenant = new Map();
+      for (const setting of settingResult.results || []) {
+        const settings = settingsByTenant.get(setting.tenant_id) || {};
+        settings[setting.key] = setting.value;
+        settingsByTenant.set(setting.tenant_id, settings);
+      }
       return json({
-        clubs: (result.results || []).map((club) => ({
-          slug: club.slug,
-          name: club.site_name || club.name,
-        })),
+        clubs: (result.results || []).map((club) => {
+          const settings = settingsByTenant.get(club.id) || {};
+          return {
+            slug: club.slug,
+            name: settings.site_name || club.name,
+            subtitle: settings.site_subtitle || '',
+            logoMode: settings.site_logo_mode || 'icon',
+            logoIcon: settings.site_logo_icon || 'fa-solid fa-people-group',
+            logoImage: settings.site_logo_image || '',
+            mainColor: settings.site_main_color || '#0ea5e9',
+            themeMode: settings.site_theme_mode || 'system',
+            fontStyle: settings.site_font_style || 'sans',
+            cardStyle: settings.site_card_style || 'rounded',
+          };
+        }),
       });
     }
 

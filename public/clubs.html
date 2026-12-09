@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-site-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,23 +7,43 @@
   <title>部活サイト一覧</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
   <link rel="stylesheet" href="/css/common.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <style>
-    body { min-height: 100vh; background: #f3f6fa; }
-    .clubs-shell { max-width: 880px; margin: 0 auto; }
-    .club-card { height: 100%; border-top: 4px solid var(--aqua-primary, #0ea5e9); }
+    body { min-height: 100vh; }
+    .clubs-shell { max-width: 1040px; margin: 0 auto; }
+    .clubs-header { padding: clamp(1.5rem, 5vw, 3rem); border: 1px solid var(--site-border); border-radius: var(--site-radius); background: var(--site-surface); box-shadow: var(--site-shadow); }
+    .clubs-brand-mark { width: 3rem; height: 3rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 1rem; color: white; background: var(--aqua-primary); }
     .club-card-link { display: block; height: 100%; color: inherit; }
-    .club-card-link:hover .club-card { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(15, 23, 42, .12); }
-    .club-card { transition: transform .18s ease, box-shadow .18s ease; }
+    .club-card { --aqua-primary: var(--club-color, #0ea5e9); height: 100%; min-height: 220px; display: flex; flex-direction: column; align-items: flex-start; border: 1px solid color-mix(in srgb, var(--club-color, #0ea5e9) 26%, var(--site-border)); border-top: 4px solid var(--club-color, #0ea5e9); background: var(--club-surface, var(--site-bg)); color: var(--club-text, var(--site-text)); border-radius: var(--club-radius, var(--site-radius)); box-shadow: var(--club-shadow, var(--site-shadow)); transition: transform .18s ease, box-shadow .18s ease; }
+    .club-card-link:hover .club-card, .club-card-link:focus-visible .club-card { transform: translateY(-3px); box-shadow: 0 12px 28px color-mix(in srgb, var(--club-color, #0ea5e9) 22%, transparent); }
+    .club-card-logo { width: 3.25rem; height: 3.25rem; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; border-radius: 1rem; background: color-mix(in srgb, var(--club-color, #0ea5e9) 12%, transparent); color: var(--club-color, #0ea5e9); font-size: 1.35rem; }
+    .club-card-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+    .club-card-title { color: inherit; font-family: var(--club-font, inherit); }
+    .club-card-subtitle { color: var(--club-muted, var(--site-muted-text)); font-family: var(--club-font, inherit); }
+    .club-card-path { margin-top: auto; color: var(--club-muted, var(--site-muted-text)); overflow-wrap: anywhere; }
+    .club-card-action { border-color: color-mix(in srgb, var(--club-color, #0ea5e9) 35%, transparent); color: var(--club-color, #0ea5e9); }
+    .club-card[data-club-style="standard"] { --club-radius: 8px; --club-shadow: 0 4px 14px rgba(15,23,42,.08); }
+    .club-card[data-club-style="sharp"] { --club-radius: 2px; --club-shadow: 0 2px 6px rgba(15,23,42,.10); }
+    .club-card[data-club-style="rounded"] { --club-radius: 12px; --club-shadow: 0 8px 24px rgba(15,23,42,.10); }
+    .club-card[data-club-font="rounded"] { --club-font: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Yu Gothic", sans-serif; }
+    .club-card[data-club-font="serif"] { --club-font: "Yu Mincho", "Hiragino Mincho ProN", "Shippori Mincho", serif; }
+    .club-card[data-club-font="mono"] { --club-font: "JetBrains Mono", "Yu Gothic Mono", Consolas, monospace; }
+    .club-card[data-club-theme="dark"] { --club-surface: #111827; --club-text: #e5e7eb; --club-muted: #cbd5e1; --club-shadow: 0 8px 24px rgba(0,0,0,.32); }
+    @media (prefers-color-scheme: dark) {
+      .club-card[data-club-theme="system"] { --club-surface: #111827; --club-text: #e5e7eb; --club-muted: #cbd5e1; --club-shadow: 0 8px 24px rgba(0,0,0,.32); }
+    }
+    @media (prefers-reduced-motion: reduce) { .club-card { transition: none; } }
   </style>
 </head>
-<body>
+<body data-site-mode="public">
   <main class="section">
     <div class="clubs-shell">
-      <header class="has-text-centered mb-6">
+      <header class="clubs-header has-text-centered mb-6">
+        <span class="clubs-brand-mark mb-4" aria-hidden="true"><i class="fa-solid fa-people-group"></i></span>
         <p class="has-text-info has-text-weight-semibold is-size-7">CLUB PORTAL</p>
-        <h1 class="title is-2 mt-2">部活サイト一覧</h1>
-        <p class="subtitle is-6">閲覧する部活を選んでください。</p>
+        <h1 class="title is-2 mt-2 mb-3">部活サイト一覧</h1>
+        <p class="subtitle is-6 mb-0">閲覧する部活を選んでください。</p>
       </header>
       <div id="clubs-state" class="notification is-light has-text-centered" role="status">
         部活一覧を読み込んでいます…

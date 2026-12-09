@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-site-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,26 +7,40 @@
   <title>最高管理者 | 部活ポータル</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
   <link rel="stylesheet" href="/css/common.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <style>
-    body { min-height: 100vh; background: #f3f6fa; }
+    body { min-height: 100vh; }
     .platform-shell { max-width: 1080px; margin: 0 auto; }
-    .tenant-card { border-left: 4px solid var(--aqua-primary, #0ea5e9); }
-    .tenant-card.is-disabled { border-left-color: #9ca3af; opacity: 0.82; }
+    .platform-header, .platform-panel { border: 1px solid var(--site-border); border-radius: var(--site-radius); background: var(--site-bg); box-shadow: var(--site-shadow); }
+    .platform-header { padding: clamp(1.25rem, 4vw, 2rem); }
+    .platform-eyebrow { letter-spacing: .12em; }
+    .platform-stat-card { height: 100%; padding: 1.25rem; border: 1px solid var(--site-border); border-top: 3px solid var(--aqua-primary); border-radius: var(--site-radius); background: var(--site-bg); box-shadow: var(--site-shadow); }
+    .platform-stat-card .title { color: var(--site-text); }
+    .tenant-card { --tenant-color: var(--aqua-primary); position: relative; overflow: hidden; border: 1px solid var(--site-border); border-left: 4px solid var(--tenant-color); border-radius: var(--site-radius); background: var(--site-bg); box-shadow: var(--site-shadow); transition: transform .18s ease, box-shadow .18s ease; }
+    .tenant-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px color-mix(in srgb, var(--tenant-color) 18%, transparent); }
+    .tenant-card .tenant-site-name { color: var(--tenant-color); }
+    .tenant-card.is-disabled { --tenant-color: #9ca3af; opacity: 0.82; }
+    .platform-panel { padding: clamp(1rem, 3vw, 1.5rem); }
+    .platform-login { max-width: 640px; margin: 0 auto; }
+    .platform-section-heading { display: flex; align-items: center; gap: .65rem; }
+    .platform-section-icon { color: var(--aqua-primary); }
+    .tenant-list { gap: 1rem; }
     .tenant-stat { min-width: 105px; }
     .slug-value { overflow-wrap: anywhere; }
+    .tenant-card details > summary { color: var(--aqua-deep); font-weight: 600; }
     @media (max-width: 640px) {
       .platform-header { align-items: flex-start; gap: 0.75rem; }
       .tenant-stat { min-width: 0; }
     }
   </style>
 </head>
-<body>
+<body data-site-mode="admin">
   <main class="section">
     <div class="platform-shell">
       <header class="is-flex is-justify-content-space-between platform-header mb-5">
         <div>
-          <p class="has-text-info has-text-weight-semibold is-size-7">PLATFORM CONTROL</p>
+          <p class="has-text-info has-text-weight-semibold is-size-7 platform-eyebrow">PLATFORM CONTROL</p>
           <h1 class="title is-3 mb-2">最高管理者</h1>
           <p class="subtitle is-6">クラブサイトと利用状況を一元管理します。</p>
         </div>
@@ -36,7 +50,7 @@
         </button>
       </header>
 
-      <section id="platform-login-panel" class="box" aria-labelledby="platform-login-title">
+      <section id="platform-login-panel" class="platform-panel platform-login" aria-labelledby="platform-login-title">
         <h2 id="platform-login-title" class="title is-5">最高管理者ログイン</h2>
         <p class="mb-4">Cloudflare Pages の環境変数 <code>SUPERADMIN_PASSWORD</code> に設定したパスワードを入力してください。</p>
         <form id="platform-login-form">
@@ -57,27 +71,27 @@
       <div id="platform-app" class="hidden">
         <section class="columns is-multiline mb-2" aria-label="全体統計">
           <div class="column is-4">
-            <div class="box">
+            <div class="platform-stat-card">
               <p class="heading">登録クラブ</p>
               <p id="summary-clubs" class="title is-4">-</p>
             </div>
           </div>
           <div class="column is-4">
-            <div class="box">
+            <div class="platform-stat-card">
               <p class="heading">累計ページ閲覧数</p>
               <p id="summary-views" class="title is-4">-</p>
             </div>
           </div>
           <div class="column is-4">
-            <div class="box">
+            <div class="platform-stat-card">
               <p class="heading">登録作品数</p>
               <p id="summary-works" class="title is-4">-</p>
             </div>
           </div>
         </section>
 
-        <section class="box mb-5">
-          <h2 class="title is-5">新しいクラブを作成</h2>
+        <section class="platform-panel mb-5">
+          <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-circle-plus platform-section-icon" aria-hidden="true"></i>新しいクラブを作成</h2>
           <p class="is-size-7 has-text-grey mb-4">
             URL は <code>https://（Pagesのドメイン）/クラブ名/</code> になります。管理者と部員用の初期パスワードを設定してください。
           </p>
@@ -116,13 +130,13 @@
 
         <section>
           <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
-            <h2 class="title is-5 mb-0">管理中のクラブ</h2>
+            <h2 class="title is-5 mb-0 platform-section-heading"><i class="fa-solid fa-building-user platform-section-icon" aria-hidden="true"></i>管理中のクラブ</h2>
             <button id="platform-refresh" class="button is-small is-light" type="button">
               <span class="icon"><i class="fa-solid fa-rotate"></i></span>
               <span>更新</span>
             </button>
           </div>
-          <div id="tenant-list" class="is-flex is-flex-direction-column" style="gap: 1rem;"></div>
+          <div id="tenant-list" class="is-flex is-flex-direction-column tenant-list"></div>
         </section>
       </div>
     </div>
