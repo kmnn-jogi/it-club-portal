@@ -2003,17 +2003,81 @@ let portalDraftPosts = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
   if (!document.getElementById('portal-blog-published-grid')) return;
+  await initializePortalBlog();
+});
+
+async function fetchPortalBlogJson(url) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
+  try {
+    const response = await memberFetch(url, { signal: controller.signal });
+    const data = await response.json();
+    return { response, data };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+function showPortalBlogLoading() {
+  const grid = document.getElementById('portal-blog-published-grid');
+  if (!grid) return;
+  grid.innerHTML = `
+    <div class="column is-12 has-text-centered py-6">
+      <p class="has-text-grey"><i class="fa-solid fa-spinner fa-spin mr-2"></i>記事を読み込み中...</p>
+    </div>
+  `;
+}
+
+function showPortalBlogLoadError(error) {
+  const grid = document.getElementById('portal-blog-published-grid');
+  if (!grid) return;
+  const message = error?.name === 'AbortError'
+    ? '読み込みがタイムアウトしました。通信状態を確認して、もう一度お試しください。'
+    : 'ブログを読み込めませんでした。通信状態を確認して、もう一度お試しください。';
+  grid.innerHTML = `
+    <div class="column is-12">
+      <div class="notification is-danger is-light has-text-centered">
+        <p class="mb-3">${message}</p>
+        <button type="button" class="button is-danger is-light" onclick="initializePortalBlog()">
+          <span class="icon"><i class="fa-solid fa-rotate-right"></i></span>
+          <span>再試行</span>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+async function initializePortalBlog() {
   if (!(await requirePortalAuth())) return;
   document.getElementById('main-app-container')?.classList.remove('hidden');
+  document.getElementById('portal-blog-main')?.classList.remove('hidden');
+  document.getElementById('portal-blog-disabled-box')?.classList.add('hidden');
+  showPortalBlogLoading();
 
-  await fetchPortalPublicData();
-  if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_blog'))) {
-    window.location.replace('/portal/');
-    return;
+  try {
+    const publicData = await fetchPortalBlogJson('/api/public-data');
+    if (!publicData.response.ok) {
+      throw new Error(`公開データの取得に失敗しました (${publicData.response.status})`);
+    }
+    appData = publicData.data;
+    const settings = appData.settings || {};
+    if (typeof applySiteBrandingAndTheme === 'function') {
+      applySiteBrandingAndTheme(settings);
+      try {
+        localStorage.setItem(SITE_BRANDING_CACHE_KEY, JSON.stringify(settings));
+      } catch (_) {}
+    }
+    if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_blog'))) {
+      window.location.replace('/portal/');
+      return;
+    }
+    populatePortalBlogAttributes();
+    await loadPortalBlogData();
+  } catch (error) {
+    console.error('ブログページの初期化に失敗しました', error);
+    showPortalBlogLoadError(error);
   }
-  populatePortalBlogAttributes();
-  await loadPortalBlogData();
-});
+}
 
 function populatePortalBlogAttributes() {
   const select = document.getElementById('portal-blog-attr-filter');
@@ -2025,38 +2089,34 @@ function populatePortalBlogAttributes() {
 }
 
 async function loadPortalBlogData() {
-  try {
-    const res = await memberFetch('/api/portal/blog');
-    if (res.status === 403) {
-      document.getElementById('portal-blog-main')?.classList.add('hidden');
-      document.getElementById('portal-blog-disabled-box')?.classList.remove('hidden');
-      return;
-    }
-
-    const data = await res.json();
-    if (!data.enabled) {
-      document.getElementById('portal-blog-main')?.classList.add('hidden');
-      document.getElementById('portal-blog-disabled-box')?.classList.remove('hidden');
-      return;
-    }
-
-    // 部員投稿が停止されている場合は新規執筆ボタンを非表示
-    if (!data.allowMemberPost) {
-      document.getElementById('btn-write-new-blog')?.classList.add('hidden');
-      document.getElementById('hero-write-blog-btn')?.classList.add('hidden');
-    }
-
-    portalPublishedPosts = data.posts || [];
-    portalDraftPosts = data.drafts || [];
-
-    document.getElementById('badge-published-count').textContent = String(portalPublishedPosts.length);
-    document.getElementById('badge-drafts-count').textContent = String(portalDraftPosts.length);
-
-    filterPortalBlogPosts();
-    renderPortalBlogDrafts();
-  } catch (e) {
-    showToast('ブログデータの取得に失敗しました', 'error');
+  const { response: res, data } = await fetchPortalBlogJson('/api/portal/blog');
+  if (res.status === 403) {
+    document.getElementById('portal-blog-main')?.classList.add('hidden');
+    document.getElementById('portal-blog-disabled-box')?.classList.remove('hidden');
+    return;
   }
+
+  if (!res.ok) throw new Error(`ブログ記事の取得に失敗しました (${res.status})`);
+  if (!data.enabled) {
+    document.getElementById('portal-blog-main')?.classList.add('hidden');
+    document.getElementById('portal-blog-disabled-box')?.classList.remove('hidden');
+    return;
+  }
+
+  // 部員投稿が停止されている場合は新規執筆ボタンを非表示
+  if (!data.allowMemberPost) {
+    document.getElementById('btn-write-new-blog')?.classList.add('hidden');
+    document.getElementById('hero-write-blog-btn')?.classList.add('hidden');
+  }
+
+  portalPublishedPosts = data.posts || [];
+  portalDraftPosts = data.drafts || [];
+
+  document.getElementById('badge-published-count').textContent = String(portalPublishedPosts.length);
+  document.getElementById('badge-drafts-count').textContent = String(portalDraftPosts.length);
+
+  filterPortalBlogPosts();
+  renderPortalBlogDrafts();
 }
 
 function switchPortalBlogTab(tab) {

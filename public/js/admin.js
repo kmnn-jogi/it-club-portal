@@ -1258,7 +1258,7 @@ async function loadHourlyViews() {
     const prevCount = nowJstHour > 0 ? (hourly[nowJstHour - 1]?.count ?? 0) : 0;
     const diff = curCount - prevCount;
     const diffSign = diff > 0 ? `+${diff}` : `${diff}`;
-    const diffColor = diff >= 0 ? '#16a34a' : '#dc2626';
+    const diffColor = diff >= 0 ? 'var(--site-positive)' : 'var(--site-negative)';
 
     if (summary) {
       summary.innerHTML = `
@@ -1300,8 +1300,8 @@ async function loadHourlyViews() {
       .map((val) => {
         const y = (padT + plotH - (val / yMax) * plotH).toFixed(1);
         return `
-          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1" />
-          <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" font-size="11" fill="#64748b">${val}</text>
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--site-border)" stroke-dasharray="3 3" stroke-width="1" />
+          <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" font-size="11" fill="var(--site-muted-text)">${val}</text>
         `;
       })
       .join('');
@@ -1311,7 +1311,7 @@ async function loadHourlyViews() {
       .filter((p) => p.hour % 3 === 0 || p.hour === 23)
       .map(
         (p) =>
-          `<text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#64748b">${String(p.hour).padStart(2, '0')}:00</text>`
+          `<text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--site-muted-text)">${String(p.hour).padStart(2, '0')}:00</text>`
       )
       .join('');
 
@@ -1330,10 +1330,10 @@ async function loadHourlyViews() {
       .join('');
 
     container.innerHTML = `
-      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem;">
+      <div style="background: var(--site-card-surface); border: 1px solid var(--site-card-border); border-radius: 12px; padding: 1rem;">
         <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.75rem;">
           <div>
-            <span style="font-size: 1.75rem; font-weight: 800; color: #0f172a;">${data.total}</span>
+            <span style="font-size: 1.75rem; font-weight: 800; color: var(--site-text);">${data.total}</span>
             <span class="is-size-7 has-text-grey ml-1">回（本日累計アクセス）</span>
             <span style="font-size: 0.82rem; font-weight: 600; color: ${diffColor}; margin-left: 0.75rem;">
               現在時間帯（${String(nowJstHour).padStart(2, '0')}時台）: ${curCount}回（前時間比 ${diffSign}）

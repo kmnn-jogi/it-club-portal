@@ -829,9 +829,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function loadPostPageBranding() {
   try {
-    const res = await fetch('/api/site-branding');
+    const { response: res, data } = await fetchBlogPostJson('/api/site-branding');
     if (!res.ok) return;
-    const { branding } = await res.json();
+    const { branding } = data;
     if (!branding) return;
 
     if (branding.site_name) {
@@ -870,10 +870,23 @@ function getSavedAdminTokenForPost() {
   ).trim();
 }
 
+async function fetchBlogPostJson(url, options = {}) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    const data = await response.json().catch(() => ({}));
+    return { response, data };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 async function fetchAndRenderBlogPost(id) {
   try {
-    const res = await fetch(`/api/blog/public/${encodeURIComponent(id)}`);
-    const data = await res.json().catch(() => ({}));
+    const { response: res, data } = await fetchBlogPostJson(
+      `/api/blog/public/${encodeURIComponent(id)}`
+    );
 
     if (res.ok && data.post) {
       renderBlogPostArticle(data.post);
@@ -884,14 +897,13 @@ async function fetchAndRenderBlogPost(id) {
     if (res.status === 401 && data.requiresMemberAuth) {
       const savedToken = getSavedSiteMemberToken();
       if (savedToken) {
-        const portalRes = await fetch(`/api/portal/blog/${encodeURIComponent(id)}`, {
+        const { response: portalRes, data: portalData } = await fetchBlogPostJson(`/api/portal/blog/${encodeURIComponent(id)}`, {
           headers: {
             'X-Site-Token': savedToken,
             Authorization: `Bearer ${savedToken}`,
           },
         });
         if (portalRes.ok) {
-          const portalData = await portalRes.json();
           if (portalData.post) {
             renderBlogPostArticle(portalData.post);
             return;
@@ -926,12 +938,11 @@ async function unlockMemberBlogPost(event) {
   btn.classList.add('is-loading');
 
   try {
-    const loginRes = await fetch('/api/site-login', {
+    const { response: loginRes, data: loginData } = await fetchBlogPostJson('/api/site-login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password: pass, rememberMode: 'local' }),
     });
-    const loginData = await loginRes.json().catch(() => ({}));
 
     if (!loginRes.ok || !loginData.success || !loginData.token) {
       showToast(loginData.message || '部員用パスワードが違います', 'error');
@@ -941,7 +952,7 @@ async function unlockMemberBlogPost(event) {
     localStorage.setItem('it_club_site_token', loginData.token);
     localStorage.setItem('site_token', loginData.token);
 
-    const portalRes = await fetch(`/api/portal/blog/${encodeURIComponent(currentViewingPostId)}`, {
+    const { response: portalRes, data: portalData } = await fetchBlogPostJson(`/api/portal/blog/${encodeURIComponent(currentViewingPostId)}`, {
       headers: {
         'X-Site-Token': loginData.token,
         Authorization: `Bearer ${loginData.token}`,
@@ -952,7 +963,7 @@ async function unlockMemberBlogPost(event) {
       return;
     }
 
-    const { post } = await portalRes.json();
+    const { post } = portalData;
     document.getElementById('post-member-lock-box')?.classList.add('hidden');
     renderBlogPostArticle(post);
     showToast('部員限定記事のロックを解除しました', 'success');

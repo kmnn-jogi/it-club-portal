@@ -5,6 +5,9 @@
   --site-bg: var(--bulma-scheme-main, #ffffff);
   --site-surface: var(--bulma-scheme-main-bis, #f5f7fa);
   --site-text: var(--bulma-text, #1f2937);
+  --site-muted-text: #64748b;
+  --site-positive: #15803d;
+  --site-negative: #dc2626;
   --site-border: rgba(148, 163, 184, 0.35);
   --site-card-surface: color-mix(in srgb, var(--aqua-primary) 6%, var(--site-bg));
   --site-card-border: color-mix(in srgb, var(--aqua-primary) 32%, transparent);
@@ -32,6 +35,9 @@ html[data-site-theme="dark"] {
   --site-bg: #111827;
   --site-surface: #1f2937;
   --site-text: #e5e7eb;
+  --site-muted-text: #cbd5e1;
+  --site-positive: #86efac;
+  --site-negative: #fca5a5;
   --site-border: #4b5563;
   --site-card-surface: color-mix(in srgb, var(--aqua-primary) 12%, var(--site-bg));
   --site-card-border: color-mix(in srgb, var(--aqua-primary) 42%, transparent);
@@ -49,6 +55,9 @@ html[data-site-theme="dark"] {
     --site-bg: #111827;
     --site-surface: #1f2937;
     --site-text: #e5e7eb;
+    --site-muted-text: #cbd5e1;
+    --site-positive: #86efac;
+    --site-negative: #fca5a5;
     --site-border: #4b5563;
     --site-card-surface: color-mix(in srgb, var(--aqua-primary) 12%, var(--site-bg));
     --site-card-border: color-mix(in srgb, var(--aqua-primary) 42%, transparent);
@@ -598,15 +607,81 @@ html[data-site-theme="dark"] .is-light.has-text-white,
 html[data-site-theme="dark"] .is-white.has-text-white,
 html[data-site-theme="dark"] .has-background-white.has-text-white,
 html[data-site-theme="dark"] .has-background-light.has-text-white,
-html[data-site-theme="dark"] .notification.is-light.has-text-white,
-html[data-site-theme="dark"] .button.is-white,
-html[data-site-theme="dark"] .tag.is-white {
+html[data-site-theme="dark"] .notification.is-light.has-text-white {
   color: var(--site-text) !important;
 }
 
 html[data-site-theme="dark"] .has-background-white,
-html[data-site-theme="dark"] .has-background-light {
+html[data-site-theme="dark"] .has-background-light,
+html[data-site-theme="dark"] .button.is-white,
+html[data-site-theme="dark"] .tag.is-white {
+  background-color: var(--site-surface) !important;
   color: var(--site-text);
+}
+
+html[data-site-theme="dark"] .button.is-light,
+html[data-site-theme="dark"] .tag.is-light,
+html[data-site-theme="dark"] .notification.is-light,
+html[data-site-theme="dark"] .message.is-light {
+  background-color: var(--site-surface) !important;
+  border-color: var(--site-border);
+  color: var(--site-text) !important;
+}
+
+html[data-site-theme="dark"] .button.is-info.is-light,
+html[data-site-theme="dark"] .tag.is-info.is-light,
+html[data-site-theme="dark"] .notification.is-info.is-light {
+  background-color: color-mix(in srgb, var(--aqua-primary) 16%, var(--site-bg)) !important;
+  border-color: color-mix(in srgb, var(--aqua-primary) 42%, var(--site-border)) !important;
+  color: var(--aqua-light, #7dd3fc) !important;
+}
+
+html[data-site-theme="dark"] .button.is-primary.is-light,
+html[data-site-theme="dark"] .tag.is-primary.is-light,
+html[data-site-theme="dark"] .notification.is-primary.is-light {
+  background-color: color-mix(in srgb, var(--site-primary) 16%, var(--site-bg)) !important;
+  border-color: color-mix(in srgb, var(--site-primary) 42%, var(--site-border)) !important;
+  color: var(--site-primary-light) !important;
+}
+
+html[data-site-theme="dark"] .button.is-success.is-light,
+html[data-site-theme="dark"] .tag.is-success.is-light,
+html[data-site-theme="dark"] .notification.is-success.is-light {
+  background-color: color-mix(in srgb, #22c55e 18%, var(--site-bg)) !important;
+  border-color: color-mix(in srgb, #22c55e 45%, var(--site-border)) !important;
+  color: #86efac !important;
+}
+
+html[data-site-theme="dark"] .button.is-warning.is-light,
+html[data-site-theme="dark"] .tag.is-warning.is-light,
+html[data-site-theme="dark"] .notification.is-warning.is-light {
+  background-color: color-mix(in srgb, #f59e0b 18%, var(--site-bg)) !important;
+  border-color: color-mix(in srgb, #f59e0b 45%, var(--site-border)) !important;
+  color: #fde68a !important;
+}
+
+html[data-site-theme="dark"] .button.is-danger.is-light,
+html[data-site-theme="dark"] .tag.is-danger.is-light,
+html[data-site-theme="dark"] .notification.is-danger.is-light {
+  background-color: color-mix(in srgb, #ef4444 18%, var(--site-bg)) !important;
+  border-color: color-mix(in srgb, #ef4444 45%, var(--site-border)) !important;
+  color: #fca5a5 !important;
+}
+
+html[data-site-theme="dark"] .button.is-link.is-light,
+html[data-site-theme="dark"] .tag.is-link.is-light,
+html[data-site-theme="dark"] .notification.is-link.is-light {
+  background-color: color-mix(in srgb, var(--aqua-primary) 16%, var(--site-bg)) !important;
+  color: var(--aqua-light, #7dd3fc) !important;
+}
+
+html[data-site-theme="dark"] .has-text-dark,
+html[data-site-theme="dark"] .has-text-black,
+html[data-site-theme="dark"] .has-text-grey-dark,
+html[data-site-theme="dark"] .portal-drawer-group-title,
+html[data-site-theme="dark"] .week-grid-axis-label,
+html[data-site-theme="dark"] .week-grid-hour-tick {
+  color: var(--site-muted-text) !important;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -614,14 +689,80 @@ html[data-site-theme="dark"] .has-background-light {
   html[data-site-theme="system"] .is-white.has-text-white,
   html[data-site-theme="system"] .has-background-white.has-text-white,
   html[data-site-theme="system"] .has-background-light.has-text-white,
-  html[data-site-theme="system"] .notification.is-light.has-text-white,
-  html[data-site-theme="system"] .button.is-white,
-  html[data-site-theme="system"] .tag.is-white {
+  html[data-site-theme="system"] .notification.is-light.has-text-white {
     color: var(--site-text) !important;
   }
 
   html[data-site-theme="system"] .has-background-white,
-  html[data-site-theme="system"] .has-background-light {
+  html[data-site-theme="system"] .has-background-light,
+  html[data-site-theme="system"] .button.is-white,
+  html[data-site-theme="system"] .tag.is-white {
+    background-color: var(--site-surface) !important;
     color: var(--site-text);
+  }
+
+  html[data-site-theme="system"] .button.is-light,
+  html[data-site-theme="system"] .tag.is-light,
+  html[data-site-theme="system"] .notification.is-light,
+  html[data-site-theme="system"] .message.is-light {
+    background-color: var(--site-surface) !important;
+    border-color: var(--site-border);
+    color: var(--site-text) !important;
+  }
+
+  html[data-site-theme="system"] .button.is-info.is-light,
+  html[data-site-theme="system"] .tag.is-info.is-light,
+  html[data-site-theme="system"] .notification.is-info.is-light {
+    background-color: color-mix(in srgb, var(--aqua-primary) 16%, var(--site-bg)) !important;
+    border-color: color-mix(in srgb, var(--aqua-primary) 42%, var(--site-border)) !important;
+    color: var(--aqua-light, #7dd3fc) !important;
+  }
+
+  html[data-site-theme="system"] .button.is-primary.is-light,
+  html[data-site-theme="system"] .tag.is-primary.is-light,
+  html[data-site-theme="system"] .notification.is-primary.is-light {
+    background-color: color-mix(in srgb, var(--site-primary) 16%, var(--site-bg)) !important;
+    border-color: color-mix(in srgb, var(--site-primary) 42%, var(--site-border)) !important;
+    color: var(--site-primary-light) !important;
+  }
+
+  html[data-site-theme="system"] .button.is-success.is-light,
+  html[data-site-theme="system"] .tag.is-success.is-light,
+  html[data-site-theme="system"] .notification.is-success.is-light {
+    background-color: color-mix(in srgb, #22c55e 18%, var(--site-bg)) !important;
+    border-color: color-mix(in srgb, #22c55e 45%, var(--site-border)) !important;
+    color: #86efac !important;
+  }
+
+  html[data-site-theme="system"] .button.is-warning.is-light,
+  html[data-site-theme="system"] .tag.is-warning.is-light,
+  html[data-site-theme="system"] .notification.is-warning.is-light {
+    background-color: color-mix(in srgb, #f59e0b 18%, var(--site-bg)) !important;
+    border-color: color-mix(in srgb, #f59e0b 45%, var(--site-border)) !important;
+    color: #fde68a !important;
+  }
+
+  html[data-site-theme="system"] .button.is-danger.is-light,
+  html[data-site-theme="system"] .tag.is-danger.is-light,
+  html[data-site-theme="system"] .notification.is-danger.is-light {
+    background-color: color-mix(in srgb, #ef4444 18%, var(--site-bg)) !important;
+    border-color: color-mix(in srgb, #ef4444 45%, var(--site-border)) !important;
+    color: #fca5a5 !important;
+  }
+
+  html[data-site-theme="system"] .button.is-link.is-light,
+  html[data-site-theme="system"] .tag.is-link.is-light,
+  html[data-site-theme="system"] .notification.is-link.is-light {
+    background-color: color-mix(in srgb, var(--aqua-primary) 16%, var(--site-bg)) !important;
+    color: var(--aqua-light, #7dd3fc) !important;
+  }
+
+  html[data-site-theme="system"] .has-text-dark,
+  html[data-site-theme="system"] .has-text-black,
+  html[data-site-theme="system"] .has-text-grey-dark,
+  html[data-site-theme="system"] .portal-drawer-group-title,
+  html[data-site-theme="system"] .week-grid-axis-label,
+  html[data-site-theme="system"] .week-grid-hour-tick {
+    color: var(--site-muted-text) !important;
   }
 }
