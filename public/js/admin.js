@@ -265,6 +265,95 @@ async function analyzeWorkImportFiles() {
   }
 }
 
+async function generateWorkTemplateWithAi() {
+  const provider = document.getElementById('work-ai-provider')?.value || 'gemini';
+  const model = document.getElementById('work-ai-model')?.value.trim() || '';
+  const storageMode = document.getElementById('work-ai-key-storage')?.value || 'once';
+  const apiKeyInput = document.getElementById('work-ai-api-key');
+  let apiKey = apiKeyInput?.value.trim() || getWorkAiKey(storageMode);
+  const endpoint = document.getElementById('work-ai-endpoint')?.value.trim() || '';
+  const templateKey = getCustomDropdownValue('dd-work-page-template') || 'standard';
+  const template = WORK_PAGE_TEMPLATES[templateKey];
+  const editor = document.getElementById('work-page-rich-editor');
+  if (!template || !editor) return;
+
+  if (!apiKey) {
+    showToast('AI設定欄でAPIキーを入力してください', 'error');
+    apiKeyInput?.focus();
+    return;
+  }
+  if (!model) {
+    showToast('AI設定欄でモデル名を入力してください', 'error');
+    return;
+  }
+  if (provider === 'openai_compatible' && !endpoint) {
+    showToast('AI設定欄でOpenAI互換APIのBase URLを入力してください', 'error');
+    return;
+  }
+
+  const existingText = editor.textContent.trim();
+  const confirmText = existingText
+    ? '作品情報と選択中のテンプレートをAI事業者へ送信し、現在の詳細本文を生成結果で置き換えます。続けますか？'
+    : '作品情報と選択中のテンプレートをAI事業者へ送信して、作品詳細の下書きを作成します。続けますか？';
+  if (!(await showConfirmModal(confirmText))) return;
+
+  const button = document.getElementById('work-ai-template-btn');
+  if (button) button.disabled = true;
+  try {
+    const attributeId = getCustomDropdownValue('dd-admin-work-attr');
+    const attribute = (appData.attributes || []).find((item) => String(item.id) === String(attributeId));
+    const facts = {
+      title: document.getElementById('work-title')?.value.trim() || '',
+      author: document.getElementById('work-author')?.value.trim() || '',
+      description: document.getElementById('work-desc')?.value.trim() || '',
+      url: document.getElementById('work-url')?.value.trim() || '',
+      attribute: attribute?.name || '',
+      tags: document.getElementById('work-tags')?.value.trim() || '',
+      additional_information: document.getElementById('work-ai-template-context')?.value.trim() || '',
+    };
+    if (!facts.title && !facts.additional_information) {
+      showToast('作品名または「作品の特徴・AIに伝えたい情報」を入力してください', 'error');
+      return;
+    }
+
+    const res = await memberFetch('/api/admin/works/ai-parse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        task: 'fill_template',
+        provider,
+        model,
+        api_key: apiKey,
+        base_url: provider === 'openai_compatible' ? endpoint : '',
+        work_facts: facts,
+        template_label: template.label,
+        template_html: template.html,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || `AI生成に失敗しました（${res.status}）`);
+    if (!data.page_content) throw new Error('AIから作品詳細の本文を取得できませんでした');
+
+    const safeHtml = sanitizeAiWorkPageHtml(data.page_content);
+    if (!safeHtml.trim()) throw new Error('生成された本文に表示できる内容がありません');
+    editor.innerHTML = safeHtml;
+    if (data.description) document.getElementById('work-desc').value = data.description;
+    if (Array.isArray(data.tags) && data.tags.length) {
+      document.getElementById('work-tags').value = data.tags.join(', ');
+    }
+    if (storageMode === 'session') sessionStorage.setItem(`${WORK_AI_KEY_PREFIX}session_${getWorkAiKeySlot()}`, apiKey);
+    if (storageMode === 'local') localStorage.setItem(`${WORK_AI_KEY_PREFIX}local_${getWorkAiKeySlot()}`, apiKey);
+    switchWorkPageEditorMode('preview');
+    showToast('選択中のテンプレートに合わせてAIが下書きを作成しました。内容を確認・修正してください', 'success', 5000);
+  } catch (error) {
+    showToast(error.message || 'AIによる下書き作成に失敗しました', 'error', 6000);
+  } finally {
+    if (storageMode === 'once' && apiKeyInput) apiKeyInput.value = '';
+    apiKey = '';
+    if (button) button.disabled = false;
+  }
+}
+
 function renderWorkImportPreview() {
   const host = document.getElementById('work-ai-preview');
   if (!host) return;
@@ -363,12 +452,20 @@ function discardWorkImportPreview() {
   if (host) host.innerHTML = '';
 }
 
+function sanitizeAiWorkPageHtml(rawHtml) {
+  const template = document.createElement('template');
+  template.innerHTML = RichEditorCommon.sanitizeHtml(rawHtml);
+  template.content.querySelectorAll('iframe, img').forEach((element) => element.remove());
+  return template.innerHTML;
+}
+
 window.onWorkAiProviderChange = onWorkAiProviderChange;
 window.loadWorkAiSavedKey = loadWorkAiSavedKey;
 window.onWorkAiKeyStorageChange = onWorkAiKeyStorageChange;
 window.updateWorkAiStorageNotice = updateWorkAiStorageNotice;
 window.clearWorkAiSavedKeys = clearWorkAiSavedKeys;
 window.analyzeWorkImportFiles = analyzeWorkImportFiles;
+window.generateWorkTemplateWithAi = generateWorkTemplateWithAi;
 window.saveWorkImportPreview = saveWorkImportPreview;
 window.discardWorkImportPreview = discardWorkImportPreview;
 
@@ -2816,6 +2913,40 @@ function renderBioProfileSettingsToForm(s) {
 
   updateBioPreview();
   updateBioQrPreview();
+  setBioEditorStep('basic');
+  setBioPreviewMode('mobile');
+}
+
+function setBioEditorStep(step) {
+  const steps = ['basic', 'design', 'links', 'qr'];
+  if (!steps.includes(step)) return;
+
+  document.querySelectorAll('[data-bio-editor-step]').forEach((section) => {
+    section.classList.toggle('hidden', section.dataset.bioEditorStep !== step);
+  });
+  document.querySelectorAll('[data-bio-editor-tab]').forEach((button) => {
+    const active = button.dataset.bioEditorTab === step;
+    button.classList.toggle('is-active', active);
+    button.classList.toggle('is-info', active);
+    button.classList.toggle('is-light', !active);
+  });
+}
+
+function setBioPreviewMode(mode) {
+  const frame = document.getElementById('bio-live-phone-frame');
+  if (!frame) return;
+  const wide = mode === 'wide';
+  frame.style.maxWidth = wide ? '100%' : '310px';
+  frame.style.minHeight = wide ? '360px' : '410px';
+  frame.style.borderRadius = wide ? '18px' : '32px';
+  frame.style.padding = wide ? '2rem 1.5rem' : '1.5rem 1rem 2rem';
+
+  document.querySelectorAll('[data-bio-preview-mode]').forEach((button) => {
+    const active = button.dataset.bioPreviewMode === mode;
+    button.classList.toggle('is-active', active);
+    button.classList.toggle('is-info', active);
+    button.classList.toggle('is-light', !active);
+  });
 }
 
 function syncBioColorInput(colorInputId, textVal) {
@@ -2854,6 +2985,29 @@ function updateBioPreview() {
   }
 }
 
+function loadBioPreviewFont(fontStyle) {
+  const googleFonts = {
+    'maru-pop': 'Zen+Maru+Gothic:wght@400;700',
+    'kaku-bold': 'Dela+Gothic+One',
+    handwriting: 'Yomogi',
+    brush: 'Yuji+Syuku',
+    pixel: 'DotGothic16',
+    'cute-pop': 'Hachi+Maru+Pop',
+    'modern-en': 'Montserrat:wght@400;600;700',
+    'elegant-en': 'Playfair+Display:wght@400;600;700',
+  };
+  const font = googleFonts[fontStyle];
+  if (!font) return;
+
+  const linkId = `bio-preview-font-${fontStyle}`;
+  if (document.getElementById(linkId)) return;
+  const link = document.createElement('link');
+  link.id = linkId;
+  link.rel = 'stylesheet';
+  link.href = `https://fonts.googleapis.com/css2?family=${font}&display=swap`;
+  document.head.appendChild(link);
+}
+
 function renderBioLivePhonePreview() {
   const frame = document.getElementById('bio-live-phone-frame');
   if (!frame) return;
@@ -2877,9 +3031,18 @@ function renderBioLivePhonePreview() {
   const fontMap = {
     sans: 'sans-serif',
     rounded: '"Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif',
+    'maru-pop': '"Zen Maru Gothic", sans-serif',
     serif: '"Hiragino Mincho ProN", "Yu Mincho", serif',
+    'kaku-bold': '"Dela Gothic One", sans-serif',
+    handwriting: '"Yomogi", cursive',
+    brush: '"Yuji Syuku", serif',
+    pixel: '"DotGothic16", monospace',
+    'cute-pop': '"Hachi Maru Pop", cursive',
     mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+    'modern-en': '"Montserrat", sans-serif',
+    'elegant-en': '"Playfair Display", serif',
   };
+  loadBioPreviewFont(fontStyle);
   frame.style.fontFamily = fontMap[fontStyle] || fontMap.sans;
 
   // 背景適用
@@ -2887,6 +3050,7 @@ function renderBioLivePhonePreview() {
   frame.style.backgroundColor = '';
   frame.style.backgroundImage = '';
   frame.style.backgroundSize = '';
+  frame.style.backgroundPosition = '';
 
   if (bgMode === 'color') {
     frame.style.background = c1;
@@ -2895,6 +3059,9 @@ function renderBioLivePhonePreview() {
   } else if (bgMode === 'mesh') {
     frame.style.backgroundColor = c1;
     frame.style.backgroundImage = `radial-gradient(at 15% 15%, ${c2} 0px, transparent 55%), radial-gradient(at 85% 85%, #ec4899 0px, transparent 55%)`;
+  } else if (bgMode === 'aurora') {
+    frame.style.backgroundColor = c1;
+    frame.style.backgroundImage = `radial-gradient(at 15% 15%, #34d399 0px, transparent 55%), radial-gradient(at 85% 30%, #818cf8 0px, ${c2} 70%)`;
   } else if (bgMode === 'pattern-dots') {
     frame.style.backgroundColor = c1;
     frame.style.backgroundImage = `radial-gradient(${c2} 1.5px, transparent 1.5px)`;
@@ -2910,13 +3077,46 @@ function renderBioLivePhonePreview() {
     frame.style.backgroundColor = c1;
     frame.style.backgroundImage = `radial-gradient(${c2}55 2px, transparent 2px), linear-gradient(to right, ${c2}22 1px, transparent 1px)`;
     frame.style.backgroundSize = '22px 22px';
+  } else if (bgMode === 'radial-glow') {
+    frame.style.background = `radial-gradient(circle at 50% 25%, ${c1} 0%, ${c2} 100%)`;
+  } else if (bgMode === 'diagonal-split') {
+    frame.style.background = `linear-gradient(125deg, ${c1} 0%, ${c1} 49.8%, ${c2} 50.2%, ${c2} 100%)`;
+  } else if (bgMode === 'pattern-polka') {
+    frame.style.backgroundColor = c1;
+    frame.style.backgroundImage = `radial-gradient(${c2}55 5px, transparent 5.5px), radial-gradient(${c2}55 5px, transparent 5.5px)`;
+    frame.style.backgroundPosition = '0 0, 18px 18px';
+    frame.style.backgroundSize = '36px 36px';
+  } else if (bgMode === 'pattern-checker') {
+    frame.style.backgroundColor = c1;
+    frame.style.backgroundImage = `repeating-conic-gradient(${c2}33 0% 25%, transparent 0% 50%)`;
+    frame.style.backgroundSize = '28px 28px';
+  } else if (bgMode === 'pattern-zigzag') {
+    frame.style.backgroundColor = c1;
+    frame.style.backgroundImage = `linear-gradient(135deg, ${c2}44 25%, transparent 25%), linear-gradient(225deg, ${c2}44 25%, transparent 25%), linear-gradient(45deg, ${c2}44 25%, transparent 25%), linear-gradient(315deg, ${c2}44 25%, transparent 25%)`;
+    frame.style.backgroundPosition = '14px 0, 14px 0, 0 0, 0 0';
+    frame.style.backgroundSize = '28px 28px';
   } else if (bgMode === 'image' && bgImg) {
-    frame.style.background = `linear-gradient(rgba(15,23,42,0.45), rgba(15,23,42,0.45)), url("${bgImg.replace(/"/g, '%22')}") center / cover`;
+    const overlay = document.getElementById('set-bio-bg-overlay')?.value || '0.45';
+    frame.style.background = `linear-gradient(rgba(15,23,42,${overlay}), rgba(15,23,42,${overlay})), url("${bgImg.replace(/"/g, '%22')}") center / cover`;
   } else {
     frame.style.background = `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)`;
   }
 
-  frame.style.color = textColor !== 'auto' ? textColor : '#ffffff';
+  const luminance = (hex) => {
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) return 0.5;
+    const channels = [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255);
+    return channels.reduce((sum, channel, index) => {
+      const linear = channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      return sum + linear * [0.2126, 0.7152, 0.0722][index];
+    }, 0);
+  };
+  const themeNeedsLightText = ['dark', 'neon', 'retro'].includes(theme) || bgMode === 'image';
+  frame.style.color =
+    textColor !== 'auto'
+      ? textColor
+      : themeNeedsLightText || luminance(c1) < 0.45
+        ? '#ffffff'
+        : '#0f172a';
 
   // アバター形状
   const avEl = document.getElementById('bio-live-avatar');
@@ -2950,13 +3150,19 @@ function renderBioLivePhonePreview() {
           { title: '活動ブログ', sub: '', badge: '' },
         ];
 
-  const radius =
-    btnStyle === 'pill' ? '999px' : btnStyle === 'square' || btnStyle === 'chamfer' ? '3px' : '12px';
-  const chamferCss =
-    btnStyle === 'chamfer'
-      ? 'clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);'
-      : '';
-  const doubleCss = btnStyle === 'double' ? 'border-style: double; border-width: 4px;' : '';
+  const shapeCss = {
+    pill: 'border-radius:999px;',
+    square: 'border-radius:3px;',
+    outline: 'background:transparent; color:inherit; border:1.5px solid currentColor; box-shadow:none;',
+    double: 'border-style:double; border-width:4px;',
+    chamfer: 'border-radius:3px; clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);',
+    leaf: 'border-radius:16px 3px 16px 3px;',
+    parallelogram: 'border-radius:3px; clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);',
+    ribbon: 'clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%);',
+    ticket: 'border-radius:4px; clip-path:polygon(0 0,100% 0,100% 35%,97% 50%,100% 65%,100% 100%,0 100%,0 65%,3% 50%,0 35%);',
+    dashed: 'border:2px dashed currentColor;',
+    'hard-shadow': 'border:2px solid currentColor; box-shadow:0 3px 0 currentColor;',
+  };
 
   const cardStyleMap = {
     clean: 'background:#ffffff; color:#0f172a; border:1px solid rgba(0,0,0,0.08);',
@@ -2974,11 +3180,18 @@ function renderBioLivePhonePreview() {
     btnStyle === 'outline'
       ? 'background:transparent; color:inherit; border:1.5px solid currentColor;'
       : cardStyleMap[theme] || cardStyleMap.glass;
-
+  const radius =
+    btnStyle === 'pill'
+      ? '999px'
+      : btnStyle === 'square' || btnStyle === 'chamfer'
+        ? '3px'
+        : btnStyle === 'leaf'
+          ? '16px 3px 16px 3px'
+          : '12px';
   linksHost.innerHTML = sampleItems
     .map(
       (item, i) => `
-      <div style="${baseCardCss} ${chamferCss} ${doubleCss} border-radius:${radius}; padding:${i === 0 && layoutMode === 'featured-first' ? '0.85rem' : '0.55rem 0.75rem'}; font-size:0.78rem; font-weight:700; text-align:center;">
+      <div style="${baseCardCss} border-radius:${radius}; ${shapeCss[btnStyle] || ''} padding:${i === 0 && layoutMode === 'featured-first' ? '0.85rem' : '0.55rem 0.75rem'}; font-size:0.78rem; font-weight:700; text-align:center;">
         <div>${escapeHtml(item.title)} ${item.badge ? `<span style="background:#f59e0b;color:#fff;font-size:0.6rem;padding:1px 5px;border-radius:99px;">${escapeHtml(item.badge)}</span>` : ''}</div>
         ${item.sub ? `<div style="font-size:0.65rem;font-weight:400;opacity:0.8;">${escapeHtml(item.sub)}</div>` : ''}
       </div>`

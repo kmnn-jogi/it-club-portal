@@ -44,8 +44,16 @@
     /* フォントバリエーション */
     body.font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif; }
     body.font-rounded { font-family: "M PLUS Rounded 1c", sans-serif; }
+    body.font-maru-pop { font-family: "Zen Maru Gothic", sans-serif; }
     body.font-serif { font-family: "Shippori Mincho", serif; }
+    body.font-kaku-bold { font-family: "Dela Gothic One", sans-serif; }
+    body.font-handwriting { font-family: "Yomogi", cursive; }
+    body.font-brush { font-family: "Yuji Syuku", serif; }
+    body.font-pixel { font-family: "DotGothic16", monospace; }
+    body.font-cute-pop { font-family: "Hachi Maru Pop", cursive; }
     body.font-mono { font-family: "JetBrains Mono", "Hiragino Kaku Gothic ProN", monospace; }
+    body.font-modern-en { font-family: "Montserrat", sans-serif; }
+    body.font-elegant-en { font-family: "Playfair Display", serif; }
 
     .links-container {
       position: relative;
@@ -203,6 +211,20 @@
       border-radius: 0;
       clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
     }
+    .bio-btn-leaf { border-radius: 24px 4px 24px 4px; }
+    .bio-btn-parallelogram {
+      border-radius: 4px;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    }
+    .bio-btn-ribbon {
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+    }
+    .bio-btn-ticket {
+      border-radius: 6px;
+      clip-path: polygon(0 0, 100% 0, 100% 35%, 97% 50%, 100% 65%, 100% 100%, 0 100%, 0 65%, 3% 50%, 0 35%);
+    }
+    .bio-btn-dashed { border-radius: 12px; border: 2px dashed currentColor !important; }
+    .bio-btn-hard-shadow { border: 2px solid currentColor !important; box-shadow: 0 3px 0 currentColor !important; }
 
     /* ================= テーマ別スタイル（全10種） ================= */
     /* 1. グラスモーフィズム */
@@ -456,6 +478,29 @@
       publicBioQrInstance.download({ name: 'profile-links-qr', extension: 'png' });
     }
 
+    function loadBioFontStyle(fontStyle) {
+      const googleFonts = {
+        'maru-pop': 'Zen+Maru+Gothic:wght@400;700',
+        'kaku-bold': 'Dela+Gothic+One',
+        handwriting: 'Yomogi',
+        brush: 'Yuji+Syuku',
+        pixel: 'DotGothic16',
+        'cute-pop': 'Hachi+Maru+Pop',
+        'modern-en': 'Montserrat:wght@400;600;700',
+        'elegant-en': 'Playfair+Display:wght@400;600;700',
+      };
+      const font = googleFonts[fontStyle];
+      if (!font) return;
+
+      const linkId = `bio-font-${fontStyle}`;
+      if (document.getElementById(linkId)) return;
+      const link = document.createElement('link');
+      link.id = linkId;
+      link.rel = 'stylesheet';
+      link.href = `https://fonts.googleapis.com/css2?family=${font}&display=swap`;
+      document.head.appendChild(link);
+    }
+
     function applyBioBackground(p) {
       const c1 = p.bgColor || '#0ea5e9';
       const c2 = p.bgColor2 || '#2563eb';
@@ -465,6 +510,7 @@
       document.body.style.backgroundColor = '';
       document.body.style.backgroundImage = '';
       document.body.style.backgroundSize = '';
+      document.body.style.backgroundPosition = '';
 
       if (p.bgMode === 'color') {
         document.body.style.background = c1;
@@ -477,6 +523,12 @@
           radial-gradient(at 85% 20%, #ec4899 0px, transparent 50%),
           radial-gradient(at 75% 85%, ${c2} 0px, transparent 55%),
           radial-gradient(at 20% 85%, #38bdf8 0px, transparent 50%)
+        `;
+      } else if (p.bgMode === 'aurora') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `
+          radial-gradient(at 15% 15%, #34d399 0px, transparent 55%),
+          radial-gradient(at 85% 30%, #818cf8 0px, ${c2} 70%)
         `;
       } else if (p.bgMode === 'pattern-dots') {
         document.body.style.backgroundColor = c1;
@@ -496,6 +548,29 @@
         document.body.style.backgroundColor = c1;
         document.body.style.backgroundImage = `radial-gradient(${c2}55 2px, transparent 2px), linear-gradient(to right, ${c2}22 1px, transparent 1px)`;
         document.body.style.backgroundSize = '24px 24px';
+      } else if (p.bgMode === 'radial-glow') {
+        document.body.style.background = `radial-gradient(circle at 50% 25%, ${c1} 0%, ${c2} 100%)`;
+      } else if (p.bgMode === 'diagonal-split') {
+        document.body.style.background = `linear-gradient(125deg, ${c1} 0%, ${c1} 49.8%, ${c2} 50.2%, ${c2} 100%)`;
+      } else if (p.bgMode === 'pattern-polka') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `radial-gradient(${c2}55 5px, transparent 5.5px), radial-gradient(${c2}55 5px, transparent 5.5px)`;
+        document.body.style.backgroundPosition = '0 0, 18px 18px';
+        document.body.style.backgroundSize = '36px 36px';
+      } else if (p.bgMode === 'pattern-checker') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `repeating-conic-gradient(${c2}33 0% 25%, transparent 0% 50%)`;
+        document.body.style.backgroundSize = '28px 28px';
+      } else if (p.bgMode === 'pattern-zigzag') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `
+          linear-gradient(135deg, ${c2}44 25%, transparent 25%),
+          linear-gradient(225deg, ${c2}44 25%, transparent 25%),
+          linear-gradient(45deg, ${c2}44 25%, transparent 25%),
+          linear-gradient(315deg, ${c2}44 25%, transparent 25%)
+        `;
+        document.body.style.backgroundPosition = '14px 0, 14px 0, 0 0, 0 0';
+        document.body.style.backgroundSize = '28px 28px';
       } else if (p.bgMode === 'image' && p.bgImageUrl) {
         document.body.classList.add('has-bg-image');
         document.body.style.background = `url("${p.bgImageUrl.replace(/"/g, '%22')}") center / cover no-repeat fixed`;
@@ -533,6 +608,7 @@
 
         // フォント・背景・文字色適用
         document.body.className = `font-${p.fontStyle || 'sans'}`;
+        loadBioFontStyle(p.fontStyle);
         applyBioBackground(p);
 
         if (p.textColor && p.textColor !== 'auto') {
@@ -575,6 +651,12 @@
           outline: 'bio-btn-rounded bio-btn-outline',
           double: 'bio-btn-double',
           chamfer: 'bio-btn-chamfer',
+          leaf: 'bio-btn-leaf',
+          parallelogram: 'bio-btn-parallelogram',
+          ribbon: 'bio-btn-ribbon',
+          ticket: 'bio-btn-ticket',
+          dashed: 'bio-btn-dashed',
+          'hard-shadow': 'bio-btn-hard-shadow',
           rounded: 'bio-btn-rounded',
         };
         const btnStyleClass = btnStyleMap[p.buttonStyle] || 'bio-btn-rounded';

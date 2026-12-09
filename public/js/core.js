@@ -1339,11 +1339,15 @@ const BIO_OPTIONS = {
     { value: 'sunset', label: 'サンセット（3色グラデーション）' },
     { value: 'aurora-wave', label: 'オーロラウェーブ（動くグラデ）' },
     { value: 'mesh', label: 'メッシュグラデーション' },
+    { value: 'aurora', label: 'オーロラ' },
     { value: 'color', label: '単色フラット' },
     { value: 'pattern-dots', label: 'ドット水玉柄' },
     { value: 'pattern-grid', label: '方眼グリッド柄' },
     { value: 'pattern-stripe', label: '斜めストライプ柄' },
     { value: 'pattern-circuit', label: 'テック・回路ライン柄' },
+    { value: 'radial-glow', label: 'ラジアルグロー' },
+    { value: 'diagonal-split', label: '斜め分割' },
+    { value: 'pattern-polka', label: 'ポルカドット' },
     { value: 'pattern-checker', label: '市松チェッカー柄' },
     { value: 'pattern-zigzag', label: 'ジグザグ・シェブロン柄' },
     { value: 'pattern-hexagon', label: 'ハニカム・六角メッシュ柄' },
@@ -1509,6 +1513,12 @@ function applyBioBackgroundStyle(targetEl, p) {
       radial-gradient(at 75% 85%, ${c2} 0px, transparent 55%),
       radial-gradient(at 20% 85%, #38bdf8 0px, transparent 50%)
     `;
+  } else if (mode === 'aurora') {
+    targetEl.style.backgroundColor = c1;
+    targetEl.style.backgroundImage = `
+      radial-gradient(at 15% 15%, #34d399 0px, transparent 55%),
+      radial-gradient(at 85% 30%, #818cf8 0px, ${c2} 70%)
+    `;
   } else if (mode === 'pattern-dots') {
     targetEl.style.backgroundColor = c1;
     targetEl.style.backgroundImage = `radial-gradient(${c2} 1.6px, transparent 1.6px)`;
@@ -1531,6 +1541,15 @@ function applyBioBackgroundStyle(targetEl, p) {
       linear-gradient(to bottom, ${c2}26 1px, transparent 1px)
     `;
     targetEl.style.backgroundSize = '26px 26px';
+  } else if (mode === 'radial-glow') {
+    targetEl.style.background = `radial-gradient(circle at 50% 25%, ${c1} 0%, ${c2} 100%)`;
+  } else if (mode === 'diagonal-split') {
+    targetEl.style.background = `linear-gradient(125deg, ${c1} 0%, ${c1} 49.8%, ${c2} 50.2%, ${c2} 100%)`;
+  } else if (mode === 'pattern-polka') {
+    targetEl.style.backgroundColor = c1;
+    targetEl.style.backgroundImage = `radial-gradient(${c2}55 5px, transparent 5.5px), radial-gradient(${c2}55 5px, transparent 5.5px)`;
+    targetEl.style.backgroundPosition = '0 0, 18px 18px';
+    targetEl.style.backgroundSize = '36px 36px';
   } else if (mode === 'pattern-checker') {
     targetEl.style.backgroundColor = c1;
     targetEl.style.backgroundImage = `
