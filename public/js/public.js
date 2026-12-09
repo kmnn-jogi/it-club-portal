@@ -814,7 +814,7 @@ let currentViewingPostId = '';
 let siteBrandingName = '情報技術部';
 
 document.addEventListener('DOMContentLoaded', async () => {
-  if (!document.getElementById('blog-post-title')) return;
+  if (!document.getElementById('post-title-heading')) return;
   await loadPostPageBranding();
 
   const params = new URLSearchParams(window.location.search);
