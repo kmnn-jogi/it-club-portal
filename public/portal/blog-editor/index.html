@@ -282,7 +282,7 @@
     }
   </style>
 </head>
-<body class="has-blog-bottom-bar">
+<body class="has-blog-bottom-bar" data-site-mode="portal">
   <div id="toast-container" aria-live="polite"></div>
 
   <div id="main-app-container" class="hidden">
@@ -624,22 +624,22 @@
     </section>
 
     <div id="portal-footer-host"></div>
-  </div>
 
-  <!-- スマホ専用：下部固定アクションバー -->
-  <div class="blog-mobile-bottom-bar">
-    <button type="button" class="button is-light" onclick="saveBlogPost('draft')">
-      <span class="icon is-small"><i class="fa-solid fa-floppy-disk"></i></span>
-      <span>下書き保存</span>
-    </button>
-    <button
-      type="button"
-      class="button is-info has-text-weight-bold"
-      onclick="document.getElementById('btn-admin-publish').classList.contains('hidden') ? saveBlogPost('pending') : saveBlogPost('publish')"
-    >
-      <span class="icon is-small"><i class="fa-solid fa-paper-plane"></i></span>
-      <span>申請 / 公開</span>
-    </button>
+    <!-- スマホ専用：下部固定アクションバー（未ログイン時はmain-app-container外） -->
+    <div class="blog-mobile-bottom-bar">
+      <button type="button" class="button is-light" onclick="saveBlogPost('draft')">
+        <span class="icon is-small"><i class="fa-solid fa-floppy-disk"></i></span>
+        <span>下書き保存</span>
+      </button>
+      <button
+        type="button"
+        class="button is-info has-text-weight-bold"
+        onclick="document.getElementById('btn-admin-publish').classList.contains('hidden') ? saveBlogPost('pending') : saveBlogPost('publish')"
+      >
+        <span class="icon is-small"><i class="fa-solid fa-paper-plane"></i></span>
+        <span>申請 / 公開</span>
+      </button>
+    </div>
   </div>
 
   <!-- ================= モーダル：画像挿入 ================= -->
@@ -673,7 +673,6 @@
           <div
             id="blog-img-dropzone"
             class="dropzone-area mb-3"
-            onclick="document.getElementById('blog-img-file-input').click()"
           >
             <span class="icon is-large has-text-info"><i class="fa-regular fa-images fa-2x"></i></span>
             <p class="has-text-weight-bold mt-2 mb-1">クリックして画像を選択、またはドラッグ＆ドロップ</p>
@@ -808,8 +807,12 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   </script>
-  <script src="/js/common.js"></script>
-  <script src="/js/portal-auth.js"></script>
-  <script src="/js/blog-editor.js"></script>
+
+
+
+
+  <script src="/js/core.js"></script>
+  <script src="/js/portal.js"></script>
+  <script src="/js/editor.js"></script>
 </body>
 </html>

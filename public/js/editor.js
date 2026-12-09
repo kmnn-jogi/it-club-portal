@@ -155,7 +155,7 @@ async function loadExistingBlogPost(id) {
     }
 
     const editor = document.getElementById('blog-rich-editor');
-    editor.innerHTML = post.content || '';
+    editor.innerHTML = sanitizeBlogRichHtml(post.content || '');
     onBlogContentChanged();
 
     // ステータスバッジ更新
@@ -211,7 +211,7 @@ function switchBlogEditorMode(mode) {
       coverBox.innerHTML = '';
     }
 
-    const html = document.getElementById('blog-rich-editor').innerHTML.trim();
+    const html = sanitizeBlogRichHtml(document.getElementById('blog-rich-editor').innerHTML.trim());
     document.getElementById('blog-preview-content').innerHTML =
       html || '<p class="has-text-grey">（本文がまだ入力されていません）</p>';
   } else {
@@ -283,11 +283,89 @@ function insertBlogEmbed() {
   const raw = window.prompt('埋め込み用の iframe コードを入力してください：');
   if (!raw || !raw.trim()) return;
   const trimmed = raw.trim();
-  if (trimmed.startsWith('<iframe')) {
-    insertBlogSnippet(`<div class="my-3">${trimmed}</div><p><br></p>`);
-  } else {
+  const template = document.createElement('template');
+  template.innerHTML = trimmed;
+  const iframe = template.content.querySelector('iframe');
+  if (!iframe || template.content.querySelectorAll('*').length !== 1) {
     showToast('<iframe> から始まる埋め込みHTMLコードを入力してください', 'error');
+    return;
   }
+  const src = (iframe.getAttribute('src') || '').trim();
+  if (!/^https:\/\//i.test(src)) {
+    showToast('埋め込みにはHTTPSのURLを指定してください', 'error');
+    return;
+  }
+  const safe = document.createElement('iframe');
+  safe.setAttribute('src', src);
+  safe.setAttribute('loading', 'lazy');
+  safe.setAttribute('allowfullscreen', 'true');
+  safe.setAttribute('frameborder', '0');
+  insertBlogSnippet(`<div class="my-3">${safe.outerHTML}</div><p><br></p>`);
+}
+
+function sanitizeBlogRichHtml(rawHtml) {
+  const template = document.createElement('template');
+  template.innerHTML = rawHtml || '';
+  const allowedTags = new Set([
+    'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE',
+    'H2', 'H3', 'H4', 'HR', 'BR', 'P', 'DIV', 'SPAN',
+    'UL', 'OL', 'LI', 'A', 'IMG', 'IFRAME', 'BLOCKQUOTE',
+    'CODE', 'PRE', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD'
+  ]);
+
+  const sanitizeNode = (node) => {
+    if (node.nodeType === Node.TEXT_NODE) return;
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      node.remove();
+      return;
+    }
+    if (!allowedTags.has(node.tagName)) {
+      node.replaceWith(...node.childNodes);
+      return;
+    }
+    if (node.tagName === 'IFRAME') {
+      const src = (node.getAttribute('src') || '').trim();
+      if (!/^https:\/\//i.test(src)) {
+        node.remove();
+        return;
+      }
+      while (node.attributes.length) node.removeAttribute(node.attributes[0].name);
+      node.setAttribute('src', src);
+      node.setAttribute('loading', 'lazy');
+      node.setAttribute('allowfullscreen', 'true');
+      node.setAttribute('frameborder', '0');
+      return;
+    }
+    if (node.tagName === 'IMG') {
+      const src = (node.getAttribute('src') || '').trim();
+      if (!/^https:\/\/|^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(src)) {
+        node.remove();
+        return;
+      }
+      const alt = (node.getAttribute('alt') || '画像').trim();
+      while (node.attributes.length) node.removeAttribute(node.attributes[0].name);
+      node.setAttribute('src', src);
+      node.setAttribute('alt', alt);
+      node.setAttribute('loading', 'lazy');
+      return;
+    }
+    if (node.tagName === 'A') {
+      const href = (node.getAttribute('href') || '').trim();
+      while (node.attributes.length) node.removeAttribute(node.attributes[0].name);
+      if (/^https?:\/\//i.test(href)) {
+        node.setAttribute('href', href);
+        node.setAttribute('target', '_blank');
+        node.setAttribute('rel', 'noopener noreferrer');
+      }
+      Array.from(node.childNodes).forEach(sanitizeNode);
+      return;
+    }
+    while (node.attributes.length) node.removeAttribute(node.attributes[0].name);
+    Array.from(node.childNodes).forEach(sanitizeNode);
+  };
+
+  Array.from(template.content.childNodes).forEach(sanitizeNode);
+  return template.innerHTML;
 }
 
 // ================= 表の挿入・縦横増減 =================
@@ -456,6 +534,7 @@ function switchBlogImageTab(tabName) {
 function setupBlogImageDropzone() {
   const dz = document.getElementById('blog-img-dropzone');
   if (!dz) return;
+  const input = document.getElementById('blog-img-file-input');
 
   dz.addEventListener('dragover', (e) => {
     e.preventDefault();
@@ -470,6 +549,11 @@ function setupBlogImageDropzone() {
     const file = e.dataTransfer?.files?.[0];
     if (file) handleBlogImageFileSelected(file);
   });
+  dz.addEventListener('click', (e) => {
+    if (e.target === input || input?.contains(e.target)) return;
+    input?.click();
+  });
+  input?.addEventListener('click', (e) => e.stopPropagation());
 }
 
 async function handleBlogImageFileSelected(file) {
@@ -684,13 +768,19 @@ function clearBlogCoverImage() {
 
 // ================= 保存・承認申請・幹部公開 =================
 async function saveBlogPost(action) {
+  if (saveBlogPost.isSaving) return;
+  saveBlogPost.isSaving = true;
+  const saveButtons = document.querySelectorAll('.blog-mobile-bottom-bar button, #blog-save-draft-btn, #blog-publish-btn');
+  saveButtons.forEach((button) => {
+    button.disabled = true;
+  });
   const editId = document.getElementById('blog-edit-id').value.trim();
   const title = document.getElementById('blog-title').value.trim();
   const author = document.getElementById('blog-author').value.trim();
   const attribute_id = getCustomDropdownValue('dd-blog-attr');
   const tags = document.getElementById('blog-tags').value.trim();
   const cover_image = document.getElementById('blog-cover-image').value.trim();
-  const content = document.getElementById('blog-rich-editor').innerHTML.trim();
+  const content = sanitizeBlogRichHtml(document.getElementById('blog-rich-editor').innerHTML.trim());
 
   let summary = document.getElementById('blog-summary').value.trim();
   if (!summary) {
@@ -739,11 +829,14 @@ async function saveBlogPost(action) {
 
   if (!res.ok || !data.success) {
     showToast(data.message || '保存に失敗しました', 'error');
+    saveBlogPost.isSaving = false;
+    saveButtons.forEach((button) => { button.disabled = false; });
     return;
   }
 
   if (data.id) {
     document.getElementById('blog-edit-id').value = data.id;
+    history.replaceState(null, '', `?id=${encodeURIComponent(data.id)}`);
   }
 
   if (action === 'publish') {
@@ -759,4 +852,6 @@ async function saveBlogPost(action) {
     document.getElementById('editor-status-badge').className = 'tag is-light has-text-weight-bold';
     showToast('下書きを保存しました', 'success', 2500);
   }
+  saveBlogPost.isSaving = false;
+  saveButtons.forEach((button) => { button.disabled = false; });
 }

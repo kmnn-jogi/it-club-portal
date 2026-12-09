@@ -327,7 +327,7 @@
     }
   </style>
 </head>
-<body>
+<body data-site-mode="admin">
   <!-- トースト通知コンテナ -->
   <div id="toast-container" aria-live="polite"></div>
 
@@ -1248,7 +1248,9 @@
     function formatHtmlString(rawHtml) {
       if (!rawHtml || !rawHtml.trim()) return '';
       const parser = new DOMParser();
-      const doc = parser.parseFromString('<body>' + rawHtml + '</body>', 'text/html');
+      const doc = parser.parseFromString('<body data-site-mode="admin">' + rawHtml + '
+  <script src="/js/core.js"></script>
+</body>', 'text/html');
       return serializeCleanHtmlFromDom(doc.body);
     }
 
@@ -1919,5 +1921,7 @@
       }, duration || 3200);
     }
   </script>
+
+  <script src="/js/core.js"></script>
 </body>
 </html>

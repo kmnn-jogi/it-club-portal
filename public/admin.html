@@ -16,7 +16,7 @@
   <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
   <script src="/js/admin-tour.js"></script>
-  <script src="/js/works-template.js"></script>
+
   <!-- driver.js CSS -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css" />
 
@@ -1200,7 +1200,7 @@
   </script>
 </head>
 
-<body>
+<body data-site-mode="admin">
   <!-- 左下トースト通知コンテナ -->
   <div id="toast-container" aria-live="polite"></div>
 
@@ -3385,7 +3385,10 @@
   </div>
 
   <!-- ================= フロントエンド制御スクリプト（管理画面専用） ================= -->
-  <script src="/js/common.js"></script>
+
+
+
+  <script src="/js/core.js"></script>
   <script src="/js/admin.js"></script>
 </body>
 

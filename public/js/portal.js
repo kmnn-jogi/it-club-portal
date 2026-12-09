@@ -1,30 +1,13 @@
+﻿// =============================================================
+// ポータル共通認証ガード・ハンバーガーメニュー・ユーティリティ（portal-auth.js）
 // =============================================================
-// ポータル画面専用スクリプト（portal.js）
-// =============================================================
 
-let pendingWorkRequestsCache = [];
-
-document.addEventListener('DOMContentLoaded', async () => {
-  updateAdminButtonState();
-  initPublicDropdowns();
-  await checkSiteAccess();
-});
-
-function initPublicDropdowns() {
-  renderCustomDropdown(
-    'dd-works-sort',
-    [
-      { value: 'date_desc', label: '作成日時（新しい順・降順）', icon: 'fa-solid fa-arrow-down-wide-short' },
-      { value: 'date_asc', label: '作成日時（古い順・昇順）', icon: 'fa-solid fa-arrow-up-short-wide' },
-      { value: 'attr_asc', label: '属性順（昇順 A→Z）', icon: 'fa-solid fa-tags' },
-      { value: 'attr_desc', label: '属性順（降順 Z→A）', icon: 'fa-solid fa-tags' },
-    ],
-    'date_desc',
-    () => renderWorks()
-  );
-}
-
-async function checkSiteAccess() {
+/**
+ * ポータルページの認証状態を確認する
+ * @param {Object} options
+ * @param {boolean} options.inlineLock trueなら同一ページ内のロック画面を表示、falseなら/portalへリダイレクト
+ */
+async function requirePortalAuth(options = { inlineLock: false }) {
   try {
     const res = await memberFetch('/api/site-status');
     const status = await res.json();
@@ -33,71 +16,96 @@ async function checkSiteAccess() {
         siteToken = status.token;
         sessionStorage.setItem('it_club_site_token', siteToken);
       }
-      enterMainApp();
-    } else {
-      document.getElementById('site-lock-screen').classList.remove('hidden');
+      renderPortalShell();
+      return true;
     }
-  } catch (e) {
-    document.getElementById('site-lock-screen').classList.remove('hidden');
+  } catch (_) {}
+
+  if (options.inlineLock) {
+    document.getElementById('site-lock-screen')?.classList.remove('hidden');
+    return false;
+  }
+
+  const redirectTo = encodeURIComponent(window.location.pathname + window.location.search);
+  window.location.replace(`/portal/?redirect=${redirectTo}`);
+  return false;
+}
+
+// 共通ナビバー・左スライドハンバーガーメニュー・フッターを描画
+// 共通ナビバー（common.jsの統一機能を使用）＆フッターを描画
+function renderPortalShell() {
+  let cachedObj = {};
+  try {
+    const cached = localStorage.getItem(SITE_BRANDING_CACHE_KEY);
+    if (cached) cachedObj = JSON.parse(cached);
+  } catch (_) {}
+
+  const settings = Object.assign({}, cachedObj, (appData && appData.settings) || {});
+
+  if (typeof renderUnifiedSiteNavbar === 'function') {
+    renderUnifiedSiteNavbar(settings);
+  }
+
+  const footerHost = document.getElementById('portal-footer-host');
+  if (footerHost) {
+    footerHost.innerHTML = `
+      <footer class="footer py-5">
+        <div class="content has-text-centered">
+          <div class="gemini-badge mb-2">
+            <span class="icon gemini-sparkle"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+            <span>Built with Gemini</span>
+          </div>
+          <p class="is-size-7 has-text-grey mt-1">&copy; <span data-site-name>情報技術部</span> 部内ポータル</p>
+        </div>
+      </footer>
+    `;
+  }
+
+  if (Object.keys(settings).length > 0 && typeof applySiteBrandingAndTheme === 'function') {
+    applySiteBrandingAndTheme(settings);
   }
 }
 
-async function unlockSite() {
-  const password = document.getElementById('site-password-input').value;
-  const rememberMode = document.querySelector('input[name="remember-mode"]:checked')?.value || 'browser';
+// 共通データ取得（ブランディングキャッシュ同期付き）
+async function fetchPortalPublicData() {
+  const res = await memberFetch('/api/public-data');
+  if (!res.ok) return null;
+  appData = await res.json();
+  const s = appData.settings || {};
+  if (typeof applySiteBrandingAndTheme === 'function') {
+    applySiteBrandingAndTheme(s);
+    try {
+      localStorage.setItem(SITE_BRANDING_CACHE_KEY, JSON.stringify(s));
+    } catch (_) {}
+  }
+  return appData;
+}
 
-  const res = await fetch('/api/site-login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ password, rememberMode }),
-  });
-  const data = await res.json();
+// ヒーロー背景スタイル適用
+function applyHeroDesign(settings = {}, elementId = 'main-hero-section') {
+  const hero = document.getElementById(elementId);
+  if (!hero) return;
 
-  if (data.success) {
-    siteToken = data.token;
-    if (rememberMode === 'browser' || rememberMode === 'ip') {
-      localStorage.setItem('it_club_site_token', siteToken);
-    } else {
-      sessionStorage.setItem('it_club_site_token', siteToken);
-    }
-    document.getElementById('site-lock-error').classList.add('hidden');
-    enterMainApp();
-    showToast('ポータルに入室しました', 'success', 2500);
+  const mode = settings.hero_bg_mode || 'default';
+  const color = settings.hero_bg_color || '#0ea5e9';
+  const image = settings.hero_bg_image || '';
+  const mainColor = settings.site_main_color || '#0ea5e9';
+
+  hero.classList.remove('is-default-theme', 'has-bg-image');
+  hero.style.background = '';
+  hero.style.backgroundImage = '';
+
+  if (mode === 'color') {
+    hero.style.background = color;
+  } else if (mode === 'image' && image) {
+    hero.classList.add('has-bg-image');
+    hero.style.backgroundImage = `url("${image.replace(/"/g, '%22')}")`;
   } else {
-    document.getElementById('site-lock-error').classList.remove('hidden');
-    showToast('部員用パスワードが正しくありません', 'error');
+    hero.style.background = `linear-gradient(135deg, var(--aqua-light, ${mainColor}) 0%, ${mainColor} 55%, var(--aqua-deep, ${mainColor}) 100%)`;
   }
 }
 
-async function enterMainApp() {
-  document.getElementById('site-lock-screen').classList.add('hidden');
-  document.getElementById('main-app-container').classList.remove('hidden');
-  await loadPublicData();
-  await loadSchedule();
-  handlePortalHashRoute(false);
-}
-
-function handlePortalHashRoute(updateHash = false) {
-  const hash = window.location.hash || '';
-  const params = new URLSearchParams(window.location.search);
-  const queryNewsId = params.get('news');
-  const hashNewsMatch = hash.match(/^#news\/(\d+)$/);
-  const targetNewsId = queryNewsId ? Number(queryNewsId) : hashNewsMatch ? Number(hashNewsMatch[1]) : null;
-
-  const workMatch = hash.match(/^#work\/(\d+)$/);
-  if (workMatch) {
-    showWorkDetailView(Number(workMatch[1]), updateHash);
-  } else if (hash === '#works') {
-    showWorksView(updateHash);
-  } else {
-    showPublicView(updateHash, targetNewsId);
-  }
-}
-
-window.addEventListener('hashchange', () => {
-  handlePortalHashRoute(false);
-});
-
+// リッチテキストサニタイズ＆URL自動リンク化
 function formatRichContent(rawHtml) {
   if (!rawHtml) return '詳細本文はありません。';
   const template = document.createElement('template');
@@ -214,40 +222,74 @@ function formatRichContent(rawHtml) {
   Array.from(template.content.childNodes).forEach(sanitizeNode);
   return template.innerHTML;
 }
+// =============================================================
+// ポータルホーム専用スクリプト（/portal/index.html）
+// =============================================================
 
-function hideAllViews() {
-  document.getElementById('public-view')?.classList.add('hidden');
-  document.getElementById('works-view')?.classList.add('hidden');
-  document.getElementById('work-detail-view')?.classList.add('hidden');
-}
-
-function returnToHome(event) {
-  if (event) event.preventDefault();
-  showPublicView();
-}
-
-function showWorksView(updateHash = true) {
-  hideAllViews();
-  document.getElementById('works-view').classList.remove('hidden');
-  if (updateHash) history.pushState(null, '', '#works');
-  populateWorksFilterOptions();
-  renderWorks();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-async function showPublicView(updateHash = true, focusNewsId = null) {
-  hideAllViews();
-  document.getElementById('public-view').classList.remove('hidden');
-  if (updateHash && (window.location.hash === '#works' || window.location.hash.startsWith('#work/'))) {
-    history.pushState(null, '', window.location.pathname);
+document.addEventListener('DOMContentLoaded', async () => {
+  const ok = await requirePortalAuth({ inlineLock: true });
+  if (ok) {
+    await enterPortalHome();
   }
-  await loadPublicData();
-  loadSchedule();
+});
 
-  if (focusNewsId) {
-    focusAnnouncementCard(focusNewsId);
+async function unlockSite() {
+  const password = document.getElementById('site-password-input').value;
+  const rememberMode = document.querySelector('input[name="remember-mode"]:checked')?.value || 'browser';
+
+  const res = await fetch('/api/site-login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password, rememberMode }),
+  });
+  const data = await res.json();
+
+  if (data.success) {
+    siteToken = data.token;
+    if (rememberMode === 'browser' || rememberMode === 'ip') {
+      localStorage.setItem('it_club_site_token', siteToken);
+    } else {
+      sessionStorage.setItem('it_club_site_token', siteToken);
+    }
+    document.getElementById('site-lock-error').classList.add('hidden');
+
+    // サブページからリダイレクトされてきた場合は元のURLへ戻す
+    const redirect = new URLSearchParams(window.location.search).get('redirect');
+    if (redirect && redirect.startsWith('/portal')) {
+      window.location.replace(redirect);
+      return;
+    }
+
+    renderPortalShell();
+    await enterPortalHome();
+    showToast('ポータルに入室しました', 'success', 2500);
   } else {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('site-lock-error').classList.remove('hidden');
+    showToast('部員用パスワードが正しくありません', 'error');
+  }
+}
+
+async function enterPortalHome() {
+  document.getElementById('site-lock-screen')?.classList.add('hidden');
+  document.getElementById('main-app-container')?.classList.remove('hidden');
+
+  await fetchPortalPublicData();
+  const s = appData.settings || {};
+  document.getElementById('card-drive-link').href = s.drive_url || '#';
+  document.getElementById('works-count-badge').textContent = (appData.works || []).length;
+
+  applyHeroDesign(s);
+  renderAnnouncements();
+  renderSnsLinks();
+  await loadHomeSchedule();
+
+  // お知らせ共有URL（?news=ID または #news/ID）でのアクセス時は該当カードを自動展開＆スクロール
+  const params = new URLSearchParams(window.location.search);
+  const queryNewsId = params.get('news');
+  const hashNewsMatch = (window.location.hash || '').match(/^#news\/(\d+)$/);
+  const targetNewsId = queryNewsId ? Number(queryNewsId) : hashNewsMatch ? Number(hashNewsMatch[1]) : null;
+  if (targetNewsId) {
+    focusAnnouncementCard(targetNewsId);
   }
 }
 
@@ -263,123 +305,15 @@ function focusAnnouncementCard(newsId) {
   }, 4000);
 }
 
-function applyHeroDesign(settings) {
-  const hero = document.getElementById('main-hero-section');
-  if (!hero) return;
-
-  const mode = settings.hero_bg_mode || 'default';
-  const color = settings.hero_bg_color || '#0ea5e9';
-  const image = settings.hero_bg_image || '';
-  const mainColor = settings.site_main_color || '#0ea5e9';
-
-  hero.classList.remove('is-default-theme', 'has-bg-image');
-  hero.style.background = '';
-  hero.style.backgroundImage = '';
-
-  if (mode === 'color') {
-    hero.style.background = color;
-  } else if (mode === 'image' && image) {
-    hero.classList.add('has-bg-image');
-    hero.style.backgroundImage = `url("${image.replace(/"/g, '%22')}")`;
-  } else {
-    hero.style.background = `linear-gradient(135deg, var(--aqua-light, ${mainColor}) 0%, ${mainColor} 55%, var(--aqua-deep, ${mainColor}) 100%)`;
-  }
-}
-
-// 公開データ取得＆描画
-async function loadPublicData() {
-  try {
-    const res = await memberFetch('/api/public-data');
-    if (res.status === 401) return;
-    appData = await res.json();
-
-    const s = appData.settings || {};
-    document.getElementById('card-drive-link').href = s.drive_url || '#';
-    document.getElementById('works-count-badge').textContent = (appData.works || []).length;
-
-    applyHeroDesign(s);
-    if (typeof applySiteBrandingAndTheme === 'function') {
-      applySiteBrandingAndTheme(s);
-      try {
-        if (typeof SITE_BRANDING_CACHE_KEY !== 'undefined') {
-          localStorage.setItem(SITE_BRANDING_CACHE_KEY, JSON.stringify(s));
-        }
-      } catch (_) {}
-    }
-
-    renderAnnouncements();
-    renderSnsLinks();
-    populateWorksFilterOptions();
-    renderWorks();
-  } catch (e) {
-    console.error('データ取得エラー:', e);
-  }
-}
-
-// ホーム画面の登録済み外部リンク・SNS描画（スマホ・長文対応）
-function renderSnsLinks() {
-  const container = document.getElementById('sns-links-section');
-  const wrapper = document.getElementById('sns-links-wrapper');
-  if (!container) return;
-
-  const s = appData.settings || {};
-  const showSnsSection =
-    s.portal_show_sns === undefined ||
-    s.portal_show_sns === null ||
-    s.portal_show_sns === '' ||
-    s.portal_show_sns === '1' ||
-    s.portal_show_sns === 'true';
-
-  const links = appData.snsLinks || [];
-  if (!showSnsSection || links.length === 0) {
-    container.innerHTML = '';
-    if (wrapper) wrapper.classList.add('hidden');
-    return;
-  }
-  if (wrapper) wrapper.classList.remove('hidden');
-
-  container.innerHTML = links
-    .map((item) => {
-      const meta = detectSnsIcon(item.name, item.url);
-      const safeUrl = ensureAbsoluteUrl(item.url);
-      return `
-        <div class="box sns-link-box mb-3" style="border-left-color: ${escapeHtml(meta.color)};">
-          <div class="columns is-vcentered">
-            <div class="column is-8">
-              <div style="display: flex; align-items: flex-start; gap: 0.85rem; min-width: 0;">
-                <span class="site-icon-wrapper ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
-                  ${renderSiteIconHtml(meta, 'fa-lg', false)}
-                </span>
-                <div style="min-width: 0; flex: 1 1 auto;">
-                  <h3 class="title is-4 mb-1">${escapeHtml(item.name)}</h3>
-                  <p class="is-size-7 has-text-grey">
-                    ${escapeHtml(item.url)}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div class="column is-4 has-text-right-tablet">
-              <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="button is-info is-outlined sns-open-btn">
-                <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-                <span>リンクを開く</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      `;
-    })
-    .join('');
-}
-
-// 活動予定取得＆描画
-async function loadSchedule() {
+async function loadHomeSchedule() {
   const container = document.getElementById('schedule-list');
+  if (!container) return;
   try {
-    const res = await memberFetch('/api/schedule');
+    const res = await memberFetch('/api/schedule?limit=3');
     const data = await res.json();
 
     if (!data.schedules || data.schedules.length === 0) {
-      container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（またはスプレッドシート未設定です）。</div></div>`;
+      container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（または未設定です）。</div></div>`;
       return;
     }
 
@@ -387,13 +321,21 @@ async function loadSchedule() {
       .map(
         (item, idx) => `
       <div class="column is-4">
-        <div class="box schedule-card">
-          <span class="tag is-info is-light mb-2">${idx === 0 ? '次回活動' : `第${idx + 1}回`}</span>
+        <div class="box schedule-card" style="border-top: 4px solid ${escapeHtml(item.sourceColor || '#0ea5e9')};">
+          <div class="mb-2">
+            <span class="tag is-info is-light mr-1">${idx === 0 ? '次回活動' : `第${idx + 1}回`}</span>
+            ${item.sourceName ? `<span class="tag has-text-white" style="background-color: ${escapeHtml(item.sourceColor || '#0ea5e9')};">${escapeHtml(item.sourceName)}</span>` : ''}
+          </div>
           <p class="title is-4 mb-1">${escapeHtml(item.date)}</p>
-          <p class="subtitle is-6 has-text-grey">
+          <p class="subtitle is-6 has-text-grey mb-2">
             <span class="icon is-small mr-1"><i class="fa-regular fa-clock"></i></span>
             ${escapeHtml(item.time)}
           </p>
+          ${(item.extras || [])
+            .map(
+              (ex) => `<p class="is-size-7 mb-1"><strong>${escapeHtml(ex.label)}：</strong>${escapeHtml(ex.value)}</p>`
+            )
+            .join('')}
         </div>
       </div>`
       )
@@ -403,8 +345,6 @@ async function loadSchedule() {
   }
 }
 
-// お知らせ一覧描画
-// 投稿日から指定日数以内かどうかを判定
 function isAnnouncementNew(createdAtStr, newDays) {
   if (!createdAtStr || newDays <= 0) return false;
   const normalized = String(createdAtStr).trim().replace(/\//g, '-');
@@ -424,9 +364,9 @@ function isAnnouncementNew(createdAtStr, newDays) {
   return diffMs >= -3600000 && diffMs <= maxMs;
 }
 
-// お知らせ一覧描画
 function renderAnnouncements() {
   const list = document.getElementById('announcement-list');
+  if (!list) return;
   if (!appData.announcements || appData.announcements.length === 0) {
     list.innerHTML = '<p class="has-text-grey">現在お知らせはありません。</p>';
     return;
@@ -476,11 +416,800 @@ function renderAnnouncements() {
 function toggleAnnouncement(event, id) {
   if (event && event.target && event.target.closest('a, iframe')) return;
   const card = document.getElementById(`news-card-${id}`);
-  if (!card) return;
-  card.classList.toggle('is-expanded');
+  if (card) card.classList.toggle('is-expanded');
 }
 
-// 作品一覧ページのカスタムドロップダウン選択肢を更新
+function renderSnsLinks() {
+  const container = document.getElementById('sns-links-section');
+  const wrapper = document.getElementById('sns-links-wrapper');
+  if (!container) return;
+
+  const s = appData.settings || {};
+  const showSnsSection =
+    s.portal_show_sns === undefined ||
+    s.portal_show_sns === null ||
+    s.portal_show_sns === '' ||
+    s.portal_show_sns === '1' ||
+    s.portal_show_sns === 'true';
+
+  const links = appData.snsLinks || [];
+  if (!showSnsSection || links.length === 0) {
+    container.innerHTML = '';
+    if (wrapper) wrapper.classList.add('hidden');
+    return;
+  }
+  if (wrapper) wrapper.classList.remove('hidden');
+
+  container.innerHTML = links
+    .map((item) => {
+      const meta = detectSnsIcon(item.name, item.url);
+      const safeUrl = ensureAbsoluteUrl(item.url);
+      return `
+        <div class="box sns-link-box mb-3" style="border-left-color: ${escapeHtml(meta.color)};">
+          <div class="columns is-vcentered">
+            <div class="column is-8">
+              <div style="display: flex; align-items: flex-start; gap: 0.85rem; min-width: 0;">
+                <span class="site-icon-wrapper ${meta.darkClass}" style="color: ${escapeHtml(meta.color)};">
+                  ${renderSiteIconHtml(meta, 'fa-lg', false)}
+                </span>
+                <div style="min-width: 0; flex: 1 1 auto;">
+                  <h3 class="title is-4 mb-1">${escapeHtml(item.name)}</h3>
+                  <p class="is-size-7 has-text-grey">${escapeHtml(item.url)}</p>
+                </div>
+              </div>
+            </div>
+            <div class="column is-4 has-text-right-tablet">
+              <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="button is-info is-outlined sns-open-btn">
+                <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                <span>リンクを開く</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+// Drive権限申請モーダル＆Googleアカウント自動取得
+function openDriveModal() {
+  openModal('drive-modal');
+  initGoogleAutoFill();
+}
+
+function initGoogleAutoFill() {
+  const clientId = (appData.settings?.google_client_id || '').trim();
+  const box = document.getElementById('google-autofill-box');
+  const container = document.getElementById('google-signin-btn-container');
+
+  if (!clientId || typeof google === 'undefined' || !google.accounts) {
+    box.classList.add('hidden');
+    return;
+  }
+
+  box.classList.remove('hidden');
+  container.innerHTML = '';
+  google.accounts.id.initialize({
+    client_id: clientId,
+    callback: handleGoogleCredentialResponse,
+  });
+  google.accounts.id.renderButton(container, {
+    theme: 'outline',
+    size: 'medium',
+    text: 'continue_with',
+  });
+}
+
+function handleGoogleCredentialResponse(response) {
+  try {
+    const base64Url = response.credential.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    const profile = JSON.parse(jsonPayload);
+    if (profile.email) document.getElementById('req-email').value = profile.email;
+    if (profile.name && !document.getElementById('req-note').value) {
+      document.getElementById('req-note').value = profile.name;
+    }
+    showToast('Googleアカウントの情報を自動入力しました', 'info');
+  } catch (e) {
+    showToast('Googleアカウント情報の取得に失敗しました', 'error');
+  }
+}
+
+async function submitDriveRequest() {
+  const email = document.getElementById('req-email').value.trim();
+  const note = document.getElementById('req-note').value.trim();
+  if (!email) {
+    showToast('メールアドレスを入力してください', 'error');
+    return;
+  }
+
+  const res = await memberFetch('/api/drive-request', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, note }),
+  });
+  const data = await res.json();
+  if (data.success) {
+    showToast('申請を受け付けました！確認次第、共有権限を付与します。', 'success', 4500);
+    document.getElementById('req-email').value = '';
+    document.getElementById('req-note').value = '';
+    closeModal('drive-modal');
+  } else {
+    showToast(data.message || '申請の送信に失敗しました', 'error');
+  }
+}
+// =============================================================
+// 活動予定ページ専用スクリプト（/portal/schedule/index.html）
+// =============================================================
+
+let allSchedules = [];
+let calendarMetas = []; // [{ name, color }]
+let visibleCalendarNames = new Set();
+
+let currentCalYear = new Date().getFullYear();
+let currentCalMonth = new Date().getMonth(); // 0-11
+let currentWeekStart = getSundayOfDate(new Date()); // 週間表示の開始日（日曜日）
+let currentScheduleView = 'calendar'; // 'calendar' | 'week' | 'list'
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!(await requirePortalAuth())) return;
+  document.getElementById('main-app-container')?.classList.remove('hidden');
+
+  ensureScheduleDetailModal();
+  await fetchPortalPublicData();
+  applyHeroDesign(appData.settings || {}, 'schedule-hero-section');
+  await loadFullSchedule();
+});
+
+function getSundayOfDate(d) {
+  const dt = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  dt.setDate(dt.getDate() - dt.getDay());
+  return dt;
+}
+
+function formatLocalIso(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getCalDisplayName(item) {
+  const name = String(item?.calendarName || '').trim();
+  return name || '活動予定';
+}
+
+// カレンダー項目ごとの表示・非表示フィルター構築
+function initCalendarFilters() {
+  const map = new Map();
+  allSchedules.forEach((item) => {
+    const name = getCalDisplayName(item);
+    if (!map.has(name)) {
+      map.set(name, item.color || '#0ea5e9');
+    }
+  });
+
+  calendarMetas = Array.from(map.entries()).map(([name, color]) => ({ name, color }));
+  visibleCalendarNames = new Set(calendarMetas.map((c) => c.name));
+  renderCalendarFilters();
+}
+
+function renderCalendarFilters() {
+  const host = document.getElementById('schedule-calendar-filters');
+  if (!host) return;
+
+  if (calendarMetas.length === 0) {
+    host.innerHTML = '';
+    return;
+  }
+
+  const chipsHtml = calendarMetas
+    .map((cal) => {
+      const isVisible = visibleCalendarNames.has(cal.name);
+      return `
+        <button
+          type="button"
+          class="cal-filter-chip ${isVisible ? '' : 'is-off'}"
+          onclick="toggleCalendarVisibility(${JSON.stringify(cal.name).replace(/"/g, '&quot;')})"
+          title="${isVisible ? 'クリックして非表示' : 'クリックして表示'}"
+        >
+          <span class="cal-filter-dot" style="background-color: ${escapeHtml(cal.color)};"></span>
+          <i class="fa-solid ${isVisible ? 'fa-check' : 'fa-eye-slash'} is-size-7"></i>
+          <span>${escapeHtml(cal.name)}</span>
+        </button>
+      `;
+    })
+    .join('');
+
+  const showAllBtn =
+    visibleCalendarNames.size < calendarMetas.length
+      ? `<button type="button" class="button is-small is-light is-rounded" onclick="showAllCalendars()">すべて表示</button>`
+      : '';
+
+  host.innerHTML = `
+    <div class="box py-3 px-4">
+      <div class="cal-filter-bar">
+        <span class="is-size-7 has-text-weight-bold has-text-grey mr-1">
+          <i class="fa-solid fa-filter mr-1"></i>表示カレンダー:
+        </span>
+        ${chipsHtml}
+        ${showAllBtn}
+      </div>
+    </div>
+  `;
+}
+
+function toggleCalendarVisibility(calName) {
+  if (visibleCalendarNames.has(calName)) {
+    visibleCalendarNames.delete(calName);
+  } else {
+    visibleCalendarNames.add(calName);
+  }
+  renderCalendarFilters();
+  renderActiveView();
+}
+window.toggleCalendarVisibility = toggleCalendarVisibility;
+
+function showAllCalendars() {
+  visibleCalendarNames = new Set(calendarMetas.map((c) => c.name));
+  renderCalendarFilters();
+  renderActiveView();
+}
+window.showAllCalendars = showAllCalendars;
+
+function getFilteredSchedules() {
+  if (calendarMetas.length === 0) return allSchedules;
+  return allSchedules.filter((item) => visibleCalendarNames.has(getCalDisplayName(item)));
+}
+
+// 表示形式の切り替え（月間 / 週間タイムグリッド / リスト）
+function switchScheduleView(view) {
+  if (view === 'week' || view === 'list') {
+    currentScheduleView = view;
+  } else {
+    currentScheduleView = 'calendar';
+  }
+
+  const calView = document.getElementById('schedule-calendar-view');
+  const weekView = document.getElementById('schedule-week-view');
+  const listView = document.getElementById('schedule-list-view');
+
+  if (calView) calView.classList.toggle('hidden', currentScheduleView !== 'calendar');
+  if (weekView) weekView.classList.toggle('hidden', currentScheduleView !== 'week');
+  if (listView) listView.classList.toggle('hidden', currentScheduleView !== 'list');
+
+  document.querySelectorAll('[data-view]').forEach((btn) => {
+    const isTarget = btn.dataset.view === currentScheduleView;
+    btn.classList.toggle('is-info', isTarget);
+    btn.classList.toggle('is-active', isTarget);
+  });
+
+  renderActiveView();
+}
+window.switchScheduleView = switchScheduleView;
+
+function renderActiveView() {
+  if (currentScheduleView === 'week') {
+    renderScheduleWeekGrid();
+  } else if (currentScheduleView === 'list') {
+    renderScheduleList();
+  } else {
+    renderScheduleCalendar();
+  }
+}
+
+function ensureScheduleDetailModal() {
+  if (document.getElementById('schedule-detail-modal')) return;
+  const modalHtml = `
+    <div id="schedule-detail-modal" class="modal">
+      <div class="modal-background" onclick="closeModal('schedule-detail-modal')"></div>
+      <div class="modal-card" style="width: min(520px, calc(100vw - 2rem)); max-width: 520px; margin: 0 auto;">
+        <header class="modal-card-head">
+          <p class="modal-card-title" id="schedule-detail-modal-title">活動予定の詳細</p>
+          <button class="delete" aria-label="close" onclick="closeModal('schedule-detail-modal')"></button>
+        </header>
+        <section class="modal-card-body" id="schedule-detail-modal-body"></section>
+        <footer class="modal-card-foot is-justify-content-flex-end">
+          <button type="button" class="button is-info is-small" onclick="closeModal('schedule-detail-modal')">閉じる</button>
+        </footer>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+}
+
+async function loadFullSchedule() {
+  const calContainer = document.getElementById('schedule-calendar-view');
+  const listContainer = document.getElementById('schedule-page-list');
+
+  try {
+    const res = await memberFetch('/api/schedule?all=1');
+    const data = await res.json();
+    allSchedules = Array.isArray(data.schedules) ? data.schedules : [];
+
+    const now = new Date();
+    currentCalYear = now.getFullYear();
+    currentCalMonth = now.getMonth();
+    currentWeekStart = getSundayOfDate(now);
+
+    initCalendarFilters();
+    renderActiveView();
+  } catch (e) {
+    const errHtml = `<div class="notification is-danger is-light">予定の読み込みに失敗しました。</div>`;
+    if (calContainer) calContainer.innerHTML = errHtml;
+    if (listContainer) listContainer.innerHTML = `<div class="column is-12">${errHtml}</div>`;
+  }
+}
+
+function changeScheduleMonth(delta) {
+  currentCalMonth += delta;
+  if (currentCalMonth < 0) {
+    currentCalMonth = 11;
+    currentCalYear -= 1;
+  } else if (currentCalMonth > 11) {
+    currentCalMonth = 0;
+    currentCalYear += 1;
+  }
+  renderScheduleCalendar();
+}
+window.changeScheduleMonth = changeScheduleMonth;
+
+function changeScheduleWeek(deltaWeeks) {
+  const next = new Date(currentWeekStart);
+  next.setDate(next.getDate() + deltaWeeks * 7);
+  currentWeekStart = next;
+  renderScheduleWeekGrid();
+}
+window.changeScheduleWeek = changeScheduleWeek;
+
+function jumpScheduleWeekToday() {
+  currentWeekStart = getSundayOfDate(new Date());
+  renderScheduleWeekGrid();
+}
+window.jumpScheduleWeekToday = jumpScheduleWeekToday;
+
+function normalizeIsoDate(item) {
+  if (!item) return '';
+  if (item.isoDate && /^\d{4}-\d{2}-\d{2}$/.test(item.isoDate)) return item.isoDate;
+
+  const raw = String(item.date || '').trim();
+  const mCompact = raw.match(/^(\d{4})(\d{2})(\d{2})/);
+  if (mCompact) {
+    return `${mCompact[1]}-${mCompact[2]}-${mCompact[3]}`;
+  }
+  const mFull = raw.match(/(\d{4})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/);
+  if (mFull) {
+    return `${mFull[1]}-${String(mFull[2]).padStart(2, '0')}-${String(mFull[3]).padStart(2, '0')}`;
+  }
+  const mShort = raw.match(/(\d{1,2})[\/\-月](\d{1,2})/);
+  if (mShort) {
+    return `${currentCalYear}-${String(mShort[1]).padStart(2, '0')}-${String(mShort[2]).padStart(2, '0')}`;
+  }
+  return '';
+}
+
+// 予定テキストから時間帯（分単位）を抽出（週間タイムグリッド配置用）
+function parseEventTimeRange(ev) {
+  if (ev.isAllDay) return { isTimed: false };
+  const raw = String(ev.time || '').trim();
+  if (!raw || raw.startsWith('終日')) return { isTimed: false };
+
+  const mRange = raw.match(/(\d{1,2}):(\d{2})\s*[〜~\-–－]\s*(\d{1,2}):(\d{2})/);
+  if (mRange) {
+    const sh = parseInt(mRange[1], 10);
+    const sm = parseInt(mRange[2], 10);
+    const eh = parseInt(mRange[3], 10);
+    const em = parseInt(mRange[4], 10);
+    if (sh <= 23 && eh <= 24) {
+      const startMin = sh * 60 + sm;
+      const endMin = Math.max(startMin + 30, eh * 60 + em);
+      const label = `${String(sh).padStart(2, '0')}:${String(sm).padStart(2, '0')}〜${String(eh).padStart(2, '0')}:${String(em).padStart(2, '0')}`;
+      return { isTimed: true, startMin, endMin, timeLabel: label };
+    }
+  }
+
+  const mSingle = raw.match(/(\d{1,2}):(\d{2})/);
+  if (mSingle) {
+    const sh = parseInt(mSingle[1], 10);
+    const sm = parseInt(mSingle[2], 10);
+    if (sh <= 23) {
+      const startMin = sh * 60 + sm;
+      const label = `${String(sh).padStart(2, '0')}:${String(sm).padStart(2, '0')}`;
+      return { isTimed: true, startMin, endMin: startMin + 60, timeLabel: label };
+    }
+  }
+
+  return { isTimed: false };
+}
+
+// 1. 月間カレンダー描画
+function renderScheduleCalendar() {
+  const container = document.getElementById('schedule-calendar-view');
+  if (!container) return;
+
+  const filtered = getFilteredSchedules();
+  const year = currentCalYear;
+  const month = currentCalMonth;
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const todayIso = formatLocalIso(new Date());
+
+  const eventsByDate = {};
+  filtered.forEach((item) => {
+    const key = normalizeIsoDate(item);
+    if (!key) return;
+    if (!eventsByDate[key]) eventsByDate[key] = [];
+    eventsByDate[key].push(item);
+  });
+
+  const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+  let cellsHtml = '';
+
+  for (let i = 0; i < firstDay; i++) {
+    cellsHtml += `<div class="schedule-cal-cell is-empty"></div>`;
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const dayEvents = eventsByDate[iso] || [];
+    const isToday = iso === todayIso;
+
+    const badgesHtml = dayEvents
+      .map((ev) => {
+        const bgColor = ev.color || '#0ea5e9';
+        const shortLabel = ev.calendarName
+          ? `${ev.calendarName}${ev.time ? ' ' + ev.time : ''}`
+          : ev.time || '活動あり';
+        return `<span class="schedule-cal-badge" style="background-color: ${escapeHtml(bgColor)};">${escapeHtml(shortLabel)}</span>`;
+      })
+      .join('');
+
+    cellsHtml += `
+      <div class="schedule-cal-cell ${isToday ? 'is-today' : ''}" onclick="openScheduleDayDetail('${iso}')">
+        <div class="has-text-weight-bold is-size-7">${d}</div>
+        ${badgesHtml}
+      </div>
+    `;
+  }
+
+  container.innerHTML = `
+    <div class="box">
+      <div class="level is-mobile mb-4">
+        <div class="level-left">
+          <button type="button" class="button is-small is-light" onclick="changeScheduleMonth(-1)">
+            <span class="icon"><i class="fa-solid fa-chevron-left"></i></span>
+            <span>前月</span>
+          </button>
+        </div>
+        <div class="level-center">
+          <h2 class="title is-4 mb-0">${year}年 ${month + 1}月</h2>
+        </div>
+        <div class="level-right">
+          <button type="button" class="button is-small is-light" onclick="changeScheduleMonth(1)">
+            <span>次月</span>
+            <span class="icon"><i class="fa-solid fa-chevron-right"></i></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="schedule-cal-grid mb-2 has-text-centered has-text-weight-bold is-size-7">
+        ${weekdays
+          .map(
+            (w, i) =>
+              `<div class="${i === 0 ? 'has-text-danger' : i === 6 ? 'has-text-info' : ''}">${w}</div>`
+          )
+          .join('')}
+      </div>
+
+      <div class="schedule-cal-grid">
+        ${cellsHtml}
+      </div>
+    </div>
+  `;
+}
+
+// 2. 週間タイムグリッド描画（横＝日付、縦＝時間）
+function renderScheduleWeekGrid() {
+  const container = document.getElementById('schedule-week-view');
+  if (!container) return;
+
+  const filtered = getFilteredSchedules();
+  const todayIso = formatLocalIso(new Date());
+  const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+
+  // 7日分の配列を生成
+  const weekDays = [];
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(currentWeekStart);
+    dt.setDate(dt.getDate() + i);
+    weekDays.push({
+      dateObj: dt,
+      iso: formatLocalIso(dt),
+      month: dt.getMonth() + 1,
+      day: dt.getDate(),
+      dowIdx: i,
+      dowLabel: weekdays[i],
+    });
+  }
+
+  const startDay = weekDays[0];
+  const endDay = weekDays[6];
+  const weekTitle = `${startDay.dateObj.getFullYear()}年${startDay.month}月${startDay.day}日 〜 ${endDay.month}月${endDay.day}日`;
+
+  // 表示する時間範囲を決定（基本 7:00〜22:00、早朝・深夜の予定があれば自動拡張）
+  let minHour = 7;
+  let maxHour = 22;
+
+  const allDayByIso = {};
+  const timedByIso = {};
+  weekDays.forEach((wd) => {
+    allDayByIso[wd.iso] = [];
+    timedByIso[wd.iso] = [];
+  });
+
+  filtered.forEach((ev) => {
+    const iso = normalizeIsoDate(ev);
+    if (!iso || !timedByIso[iso]) return;
+
+    const parsed = parseEventTimeRange(ev);
+    if (parsed.isTimed) {
+      minHour = Math.min(minHour, Math.floor(parsed.startMin / 60));
+      maxHour = Math.max(maxHour, Math.min(24, Math.ceil(parsed.endMin / 60)));
+      timedByIso[iso].push({ ev, ...parsed });
+    } else {
+      allDayByIso[iso].push(ev);
+    }
+  });
+
+  const HOUR_HEIGHT = 44; // 1時間あたりの高さ(px)
+  const totalHours = Math.max(1, maxHour - minHour);
+  const gridHeightPx = totalHours * HOUR_HEIGHT;
+
+  // 時間軸ラベル＆横罫線生成
+  let timeTicksHtml = '';
+  let hourLinesHtml = '';
+  for (let h = minHour; h <= maxHour; h++) {
+    const topPx = (h - minHour) * HOUR_HEIGHT;
+    if (h < maxHour) {
+      timeTicksHtml += `<div class="week-grid-hour-tick" style="top: ${topPx}px;">${h}:00</div>`;
+      hourLinesHtml += `<div class="week-grid-hour-line" style="top: ${topPx}px;"></div>`;
+    }
+  }
+
+  // 日付ヘッダー列
+  const headerColsHtml = weekDays
+    .map((wd) => {
+      const isToday = wd.iso === todayIso;
+      const colorClass = wd.dowIdx === 0 ? 'has-text-danger' : wd.dowIdx === 6 ? 'has-text-info' : '';
+      return `
+        <div class="week-grid-day-head ${isToday ? 'is-today' : ''}" onclick="openScheduleDayDetail('${wd.iso}')">
+          <div class="is-size-7 ${colorClass}">${wd.dowLabel}</div>
+          <div class="is-size-6 has-text-weight-bold ${colorClass}">${wd.month}/${wd.day}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  // 終日・時間未定行
+  const allDayColsHtml = weekDays
+    .map((wd) => {
+      const badges = (allDayByIso[wd.iso] || [])
+        .map((ev) => {
+          const bg = ev.color || '#0ea5e9';
+          const label = ev.title || ev.time || ev.calendarName || '予定';
+          return `<span class="schedule-cal-badge" style="background-color: ${escapeHtml(bg)};">${escapeHtml(label)}</span>`;
+        })
+        .join('');
+      return `<div class="week-grid-allday-cell" onclick="openScheduleDayDetail('${wd.iso}')">${badges}</div>`;
+    })
+    .join('');
+
+  // 時間指定イベント列
+  const dayColsHtml = weekDays
+    .map((wd) => {
+      const isToday = wd.iso === todayIso;
+      const items = (timedByIso[wd.iso] || []).sort((a, b) => a.startMin - b.startMin);
+
+      const blocksHtml = items
+        .map((item, idx) => {
+          const topPx = ((item.startMin - minHour * 60) / 60) * HOUR_HEIGHT;
+          const heightPx = Math.max(24, ((item.endMin - item.startMin) / 60) * HOUR_HEIGHT);
+          const bg = item.ev.color || '#0ea5e9';
+          const titleText = item.ev.title || item.ev.calendarName || item.ev.time || '予定';
+
+          // 同日に複数予定がある場合にわずかに横位置をずらして重なりを視認可能にする
+          const overlapCount = items.filter(
+            (other, oIdx) =>
+              oIdx < idx && other.startMin < item.endMin && other.endMin > item.startMin
+          ).length;
+          const leftPct = Math.min(36, overlapCount * 14);
+          const widthPct = 100 - leftPct - 2;
+
+          return `
+            <div
+              class="week-timed-event"
+              style="top: ${topPx}px; height: ${heightPx}px; left: ${leftPct + 1}%; width: ${widthPct}%; background-color: ${escapeHtml(bg)};"
+              onclick="event.stopPropagation(); openScheduleDayDetail('${wd.iso}')"
+            >
+              <div class="has-text-weight-bold" style="font-size: 0.68rem; opacity: 0.95;">${escapeHtml(item.timeLabel)}</div>
+              <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(titleText)}</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      return `
+        <div
+          class="week-grid-day-col ${isToday ? 'is-today' : ''}"
+          style="height: ${gridHeightPx}px;"
+          onclick="openScheduleDayDetail('${wd.iso}')"
+        >
+          ${hourLinesHtml}
+          ${blocksHtml}
+        </div>
+      `;
+    })
+    .join('');
+
+  container.innerHTML = `
+    <div class="box">
+      <div class="level is-mobile mb-3" style="flex-wrap: wrap; gap: 0.5rem;">
+        <div class="level-left">
+          <div class="buttons has-addons mb-0">
+            <button type="button" class="button is-small is-light" onclick="changeScheduleWeek(-1)">
+              <span class="icon"><i class="fa-solid fa-chevron-left"></i></span>
+              <span>前週</span>
+            </button>
+            <button type="button" class="button is-small is-light" onclick="jumpScheduleWeekToday()">今週</button>
+            <button type="button" class="button is-small is-light" onclick="changeScheduleWeek(1)">
+              <span>次週</span>
+              <span class="icon"><i class="fa-solid fa-chevron-right"></i></span>
+            </button>
+          </div>
+        </div>
+        <div class="level-right">
+          <h2 class="title is-5 mb-0">${weekTitle}</h2>
+        </div>
+      </div>
+
+      <div class="week-grid-scroll">
+        <div class="week-grid-board">
+          <div class="week-grid-row week-grid-header">
+            <div class="week-grid-axis-label">日時</div>
+            ${headerColsHtml}
+          </div>
+          <div class="week-grid-row week-grid-allday">
+            <div class="week-grid-axis-label">終日/他</div>
+            ${allDayColsHtml}
+          </div>
+          <div class="week-grid-row week-grid-body">
+            <div class="week-grid-time-col" style="height: ${gridHeightPx}px;">
+              ${timeTicksHtml}
+            </div>
+            ${dayColsHtml}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// 3. リスト描画
+function renderScheduleList() {
+  const container = document.getElementById('schedule-page-list');
+  if (!container) return;
+
+  const filtered = getFilteredSchedules();
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">表示対象の活動予定はありません。</div></div>`;
+    return;
+  }
+
+  container.innerHTML = filtered
+    .map((item, idx) => {
+      const iso = normalizeIsoDate(item);
+      const badgeColor = item.color || '#0ea5e9';
+      return `
+        <div class="column is-12-tablet is-6-desktop is-4-desktop">
+          <div class="box schedule-card" style="border-left-color: ${escapeHtml(badgeColor)}; cursor: pointer;" onclick="openScheduleDayDetail('${escapeHtml(iso)}')">
+            <span class="tag is-info is-light mb-2">${escapeHtml(item.calendarName || (idx === 0 ? '次回活動' : `第${idx + 1}回`))}</span>
+            <p class="title is-4 mb-1">${escapeHtml(item.date)}</p>
+            <p class="subtitle is-6 has-text-grey mb-0">
+              <span class="icon is-small mr-1"><i class="fa-regular fa-clock"></i></span>
+              ${escapeHtml(item.time)}
+            </p>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+// 日付クリック時の詳細モーダル（表示中のカレンダーのみ対象・追加項目は「名前:そのセルに書いてあること」）
+function openScheduleDayDetail(isoDate) {
+  const filtered = getFilteredSchedules();
+  const dayEvents = filtered.filter((item) => normalizeIsoDate(item) === isoDate);
+  const titleEl = document.getElementById('schedule-detail-modal-title');
+  const bodyEl = document.getElementById('schedule-detail-modal-body');
+  if (!titleEl || !bodyEl) return;
+
+  const [y, m, d] = isoDate.split('-').map(Number);
+  titleEl.textContent = y && m && d ? `${y}年${m}月${d}日の予定詳細` : '活動予定の詳細';
+
+  if (dayEvents.length === 0) {
+    bodyEl.innerHTML = `<p class="has-text-grey">この日の表示中の活動予定はありません。</p>`;
+  } else {
+    bodyEl.innerHTML = dayEvents
+      .map((ev) => {
+        const badgeColor = ev.color || '#0ea5e9';
+        const extras = Array.isArray(ev.extras) ? ev.extras : [];
+
+        const extrasHtml = extras
+          .filter((ex) => ex && ex.label && String(ex.value || '').trim() !== '')
+          .map(
+            (ex) =>
+              `<div class="mb-1"><strong>${escapeHtml(ex.label)}:</strong>${escapeHtml(String(ex.value).trim())}</div>`
+          )
+          .join('');
+
+        return `
+          <div class="box p-4 mb-3" style="border-left: 5px solid ${escapeHtml(badgeColor)};">
+            ${
+              ev.calendarName
+                ? `<span class="tag mb-2 has-text-white" style="background-color: ${escapeHtml(badgeColor)};">${escapeHtml(ev.calendarName)}</span>`
+                : ''
+            }
+            <p class="title is-5 mb-1">${escapeHtml(ev.date || isoDate)}</p>
+            ${
+              ev.time
+                ? `<p class="is-size-6 mb-1"><span class="icon is-small mr-1"><i class="fa-regular fa-clock"></i></span>${escapeHtml(ev.time)}</p>`
+                : ''
+            }
+            ${
+              extrasHtml
+                ? `<div class="schedule-extra-list">${extrasHtml}</div>`
+                : ''
+            }
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  openModal('schedule-detail-modal');
+}
+window.openScheduleDayDetail = openScheduleDayDetail;
+// =============================================================
+// 作品一覧ページ専用スクリプト（/portal/works/index.html）
+// =============================================================
+
+let pendingWorkRequestsCache = [];
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!(await requirePortalAuth())) return;
+  document.getElementById('main-app-container')?.classList.remove('hidden');
+
+  renderCustomDropdown(
+    'dd-works-sort',
+    [
+      { value: 'date_desc', label: '作成日時（新しい順・降順）', icon: 'fa-solid fa-arrow-down-wide-short' },
+      { value: 'date_asc', label: '作成日時（古い順・昇順）', icon: 'fa-solid fa-arrow-up-short-wide' },
+      { value: 'attr_asc', label: '属性順（昇順 A→Z）', icon: 'fa-solid fa-tags' },
+      { value: 'attr_desc', label: '属性順（降順 Z→A）', icon: 'fa-solid fa-tags' },
+    ],
+    'date_desc',
+    () => renderWorks()
+  );
+
+  await fetchPortalPublicData();
+  applyHeroDesign(appData.settings || {}, 'works-hero-section');
+  populateWorksFilterOptions();
+  renderWorks();
+});
+
 function populateWorksFilterOptions() {
   const attrs = appData.attributes || [];
   const prevAttr = getCustomDropdownValue('dd-works-filter-attr');
@@ -506,7 +1235,6 @@ function populateWorksFilterOptions() {
   renderCustomDropdown('dd-works-filter-tag', tagOptions, prevTag, () => renderWorks());
 }
 
-// 作品一覧描画
 function renderWorks() {
   const list = document.getElementById('works-list');
   if (!list) return;
@@ -536,19 +1264,13 @@ function renderWorks() {
   });
 
   filtered.sort((a, b) => {
-    if (sortMode === 'date_asc') {
-      return (a.id || 0) - (b.id || 0);
-    }
+    if (sortMode === 'date_asc') return (a.id || 0) - (b.id || 0);
     if (sortMode === 'attr_asc') {
-      const attrA = a.attribute_name || 'んんん';
-      const attrB = b.attribute_name || 'んんん';
-      const cmp = attrA.localeCompare(attrB, 'ja');
+      const cmp = (a.attribute_name || 'んんん').localeCompare(b.attribute_name || 'んんん', 'ja');
       return cmp !== 0 ? cmp : (b.id || 0) - (a.id || 0);
     }
     if (sortMode === 'attr_desc') {
-      const attrA = a.attribute_name || '';
-      const attrB = b.attribute_name || '';
-      const cmp = attrB.localeCompare(attrA, 'ja');
+      const cmp = (b.attribute_name || '').localeCompare(a.attribute_name || '', 'ja');
       return cmp !== 0 ? cmp : (b.id || 0) - (a.id || 0);
     }
     return (b.id || 0) - (a.id || 0);
@@ -568,6 +1290,7 @@ function renderWorks() {
         .filter(Boolean);
       const borderColor = w.attribute_color || '#38bdf8';
       const hasUrl = Boolean(w.url && w.url.trim());
+      const detailUrl = `/portal/work?id=${w.id}`;
       return `
       <div class="column is-12-tablet is-6-desktop is-4-desktop">
         <div class="box work-card" style="border-top-color: ${escapeHtml(borderColor)};">
@@ -583,7 +1306,7 @@ function renderWorks() {
               <span class="tag is-dark">制作: ${escapeHtml(w.author)}</span>
             </div>
             <h3 class="title is-5 mb-2" style="line-height: 1.4;">
-              <a href="#work/${w.id}" onclick="event.preventDefault(); showWorkDetailView(${w.id});" style="color: inherit;">
+              <a href="${detailUrl}" style="color: inherit;">
                 ${escapeHtml(w.title)}
               </a>
             </h3>
@@ -600,15 +1323,10 @@ function renderWorks() {
           </div>
           <div class="pt-2">
             <div class="buttons are-small mb-0" style="display: flex; gap: 0.5rem;">
-              <button
-                type="button"
-                class="button is-info"
-                style="flex: 1 1 0;"
-                onclick="showWorkDetailView(${w.id})"
-              >
+              <a href="${detailUrl}" class="button is-info" style="flex: 1 1 0;">
                 <span class="icon"><i class="fa-solid fa-file-lines"></i></span>
                 <span>詳細を見る</span>
-              </button>
+              </a>
               ${
                 hasUrl
                   ? `<a
@@ -617,7 +1335,6 @@ function renderWorks() {
                       rel="noopener noreferrer"
                       class="button is-info is-outlined"
                       style="flex: 1 1 0;"
-                      onclick="event.stopPropagation()"
                     >
                       <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
                       <span>作品を開く</span>
@@ -632,194 +1349,14 @@ function renderWorks() {
     .join('');
 }
 
-// 作品詳細ページ表示
-function showWorkDetailView(workId, updateHash = true) {
-  const work = (appData.works || []).find((item) => Number(item.id) === Number(workId));
-  if (!work) {
-    showToast('指定された作品が見つかりませんでした', 'error');
-    showWorksView(updateHash);
-    return;
-  }
-
-  hideAllViews();
-  const detailView = document.getElementById('work-detail-view');
-  detailView.classList.remove('hidden');
-  if (updateHash) {
-    history.pushState(null, '', `#work/${work.id}`);
-  }
-
-  // テンプレートに応じたヒーロー装飾
-  const hero = document.getElementById('work-detail-hero');
-  hero.classList.remove('is-tpl-standard', 'is-tpl-game', 'is-tpl-web', 'is-tpl-tech', 'is-tpl-simple');
-  const tpl = work.page_template || 'standard';
-  hero.classList.add(`is-tpl-${tpl}`);
-
-  // バッジ類
-  const badgesEl = document.getElementById('work-detail-badges');
-  badgesEl.innerHTML = `
-    ${
-      work.attribute_name
-        ? `<span class="tag is-medium has-text-white has-text-weight-bold" style="background-color: ${escapeHtml(
-            work.attribute_color || '#0ea5e9'
-          )};">${escapeHtml(work.attribute_name)}</span>`
-        : ''
-    }
-    <span class="tag is-medium is-dark">制作: ${escapeHtml(work.author)}</span>
-  `;
-
-  document.getElementById('work-detail-title').textContent = work.title || '無題の作品';
-  document.getElementById('work-detail-subtitle').textContent = work.description || '部員制作の作品ページ';
-
-  // サイドバー情報
-  document.getElementById('work-detail-author').textContent = work.author || '-';
-  document.getElementById('work-detail-attr').textContent = work.attribute_name || '未設定';
-  document.getElementById('work-detail-date').textContent = work.created_at || '-';
-
-  const wTags = (work.tags || '')
-    .split(/[,、]/)
-    .map((t) => t.trim())
-    .filter(Boolean);
-  document.getElementById('work-detail-tags').innerHTML = wTags
-    .map((t) => `<span class="tag is-info is-light">#${escapeHtml(t)}</span>`)
-    .join('');
-
-  const linkArea = document.getElementById('work-detail-link-area');
-  if (work.url && work.url.trim()) {
-    linkArea.innerHTML = `
-      <a href="${escapeHtml(ensureAbsoluteUrl(work.url))}" target="_blank" rel="noopener noreferrer" class="button is-info is-fullwidth">
-        <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-        <span>作品ページ・配布先を開く</span>
-      </a>
-    `;
-  } else {
-    linkArea.innerHTML = '<p class="is-size-7 has-text-grey">外部URLは設定されていません。</p>';
-  }
-
-  // 本文描画（カスタムページ本文が未作成の場合は概要を自動表示）
-  const bodyEl = document.getElementById('work-detail-content');
-  if (work.page_content && work.page_content.trim()) {
-    bodyEl.innerHTML = formatRichContent(work.page_content);
-  } else {
-    bodyEl.innerHTML = `
-      <h2>作品概要</h2>
-      <p>${escapeHtml(work.description || 'この作品の詳細ページはまだ作成されていません。')}</p>
-      ${
-        work.url && work.url.trim()
-          ? `<p class="mt-4"><a href="${escapeHtml(
-              ensureAbsoluteUrl(work.url)
-            )}" target="_blank" rel="noopener noreferrer" class="button is-info is-outlined">
-              <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-              <span>外部リンクで作品を見る</span>
-            </a></p>`
-          : ''
-      }
-    `;
-  }
-
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
 // =============================================================
 // 作品詳細ページ作成ツール＆5種類のテンプレート定義（Admin同等）
 // =============================================================
-const WORK_PAGE_TEMPLATES = {
-  standard: {
-    label: '1. 標準紹介ページ（バランス型）',
-    icon: 'fa-solid fa-file-lines',
-    html: `
-      <h2>作品について</h2>
-      <p>この作品の概要や制作したきっかけをここに記入します。</p>
-      <h2>主な機能・見どころ</h2>
-      <ul>
-        <li>機能・特徴 1：具体的なポイントを記載</li>
-        <li>機能・特徴 2：こだわったUIや演出など</li>
-        <li>機能・特徴 3：工夫したアルゴリズムや仕組み</li>
-      </ul>
-      <h2>使い方・遊び方</h2>
-      <ol>
-        <li>「作品を開く」ボタンからページにアクセスします。</li>
-        <li>画面の案内に従って操作してください。</li>
-      </ol>
-      <h2>今後のアップデート予定</h2>
-      <p>追加予定の機能や改善したい点があれば記入してください。</p>
-    `,
-  },
-  game: {
-    label: '2. ゲーム・インタラクティブ作品用',
-    icon: 'fa-solid fa-gamepad',
-    html: `
-      <h2>ストーリー・ゲーム概要</h2>
-      <p>ゲームの世界観やクリア条件、ジャンルなどを紹介します。</p>
-      <h2>操作方法</h2>
-      <table>
-        <thead>
-          <tr><th>キー / 操作</th><th>アクション</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>WASD / 矢印キー</td><td>移動</td></tr>
-          <tr><td>スペースキー / クリック</td><td>ジャンプ・決定・攻撃</td></tr>
-          <tr><td>Esc / Pキー</td><td>ポーズメニュー</td></tr>
-        </tbody>
-      </table>
-      <h2>動作環境・使用エンジン</h2>
-      <ul>
-        <li>使用ツール・言語：Unity / C# / JavaScript など</li>
-        <li>推奨ブラウザ・OS：PC（Chrome / Edge 最新版）</li>
-      </ul>
-      <h2>制作者からの攻略アドバイス</h2>
-      <blockquote>序盤はアイテムを集めながら進むのがおすすめです！</blockquote>
-    `,
-  },
-  web: {
-    label: '3. Webアプリ・便利ツール紹介用',
-    icon: 'fa-solid fa-globe',
-    html: `
-      <h2>ツール概要・解決できる課題</h2>
-      <p>このWebアプリ・ツールがどんな場面で役立つかを説明します。</p>
-      <h2>主要機能一覧</h2>
-      <ul>
-        <li><strong>機能A：</strong>説明テキスト</li>
-        <li><strong>機能B：</strong>説明テキスト</li>
-        <li><strong>機能C：</strong>説明テキスト</li>
-      </ul>
-      <h2>使用技術スタック</h2>
-      <table>
-        <thead>
-          <tr><th>領域</th><th>使用技術</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>フロントエンド</td><td>HTML / CSS / JavaScript</td></tr>
-          <tr><td>バックエンド / API</td><td>Cloudflare Workers / Python など</td></tr>
-        </tbody>
-      </table>
-    `,
-  },
-  tech: {
-    label: '4. 技術解説・制作レポート用',
-    icon: 'fa-solid fa-microchip',
-    html: `
-      <h2>制作の目的・背景</h2>
-      <p>なぜこのテーマに取り組んだのか、研究・開発の背景をまとめます。</p>
-      <h2>システム構成・仕組み</h2>
-      <p>全体の処理の流れや使用したライブラリ・ハードウェア構成を解説します。</p>
-      <h2>技術的に工夫した点</h2>
-      <ul>
-        <li>処理速度やメモリ効率の改善ポイント</li>
-        <li>エラー処理やセキュリティ対策</li>
-      </ul>
-      <h2>苦労した点と解決策</h2>
-      <blockquote>開発中に直面したバグや課題と、それをどう乗り越えたかを記録します。</blockquote>
-    `,
-  },
-  simple: {
-    label: '5. シンプル（自由記述・白紙ベース）',
-    icon: 'fa-solid fa-align-left',
-    html: `
-      <h2>作品紹介</h2>
-      <p>ここに自由なレイアウトで作品の説明を記入してください。</p>
-    `,
-  },
-};
+function insertReqWorkPageTable() { insertRichTable('req-work-page-rich-editor'); }
+function addReqWorkPageTableRow() { addRichTableRow('req-work-page-rich-editor'); }
+function addReqWorkPageTableCol() { addRichTableCol('req-work-page-rich-editor'); }
+function removeReqWorkPageTableRow() { removeRichTableRow('req-work-page-rich-editor'); }
+function removeReqWorkPageTableCol() { removeRichTableCol('req-work-page-rich-editor'); }
 
 function initReqWorkPageBuilder(selectedTemplate = 'standard', initialHtml = '') {
   const options = Object.entries(WORK_PAGE_TEMPLATES).map(([key, tpl]) => ({
@@ -906,6 +1443,115 @@ function insertReqWorkPageTable() {
       </tbody>
     </table><p></p>
   `);
+}
+
+// カーソルが置かれている表のセル・行・テーブルを取得
+function getSelectedReqWorkPageTableCell() {
+  const editor = document.getElementById('req-work-page-rich-editor');
+  const selection = window.getSelection();
+  if (!editor || !selection || selection.rangeCount === 0) return null;
+
+  let node = selection.anchorNode;
+  if (node && node.nodeType === Node.TEXT_NODE) {
+    node = node.parentNode;
+  }
+  if (!node || !editor.contains(node)) return null;
+
+  const cell = node.closest('td, th');
+  const row = cell ? cell.closest('tr') : null;
+  const table = row ? row.closest('table') : null;
+  if (!cell || !row || !table || !editor.contains(table)) return null;
+
+  return { cell, row, table };
+}
+
+// 縦（行）を1つ増やす
+function addReqWorkPageTableRow() {
+  const target = getSelectedReqWorkPageTableCell();
+  if (!target) {
+    showToast('増やしたい表の中のマスをクリックしてから押してください', 'info');
+    return;
+  }
+
+  const colCount = target.row.cells.length;
+  const newRow = document.createElement('tr');
+  for (let i = 0; i < colCount; i++) {
+    const td = document.createElement('td');
+    td.textContent = '詳細を記入';
+    newRow.appendChild(td);
+  }
+
+  // 見出し行(thead)にカーソルがある場合はデータ部(tbody)の先頭に追加
+  if (target.row.parentElement && target.row.parentElement.tagName === 'THEAD') {
+    const tbody = target.table.querySelector('tbody');
+    if (tbody) {
+      tbody.insertBefore(newRow, tbody.firstChild);
+    } else {
+      target.table.appendChild(newRow);
+    }
+  } else {
+    target.row.after(newRow);
+  }
+}
+
+// 横（列）を1つ増やす
+function addReqWorkPageTableCol() {
+  const target = getSelectedReqWorkPageTableCell();
+  if (!target) {
+    showToast('増やしたい表の中のマスをクリックしてから押してください', 'info');
+    return;
+  }
+
+  const colIdx = target.cell.cellIndex;
+  target.table.querySelectorAll('tr').forEach((tr) => {
+    const isHeader =
+      (tr.parentElement && tr.parentElement.tagName === 'THEAD') || Boolean(tr.querySelector('th'));
+    const newCell = document.createElement(isHeader ? 'th' : 'td');
+    newCell.textContent = isHeader ? '見出し' : '内容';
+
+    const refCell = tr.cells[colIdx];
+    if (refCell) {
+      refCell.after(newCell);
+    } else {
+      tr.appendChild(newCell);
+    }
+  });
+}
+
+// 縦（行）を1つ減らす
+function removeReqWorkPageTableRow() {
+  const target = getSelectedReqWorkPageTableCell();
+  if (!target) {
+    showToast('削除したい行のマスをクリックしてから押してください', 'info');
+    return;
+  }
+
+  if (target.table.querySelectorAll('tr').length <= 1) {
+    target.table.remove();
+    return;
+  }
+  target.row.remove();
+}
+
+// 横（列）を1つ減らす
+function removeReqWorkPageTableCol() {
+  const target = getSelectedReqWorkPageTableCell();
+  if (!target) {
+    showToast('削除したい列のマスをクリックしてから押してください', 'info');
+    return;
+  }
+
+  const colIdx = target.cell.cellIndex;
+  if (target.row.cells.length <= 1) {
+    target.table.remove();
+    return;
+  }
+
+  target.table.querySelectorAll('tr').forEach((tr) => {
+    if (tr.cells[colIdx]) {
+      tr.cells[colIdx].remove();
+    }
+  });
 }
 
 function insertReqWorkPageImage() {
@@ -1092,84 +1738,471 @@ async function submitWorkRequest() {
     showToast(data.message || '申請の送信に失敗しました', 'error');
   }
 }
+// =============================================================
+// 作品詳細ページ専用スクリプト（/portal/work/index.html）
+// =============================================================
 
-// Drive権限申請モーダル＆Googleアカウント自動取得
-function openDriveModal() {
-  openModal('drive-modal');
-  initGoogleAutoFill();
-}
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!(await requirePortalAuth())) return;
+  document.getElementById('main-app-container')?.classList.remove('hidden');
 
-function initGoogleAutoFill() {
-  const clientId = (appData.settings?.google_client_id || '').trim();
-  const box = document.getElementById('google-autofill-box');
-  const container = document.getElementById('google-signin-btn-container');
-
-  if (!clientId || typeof google === 'undefined' || !google.accounts) {
-    box.classList.add('hidden');
+  const params = new URLSearchParams(window.location.search);
+  const workId = Number(params.get('id'));
+  if (!workId) {
+    window.location.replace('/portal/works');
     return;
   }
 
-  box.classList.remove('hidden');
-  container.innerHTML = '';
-  google.accounts.id.initialize({
-    client_id: clientId,
-    callback: handleGoogleCredentialResponse,
-  });
-  google.accounts.id.renderButton(container, {
-    theme: 'outline',
-    size: 'medium',
-    text: 'continue_with',
-  });
-}
+  await fetchPortalPublicData();
+  renderWorkDetail(workId);
+});
 
-function handleGoogleCredentialResponse(response) {
-  try {
-    const base64Url = response.credential.split('.')[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split('')
-        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-        .join('')
-    );
-    const profile = JSON.parse(jsonPayload);
-    if (profile.email) {
-      document.getElementById('req-email').value = profile.email;
-    }
-    if (profile.name && !document.getElementById('req-note').value) {
-      document.getElementById('req-note').value = profile.name;
-    }
-    showToast('Googleアカウントの情報を自動入力しました', 'info');
-  } catch (e) {
-    showToast('Googleアカウント情報の取得に失敗しました', 'error');
-  }
-}
-
-async function submitDriveRequest() {
-  const email = document.getElementById('req-email').value.trim();
-  const note = document.getElementById('req-note').value.trim();
-  if (!email) {
-    showToast('メールアドレスを入力してください', 'error');
+function renderWorkDetail(workId) {
+  const work = (appData.works || []).find((item) => Number(item.id) === Number(workId));
+  if (!work) {
+    showToast('指定された作品が見つかりませんでした', 'error');
+    setTimeout(() => window.location.replace('/portal/works'), 1200);
     return;
   }
 
-  const res = await memberFetch('/api/drive-request', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, note }),
-  });
-  const data = await res.json();
-  if (data.success) {
-    showToast('申請を受け付けました！確認次第、共有権限を付与します。', 'success', 4500);
-    document.getElementById('req-email').value = '';
-    document.getElementById('req-note').value = '';
-    closeModal('drive-modal');
+  const hero = document.getElementById('work-detail-hero');
+  hero.classList.remove('is-tpl-standard', 'is-tpl-game', 'is-tpl-web', 'is-tpl-tech', 'is-tpl-simple');
+  const tpl = work.page_template || 'standard';
+  hero.classList.add(`is-tpl-${tpl}`);
+
+  const badgesEl = document.getElementById('work-detail-badges');
+  badgesEl.innerHTML = `
+    ${
+      work.attribute_name
+        ? `<span class="tag is-medium has-text-white has-text-weight-bold" style="background-color: ${escapeHtml(
+            work.attribute_color || '#0ea5e9'
+          )};">${escapeHtml(work.attribute_name)}</span>`
+        : ''
+    }
+    <span class="tag is-medium is-dark">制作: ${escapeHtml(work.author)}</span>
+  `;
+
+  document.title = `${work.title} | 作品詳細`;
+  document.getElementById('work-detail-title').textContent = work.title || '無題の作品';
+  document.getElementById('work-detail-subtitle').textContent = work.description || '部員制作の作品ページ';
+
+  document.getElementById('work-detail-author').textContent = work.author || '-';
+  document.getElementById('work-detail-attr').textContent = work.attribute_name || '未設定';
+  document.getElementById('work-detail-date').textContent = work.created_at || '-';
+
+  const wTags = (work.tags || '')
+    .split(/[,、]/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  document.getElementById('work-detail-tags').innerHTML = wTags
+    .map((t) => `<span class="tag is-info is-light">#${escapeHtml(t)}</span>`)
+    .join('');
+
+  const linkArea = document.getElementById('work-detail-link-area');
+  if (work.url && work.url.trim()) {
+    linkArea.innerHTML = `
+      <a href="${escapeHtml(ensureAbsoluteUrl(work.url))}" target="_blank" rel="noopener noreferrer" class="button is-info is-fullwidth">
+        <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+        <span>作品ページ・配布先を開く</span>
+      </a>
+    `;
   } else {
-    showToast(data.message || '申請の送信に失敗しました', 'error');
+    linkArea.innerHTML = '<p class="is-size-7 has-text-grey">外部URLは設定されていません。</p>';
+  }
+
+  const bodyEl = document.getElementById('work-detail-content');
+  if (work.page_content && work.page_content.trim()) {
+    bodyEl.innerHTML = formatRichContent(work.page_content);
+  } else {
+    bodyEl.innerHTML = `
+      <h2>作品概要</h2>
+      <p>${escapeHtml(work.description || 'この作品の詳細ページはまだ作成されていません。')}</p>
+      ${
+        work.url && work.url.trim()
+          ? `<p class="mt-4"><a href="${escapeHtml(
+              ensureAbsoluteUrl(work.url)
+            )}" target="_blank" rel="noopener noreferrer" class="button is-info is-outlined">
+              <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+              <span>外部リンクで作品を見る</span>
+            </a></p>`
+          : ''
+      }
+    `;
+  }
+}
+// =============================================================
+// フォーム・アンケート一覧スクリプト（/portal/forms/index.html）
+// =============================================================
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!(await requirePortalAuth())) return;
+  document.getElementById('main-app-container')?.classList.remove('hidden');
+
+  await fetchPortalPublicData();
+  applyHeroDesign(appData.settings || {}, 'forms-hero-section');
+  await loadPortalForms();
+});
+
+function normalizeGoogleFormEmbedUrl(rawUrl) {
+  const safe = typeof ensureAbsoluteUrl === 'function' ? ensureAbsoluteUrl(rawUrl) : (rawUrl || '').trim();
+  if (!safe) return '';
+  if (safe.includes('docs.google.com/forms') && safe.includes('/viewform')) {
+    return safe.includes('embedded=true')
+      ? safe
+      : `${safe}${safe.includes('?') ? '&' : '?'}embedded=true`;
+  }
+  return safe;
+}
+
+async function loadPortalForms() {
+  const container = document.getElementById('forms-list-container');
+  if (!container) return;
+
+  try {
+    const res = await memberFetch('/api/forms');
+    const data = await res.json();
+    const forms = data.forms || [];
+
+    if (forms.length === 0) {
+      container.innerHTML = `<div class="notification is-info is-light">現在公開中のアンケートはありません。</div>`;
+      return;
+    }
+
+    container.innerHTML = forms
+      .map((f) => {
+        const rawUrl = f.form_url || f.url || '';
+        const safeUrl = typeof ensureAbsoluteUrl === 'function' ? ensureAbsoluteUrl(rawUrl) : rawUrl;
+        const isButtonOnly = (f.display_mode || 'embed') === 'button';
+
+        // 1. ファイル提出系など「ボタンのみ表示」モードの場合
+        if (isButtonOnly) {
+          return `
+            <div class="box mb-5" style="border-left: 5px solid var(--aqua-primary);">
+              <div class="level mb-2" style="flex-wrap: wrap; gap: 0.5rem;">
+                <div class="level-left">
+                  <div>
+                    <span class="tag is-info is-light mb-2">
+                      <span class="icon is-small mr-1"><i class="fa-solid fa-file-arrow-up"></i></span>
+                      <span>ファイル提出・外部フォーム</span>
+                    </span>
+                    <h2 class="title is-4 mb-1">${escapeHtml(f.title)}</h2>
+                    ${
+                      f.deadline
+                        ? `<p class="is-size-7 has-text-danger has-text-weight-semibold">回答期限：${escapeHtml(f.deadline)}</p>`
+                        : ''
+                    }
+                  </div>
+                </div>
+                <div class="level-right">
+                  <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="button is-info">
+                    <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                    <span>フォームを開いて回答・提出する</span>
+                  </a>
+                </div>
+              </div>
+              ${f.description ? `<p class="mb-0" style="white-space: pre-wrap;">${escapeHtml(f.description)}</p>` : ''}
+            </div>
+          `;
+        }
+
+        // 2. 通常埋め込みモード（背景白固定で透けない表示）
+        const embedUrl = normalizeGoogleFormEmbedUrl(rawUrl);
+        const height = Math.max(360, parseInt(f.embed_height || f.height, 10) || 680);
+        return `
+          <div class="box mb-5">
+            <div class="level mb-3" style="flex-wrap: wrap; gap: 0.5rem;">
+              <div class="level-left">
+                <div>
+                  <h2 class="title is-4 mb-1">
+                    <span class="icon has-text-info mr-1"><i class="fa-solid fa-square-poll-vertical"></i></span>
+                    ${escapeHtml(f.title)}
+                  </h2>
+                  ${
+                    f.deadline
+                      ? `<p class="is-size-7 has-text-danger has-text-weight-semibold">回答期限：${escapeHtml(f.deadline)}</p>`
+                      : ''
+                  }
+                </div>
+              </div>
+              <div class="level-right">
+                <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="button is-info is-outlined is-small">
+                  <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                  <span>新しいタブで開く</span>
+                </a>
+              </div>
+            </div>
+            ${f.description ? `<p class="mb-3" style="white-space: pre-wrap;">${escapeHtml(f.description)}</p>` : ''}
+            <div class="form-embed-wrapper">
+              <iframe
+                src="${escapeHtml(embedUrl)}"
+                width="100%"
+                height="${height}"
+                frameborder="0"
+                marginheight="0"
+                marginwidth="0"
+                loading="lazy"
+              >読み込んでいます…</iframe>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  } catch (_) {
+    container.innerHTML = `<div class="notification is-danger is-light">アンケートの読み込みに失敗しました。</div>`;
+  }
+}
+// =============================================================
+// 部員ポータル内 ブログ一覧・下書き管理スクリプト（/portal/blog/index.html）
+// =============================================================
+
+let portalPublishedPosts = [];
+let portalDraftPosts = [];
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!(await requirePortalAuth())) return;
+  document.getElementById('main-app-container')?.classList.remove('hidden');
+
+  await fetchPortalPublicData();
+  populatePortalBlogAttributes();
+  await loadPortalBlogData();
+});
+
+function populatePortalBlogAttributes() {
+  const select = document.getElementById('portal-blog-attr-filter');
+  if (!select) return;
+  const attrs = appData.attributes || [];
+  select.innerHTML =
+    '<option value="">すべての属性</option>' +
+    attrs.map((a) => `<option value="${escapeHtml(String(a.id))}">${escapeHtml(a.name)}</option>`).join('');
+}
+
+async function loadPortalBlogData() {
+  try {
+    const res = await memberFetch('/api/portal/blog');
+    if (res.status === 403) {
+      document.getElementById('portal-blog-main')?.classList.add('hidden');
+      document.getElementById('portal-blog-disabled-box')?.classList.remove('hidden');
+      return;
+    }
+
+    const data = await res.json();
+    if (!data.enabled) {
+      document.getElementById('portal-blog-main')?.classList.add('hidden');
+      document.getElementById('portal-blog-disabled-box')?.classList.remove('hidden');
+      return;
+    }
+
+    // 部員投稿が停止されている場合は新規執筆ボタンを非表示
+    if (!data.allowMemberPost) {
+      document.getElementById('btn-write-new-blog')?.classList.add('hidden');
+      document.getElementById('hero-write-blog-btn')?.classList.add('hidden');
+    }
+
+    portalPublishedPosts = data.posts || [];
+    portalDraftPosts = data.drafts || [];
+
+    document.getElementById('badge-published-count').textContent = String(portalPublishedPosts.length);
+    document.getElementById('badge-drafts-count').textContent = String(portalDraftPosts.length);
+
+    filterPortalBlogPosts();
+    renderPortalBlogDrafts();
+  } catch (e) {
+    showToast('ブログデータの取得に失敗しました', 'error');
   }
 }
 
-function updateAdminButtonState() {
-  const label = document.getElementById('nav-admin-label');
-  if (label) label.textContent = adminToken ? '管理画面へ' : '幹部ログイン';
+function switchPortalBlogTab(tab) {
+  const tabPub = document.getElementById('tab-portal-blog-published');
+  const tabDraft = document.getElementById('tab-portal-blog-drafts');
+  const panePub = document.getElementById('pane-portal-blog-published');
+  const paneDraft = document.getElementById('pane-portal-blog-drafts');
+
+  if (tab === 'drafts') {
+    tabDraft.classList.add('is-active');
+    tabPub.classList.remove('is-active');
+    paneDraft.classList.remove('hidden');
+    panePub.classList.add('hidden');
+  } else {
+    tabPub.classList.add('is-active');
+    tabDraft.classList.remove('is-active');
+    panePub.classList.remove('hidden');
+    paneDraft.classList.add('hidden');
+  }
+}
+
+function filterPortalBlogPosts() {
+  const kw = (document.getElementById('portal-blog-search')?.value || '').trim().toLowerCase();
+  const attrId = document.getElementById('portal-blog-attr-filter')?.value || '';
+  const vis = document.getElementById('portal-blog-vis-filter')?.value || '';
+
+  const filtered = portalPublishedPosts.filter((p) => {
+    if (attrId && String(p.attribute_id || '') !== attrId) return false;
+    if (vis && (p.visibility || 'member') !== vis) return false;
+    if (kw) {
+      const hay = `${p.title} ${p.summary} ${p.author} ${p.tags} ${p.attribute_name || ''}`.toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+
+  renderPortalPublishedGrid(filtered);
+}
+
+function renderPortalPublishedGrid(posts) {
+  const grid = document.getElementById('portal-blog-published-grid');
+  if (!grid) return;
+
+  if (posts.length === 0) {
+    grid.innerHTML = `
+      <div class="column is-12">
+        <div class="box has-text-centered py-6">
+          <p class="has-text-grey mb-3">表示できる公開記事がまだありません。</p>
+          <a href="/portal/blog-editor" class="button is-info is-small">最初の記事を書いてみる</a>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = posts
+    .map((p) => {
+      const attrColor = p.attribute_color || '#0ea5e9';
+      const isPublic = p.visibility === 'public';
+      const dateLabel = p.published_at || p.created_at || '';
+      const tagList = (p.tags || '')
+        .split(/[,、]/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+      const thumbHtml = p.cover_image
+        ? `<img src="${escapeHtml(p.cover_image)}" alt="${escapeHtml(p.title)}" loading="lazy" />`
+        : `<div style="width:100%; height:100%; background: linear-gradient(135deg, ${escapeHtml(
+            attrColor
+          )}, #0f172a); display:flex; align-items:center; justify-content:center; color:#fff;">
+             <i class="fa-solid fa-newspaper fa-3x" style="opacity:0.85;"></i>
+           </div>`;
+
+      return `
+        <div class="column is-12-mobile is-6-tablet is-4-desktop">
+          <article class="box p-0 portal-blog-card">
+            <div class="portal-blog-thumb" onclick="location.href='/blog/post?id=${encodeURIComponent(p.id)}'">
+              ${thumbHtml}
+              <div style="position:absolute; top:10px; left:10px; display:flex; gap:0.35rem; flex-wrap:wrap;">
+                ${
+                  isPublic
+                    ? `<span class="tag is-success has-text-weight-bold"><i class="fa-solid fa-globe mr-1"></i>一般公開</span>`
+                    : `<span class="tag is-warning has-text-weight-bold"><i class="fa-solid fa-lock mr-1"></i>部員限定</span>`
+                }
+                ${
+                  Number(p.is_pinned) === 1
+                    ? `<span class="tag is-info has-text-weight-bold"><i class="fa-solid fa-thumbtack mr-1"></i>おすすめ</span>`
+                    : ''
+                }
+              </div>
+            </div>
+
+            <div class="portal-blog-body">
+              <div class="is-flex is-align-items-center is-justify-content-space-between mb-2" style="gap:0.4rem;">
+                ${
+                  p.attribute_name
+                    ? `<span class="tag is-small has-text-white has-text-weight-semibold" style="background-color:${escapeHtml(
+                        attrColor
+                      )};">${escapeHtml(p.attribute_name)}</span>`
+                    : `<span class="tag is-small is-light">活動記録</span>`
+                }
+                <span class="is-size-7 has-text-grey">${escapeHtml(dateLabel)}</span>
+              </div>
+
+              <h2 class="title is-5 mb-2" style="cursor:pointer; line-height:1.45;" onclick="location.href='/blog/post?id=${encodeURIComponent(
+                p.id
+              )}'">
+                ${escapeHtml(p.title)}
+              </h2>
+              <p class="is-size-7 has-text-grey-dark mb-3" style="line-height:1.6;">
+                ${escapeHtml(p.summary || '記事を読む...')}
+              </p>
+
+              <div style="margin-top:auto;">
+                ${
+                  tagList.length > 0
+                    ? `<div class="tags mb-2">
+                         ${tagList
+                           .slice(0, 4)
+                           .map((t) => `<span class="tag is-small is-info is-light">#${escapeHtml(t)}</span>`)
+                           .join('')}
+                       </div>`
+                    : ''
+                }
+                <div class="is-flex is-align-items-center is-justify-content-space-between pt-2" style="border-top:1px solid rgba(148,163,184,0.2);">
+                  <span class="is-size-7 has-text-grey">
+                    <i class="fa-solid fa-pen-nib mr-1"></i>${escapeHtml(p.author)}
+                  </span>
+                  <a href="/blog/post?id=${encodeURIComponent(p.id)}" class="button is-small is-info is-light">
+                    <span>記事を読む</span>
+                    <span class="icon is-small"><i class="fa-solid fa-arrow-right"></i></span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+function renderPortalBlogDrafts() {
+  const container = document.getElementById('portal-blog-drafts-list');
+  if (!container) return;
+
+  if (portalDraftPosts.length === 0) {
+    container.innerHTML = `
+      <div class="box has-text-centered py-6">
+        <p class="has-text-grey mb-3">現在、下書きや承認待ちの記事はありません。</p>
+        <a href="/portal/blog-editor" class="button is-info is-small">新しい記事を執筆する</a>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = portalDraftPosts
+    .map((p) => {
+      const isPending = p.status === 'pending';
+      return `
+        <div class="box p-4 mb-3">
+          <div class="level is-mobile" style="flex-wrap:wrap; gap:0.75rem;">
+            <div class="level-left" style="max-width:72%;">
+              <div>
+                <div class="tags mb-1">
+                  ${
+                    isPending
+                      ? `<span class="tag is-warning has-text-weight-bold"><i class="fa-solid fa-hourglass-half mr-1"></i>幹部の承認待ち</span>`
+                      : `<span class="tag is-light has-text-weight-bold"><i class="fa-solid fa-file-lines mr-1"></i>下書き保存中</span>`
+                  }
+                  ${
+                    p.attribute_name
+                      ? `<span class="tag is-small has-text-white" style="background-color:${escapeHtml(
+                          p.attribute_color || '#0ea5e9'
+                        )};">${escapeHtml(p.attribute_name)}</span>`
+                      : ''
+                  }
+                  <span class="is-size-7 has-text-grey ml-1">執筆者: ${escapeHtml(p.author)} / 更新: ${escapeHtml(
+        p.updated_at || p.created_at || '-'
+      )}</span>
+                </div>
+                <h3 class="title is-5 mb-1">${escapeHtml(p.title)}</h3>
+                <p class="is-size-7 has-text-grey mb-0">${escapeHtml(p.summary || '（概要未入力）')}</p>
+              </div>
+            </div>
+            <div class="level-right">
+              <a href="/portal/blog-editor?id=${encodeURIComponent(p.id)}" class="button is-info is-small">
+                <span class="icon is-small"><i class="fa-solid fa-pen"></i></span>
+                <span>編集を続ける</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
 }

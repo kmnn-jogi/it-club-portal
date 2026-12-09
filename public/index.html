@@ -124,7 +124,7 @@
     }
   </style>
 </head>
-<body>
+<body data-site-mode="public">
   <!-- 全ページ共通ナビゲーション（一般公開用） -->
   <header id="site-navbar-host" data-nav-mode="public"></header>
 
@@ -227,7 +227,7 @@
     </div>
   </footer>
 
-  <script src="/js/common.js"></script>
+
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const isEnabled = (val) =>
@@ -331,5 +331,8 @@
       }
     });
   </script>
+
+  <script src="/js/core.js"></script>
+  <script src="/js/public.js"></script>
 </body>
 </html>
