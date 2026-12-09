@@ -1,6 +1,5 @@
 import {
   DEFAULT_TENANT_ID,
-  authenticateTenantRequest,
   createTenantDatabase,
   ensurePlatformSchema,
   ensureTenantDataSchema,
@@ -8,6 +7,7 @@ import {
 import {
   createTenantSession,
   ensureDefaultTenantPasswords,
+  authenticateTenantRequest,
   handlePlatformRequest,
   setTenantPasswords,
 } from '../platform.js';
