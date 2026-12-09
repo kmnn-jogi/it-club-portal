@@ -849,12 +849,15 @@ function applySiteBrandingAndTheme(s = {}) {
   if (typeof renderUnifiedSiteNavbar === 'function') {
     renderUnifiedSiteNavbar(s);
   }
+  if (typeof renderUnifiedFooter === 'function') {
+    renderUnifiedFooter(s);
+  }
 
   // 6. トップページアクセス時に直接ポータルへ転送（direct_portal_mode）
   const isDirectPortal = s.direct_portal_mode === '1' || s.direct_portal_mode === 'true';
   const currentPath = window.location.pathname;
   if (isDirectPortal && (currentPath === '/' || currentPath.endsWith('/index.html'))) {
-    window.location.replace('/portal.html');
+    window.location.replace('/portal/');
   }
 }
 
@@ -869,6 +872,7 @@ function toggleUnifiedDrawer(forceOpen) {
   const willOpen = typeof forceOpen === 'boolean' ? forceOpen : !drawer.classList.contains('is-open');
   drawer.classList.toggle('is-open', willOpen);
   backdrop.classList.toggle('is-active', willOpen);
+  document.body.classList.toggle('unified-drawer-open', willOpen);
 }
 
 document.addEventListener('keydown', (e) => {
@@ -876,6 +880,34 @@ document.addEventListener('keydown', (e) => {
     toggleUnifiedDrawer(false);
   }
 });
+
+function renderUnifiedFooter(s = {}) {
+  const siteName = (s.site_name || '').trim() || '情報技術部';
+  const mode = document.body?.dataset.siteMode || 'public';
+  let host = document.getElementById('portal-footer-host');
+
+  if (!host && mode === 'public') {
+    if (document.querySelector('body > footer.footer')) return;
+    host = document.getElementById('site-footer-host');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'site-footer-host';
+      document.body.appendChild(host);
+    }
+  }
+
+  if (!host || mode === 'admin') return;
+  host.innerHTML = `
+    <footer class="footer py-5 site-unified-footer">
+      <div class="content has-text-centered">
+        ${mode === 'portal'
+          ? '<div class="gemini-badge mb-2"><span class="icon gemini-sparkle"><i class="fa-solid fa-wand-magic-sparkles"></i></span><span>Built with Gemini</span></div>'
+          : ''}
+        <p class="is-size-7 has-text-grey mb-0">&copy; ${escapeHtml(siteName)} ${mode === 'portal' ? '部内ポータル' : ''}</p>
+      </div>
+    </footer>
+  `;
+}
 
 function renderUnifiedSiteNavbar(s = {}) {
   const host =
@@ -1112,15 +1144,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   } catch (_) {}
 });
-
-// サイト独自UI一括適用（カラーピッカー・セレクト・チェック・数値・ツールチップ）
-(function () {
-  if (!document.querySelector('script[src*="custom-ui.js"]')) {
-    const s = document.createElement('script');
-    s.src = '/js/custom-ui.js';
-    document.head.appendChild(s);
-  }
-})();
 
 // =============================================================
 // リンクプロフィール 拡張デザインエンジン＆Google Fonts無制限ローダー
