@@ -900,6 +900,38 @@ function applySiteBrandingAndTheme(s = {}) {
   root.style.setProperty('--bulma-info-s', `${sat}%`);
   root.style.setProperty('--bulma-info-l', `${l}%`);
 
+  const themeMode = ['light', 'dark', 'system'].includes(s.site_theme_mode) ? s.site_theme_mode : 'system';
+  const fontStyle = ['sans', 'rounded', 'serif', 'mono'].includes(s.site_font_style) ? s.site_font_style : 'sans';
+  const cardStyle = ['rounded', 'standard', 'sharp'].includes(s.site_card_style) ? s.site_card_style : 'rounded';
+  const density = ['comfortable', 'standard', 'compact'].includes(s.site_density) ? s.site_density : 'comfortable';
+  const navStyle = ['glass', 'solid', 'minimal'].includes(s.site_nav_style) ? s.site_nav_style : 'glass';
+
+  root.dataset.siteTheme = themeMode;
+  root.dataset.siteFont = fontStyle;
+  root.dataset.siteCardStyle = cardStyle;
+  root.dataset.siteDensity = density;
+  root.dataset.siteNavStyle = navStyle;
+  root.style.setProperty('--site-primary', mainColor);
+  root.style.setProperty('--site-primary-light', `hsl(${h}, ${sat}%, ${Math.min(92, l + 12)}%)`);
+  root.style.setProperty('--site-primary-dark', `hsl(${h}, ${sat}%, ${Math.max(18, l - 12)}%)`);
+
+  const colorDefaults = {
+    '#0ea5e9': mainColor,
+    '#38bdf8': `hsl(${h}, ${sat}%, ${Math.min(92, l + 12)}%)`,
+    '#0284c7': `hsl(${h}, ${sat}%, ${Math.max(18, l - 12)}%)`,
+  };
+  document.querySelectorAll('[style]').forEach((el) => {
+    let inline = el.getAttribute('style') || '';
+    Object.entries(colorDefaults).forEach(([oldColor, newColor]) => {
+      inline = inline.replaceAll(oldColor, newColor);
+    });
+    inline = inline.replaceAll(
+      'rgba(14, 165, 233,',
+      `rgba(${r}, ${g}, ${b},`
+    );
+    el.setAttribute('style', inline);
+  });
+
   // 2. サイト名・サブタイトルの反映
   const siteName = (s.site_name || '').trim() || '情報技術部';
   const siteSubtitle = (s.site_subtitle || '').trim() || 'スケジュール・共有ドライブ・作品一覧';

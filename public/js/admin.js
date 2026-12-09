@@ -2990,6 +2990,16 @@ const elDirectPortal = document.getElementById('set-direct-portal-mode');
   const mainColor = s.site_main_color || '#0ea5e9';
   document.getElementById('set-site-main-color').value = mainColor;
   document.getElementById('set-site-main-color-text').value = mainColor;
+  const themeMode = document.getElementById('set-site-theme-mode');
+  const fontStyle = document.getElementById('set-site-font-style');
+  const cardStyle = document.getElementById('set-site-card-style');
+  const density = document.getElementById('set-site-density');
+  const navStyle = document.getElementById('set-site-nav-style');
+  if (themeMode) themeMode.value = s.site_theme_mode || 'system';
+  if (fontStyle) fontStyle.value = s.site_font_style || 'sans';
+  if (cardStyle) cardStyle.value = s.site_card_style || 'rounded';
+  if (density) density.value = s.site_density || 'comfortable';
+  if (navStyle) navStyle.value = s.site_nav_style || 'glass';
 
   if (typeof SITE_FEATURES !== 'undefined') {
     ['portal', 'index'].forEach((area) => {
@@ -3022,6 +3032,11 @@ async function saveSiteGeneralSettings() {
     site_logo_icon: document.getElementById('set-site-logo-icon').value.trim() || 'fa-solid fa-laptop-code',
     site_logo_image: document.getElementById('set-site-logo-image').value.trim(),
     site_main_color: document.getElementById('set-site-main-color').value || '#0ea5e9',
+    site_theme_mode: document.getElementById('set-site-theme-mode')?.value || 'system',
+    site_font_style: document.getElementById('set-site-font-style')?.value || 'sans',
+    site_card_style: document.getElementById('set-site-card-style')?.value || 'rounded',
+    site_density: document.getElementById('set-site-density')?.value || 'comfortable',
+    site_nav_style: document.getElementById('set-site-nav-style')?.value || 'glass',
   };
   if (typeof SITE_FEATURES !== 'undefined') {
     SITE_FEATURES.forEach((feature) => {

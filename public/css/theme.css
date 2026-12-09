@@ -9,6 +9,88 @@
   --site-radius: 12px;
   --site-navbar-height: 64px;
   --site-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+  --site-font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --site-section-space: 3rem;
+}
+
+html[data-site-theme="light"] {
+  color-scheme: light;
+  --bulma-scheme-main: #ffffff;
+  --bulma-scheme-main-bis: #f5f7fa;
+  --bulma-text: #1f2937;
+}
+
+html[data-site-theme="dark"] {
+  color-scheme: dark;
+  --bulma-scheme-main: #111827;
+  --bulma-scheme-main-bis: #1f2937;
+  --bulma-text: #e5e7eb;
+  --bulma-text-strong: #f9fafb;
+  --bulma-border: #374151;
+  --site-bg: #111827;
+  --site-surface: #1f2937;
+  --site-text: #e5e7eb;
+  --site-border: rgba(148, 163, 184, 0.28);
+}
+
+html[data-site-font="rounded"] {
+  --site-font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Yu Gothic", sans-serif;
+}
+
+html[data-site-font="serif"] {
+  --site-font-family: "Yu Mincho", "Hiragino Mincho ProN", "Shippori Mincho", serif;
+}
+
+html[data-site-font="mono"] {
+  --site-font-family: "JetBrains Mono", "Yu Gothic Mono", Consolas, monospace;
+}
+
+html[data-site-card-style="standard"] {
+  --site-radius: 8px;
+  --site-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+html[data-site-card-style="sharp"] {
+  --site-radius: 2px;
+  --site-shadow: 0 2px 6px rgba(15, 23, 42, 0.10);
+}
+
+html[data-site-card-style="rounded"] {
+  --site-radius: 12px;
+  --site-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+}
+
+html[data-site-density="compact"] {
+  --site-section-space: 1.25rem;
+  --site-navbar-height: 56px;
+}
+
+html[data-site-density="standard"] {
+  --site-section-space: 2rem;
+  --site-navbar-height: 60px;
+}
+
+html[data-site-density="comfortable"] {
+  --site-section-space: 3rem;
+  --site-navbar-height: 64px;
+}
+
+html[data-site-nav-style="solid"] .navbar {
+  background: var(--site-bg);
+  backdrop-filter: none;
+  box-shadow: var(--site-shadow);
+}
+
+html[data-site-nav-style="minimal"] .navbar {
+  background: transparent;
+  border-bottom: 1px solid var(--site-border);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+html[data-site-nav-style="glass"] .navbar {
+  background: color-mix(in srgb, var(--site-bg) 88%, transparent);
+  backdrop-filter: blur(12px);
 }
 
 html,
@@ -19,6 +101,7 @@ body {
 body {
   background: var(--site-bg);
   color: var(--site-text);
+  font-family: var(--site-font-family);
 }
 
 body.unified-drawer-open {
@@ -77,6 +160,11 @@ body[data-site-mode="admin"] .navbar {
   margin-top: auto;
   border-top: 1px solid var(--site-border);
   background: var(--site-surface);
+}
+
+.section {
+  padding-top: var(--site-section-space);
+  padding-bottom: var(--site-section-space);
 }
 
 .box,
