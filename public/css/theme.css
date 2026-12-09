@@ -35,11 +35,7 @@ body[data-site-mode="portal"] {
 }
 
 body[data-site-mode="admin"] {
-  --site-accent: #7c3aed;
-  --site-primary: #7c3aed;
-  --aqua-primary: #7c3aed;
-  --aqua-light: #a78bfa;
-  --aqua-deep: #5b21b6;
+  --site-accent: var(--aqua-primary);
 }
 
 .navbar {
@@ -154,6 +150,41 @@ a {
 .blog-article-body iframe,
 .work-detail-body iframe {
   max-width: 100%;
+}
+
+body[data-site-mode="admin"] .hamburger-toggle-btn {
+  color: var(--aqua-primary);
+  border-color: color-mix(in srgb, var(--aqua-primary) 35%, var(--site-border));
+  background: color-mix(in srgb, var(--aqua-primary) 8%, var(--site-bg));
+}
+
+body[data-site-mode="admin"] .hamburger-toggle-btn:hover {
+  background: color-mix(in srgb, var(--aqua-primary) 16%, var(--site-bg));
+  border-color: var(--aqua-primary);
+}
+
+body[data-site-mode="admin"] .admin-sidebar,
+body[data-site-mode="admin"] .admin-sidebar-group,
+body[data-site-mode="admin"] .admin-sidebar-list {
+  --site-primary: var(--aqua-primary);
+  --site-primary-dark: var(--aqua-deep);
+}
+
+body[data-site-mode="admin"] .admin-sidebar .has-text-info,
+body[data-site-mode="admin"] .navbar [data-site-logo],
+body[data-site-mode="admin"] .navbar .has-text-info,
+body[data-site-mode="admin"] .admin-sidebar-group-title i {
+  color: var(--aqua-primary) !important;
+}
+
+body[data-site-mode="admin"] .admin-sidebar-item:hover {
+  background-color: color-mix(in srgb, var(--aqua-primary) 12%, transparent);
+  color: var(--aqua-deep);
+}
+
+body[data-site-mode="admin"] .admin-sidebar-item.is-active {
+  background-color: var(--aqua-primary);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--aqua-primary) 28%, transparent);
 }
 
 @media screen and (max-width: 768px) {
