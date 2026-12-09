@@ -12,6 +12,8 @@ import {
   setTenantPasswords,
 } from '../platform.js';
 
+const D1_SAFE_BIND_PARAMETER_LIMIT = 90;
+
 // A1表記（例: "A2:A100" や "Sheet1!B2:B50"）を解析するヘルパー
 function parseA1Range(rangeStr, defaultCol = 0, defaultStart = 1, defaultEnd = 99) {
   if (!rangeStr) return { col: defaultCol, startRow: defaultStart, endRow: defaultEnd };
@@ -2020,7 +2022,11 @@ export async function onRequest(context) {
         deleteStatements.push(
           env.DB.prepare(`DELETE FROM ${quotedTable} WHERE tenant_id = ?`).bind(tenantId)
         );
-        const rowsPerStatement = Math.max(1, Math.floor(400 / columns.length));
+        // D1の変数上限に余裕を持たせ、1ステートメント90個以下にする。
+        const rowsPerStatement = Math.max(
+          1,
+          Math.floor(D1_SAFE_BIND_PARAMETER_LIMIT / columns.length)
+        );
 
         for (let offset = 0; offset < tableData.rows.length; offset += rowsPerStatement) {
           const rowChunk = tableData.rows.slice(offset, offset + rowsPerStatement);
@@ -3241,8 +3247,9 @@ async function buildTenantImportIdMaps(db, backupTables, currentTableMap, tenant
 
     const tableIdentifier = quoteSqlIdentifier(tableName);
     const externalIds = new Set();
-    for (let offset = 0; offset < sourceIds.length; offset += 400) {
-      const idChunk = sourceIds.slice(offset, offset + 400);
+    const idsPerQuery = D1_SAFE_BIND_PARAMETER_LIMIT - 1;
+    for (let offset = 0; offset < sourceIds.length; offset += idsPerQuery) {
+      const idChunk = sourceIds.slice(offset, offset + idsPerQuery);
       const existing = await db.prepare(
         `SELECT id FROM ${tableIdentifier}
          WHERE tenant_id <> ? AND id IN (${idChunk.map(() => '?').join(', ')})`
