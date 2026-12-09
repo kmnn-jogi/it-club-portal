@@ -1077,9 +1077,16 @@ export async function onRequest(context) {
       }
 
       const todayIso = toIsoDate(todayStart);
-      const upcoming = allSchedules
-        .filter((item) => !item.isoDate || item.isoDate >= todayIso)
-        .slice(0, 3);
+      const upcomingDates = Array.from(
+        new Set(
+          allSchedules
+            .filter((item) => item.isoDate && item.isoDate >= todayIso)
+            .map((item) => item.isoDate)
+        )
+      ).slice(0, 3);
+      const upcoming = upcomingDates.length
+        ? allSchedules.filter((item) => upcomingDates.includes(item.isoDate))
+        : allSchedules.filter((item) => !item.isoDate).slice(0, 3);
 
       return json({ schedules: upcoming });
     }

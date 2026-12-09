@@ -715,7 +715,7 @@ const ADMIN_TOUR_STEPS = {
       popover: {
         title: '⚙️ サイト全体・表示設定（詳細モード）',
         description:
-          '全ページ共通のサイト名・ロゴ・テーマカラー、ルートURL（<code>/</code>）アクセス時の接続先、各ページの表示セクションON/OFFを設定します。',
+          '全ページ共通のサイト名・ロゴ・テーマカラー・見出し背景、ルートURL（<code>/</code>）アクセス時の接続先、各ページの表示セクションON/OFFを設定します。',
       },
     },
     {
@@ -723,7 +723,7 @@ const ADMIN_TOUR_STEPS = {
       popover: {
         title: '⚙️ サイト全体・表示設定の使いかた',
         description:
-          'サイトの名前・ロゴ・テーマカラーや、各ページに表示する項目のON/OFFを変更できる画面です。',
+          'サイトの名前・ロゴ・テーマカラー・見出し背景や、各ページに表示する項目のON/OFFを変更できる画面です。',
       },
     },
     {
@@ -771,6 +771,24 @@ const ADMIN_TOUR_STEPS = {
         description:
           'サイト全体のボタン・見出し・アクセントカラーを変更します。下のプリセットボタンからワンクリックで選ぶこともできます。',
         side: 'bottom',
+      },
+    },
+    {
+      element: '#dd-hero-bg-mode',
+      popover: {
+        title: 'サイト全体の見出し背景',
+        description:
+          '一般公開トップと部員ポータル各ページの見出し背景を設定します。メインカラーを使ったグラデーションのほか、サンセット・オーシャン・フォレスト・オーロラ、単色、画像から選べます。',
+        side: 'bottom',
+      },
+    },
+    {
+      element: '#hero-design-preview',
+      popover: {
+        title: '背景デザインのプレビュー',
+        description:
+          '背景スタイルを選んだときの見え方を確認できます。設定は「サイト全体設定を保存する」で反映されます。',
+        side: 'left',
       },
     },
     {
@@ -895,40 +913,22 @@ const ADMIN_TOUR_STEPS = {
     },
   ],
 
-  // 11. URL・日程・デザイン
+  // 11. 活動予定・Drive設定
   'tab-settings': [
     {
       mode: 'detail',
       popover: {
-        title: '🎨 URL・日程・デザイン（詳細モード）',
+        title: '📅 活動予定・Drive設定（詳細モード）',
         description:
-          'トップ見出しの背景デザイン、複数カレンダー（Googleスプレッドシート・iCal）の連携とセル範囲・フィルタ設定、共有Drive URLを管理します。',
+          '複数カレンダー（Googleスプレッドシート・iCal）の連携とセル範囲・フィルタ設定、共有Drive URLを管理します。',
       },
     },
     {
       mode: 'easy',
       popover: {
-        title: '🎨 URL・日程・デザインの使いかた',
+        title: '📅 活動予定・Drive設定の使いかた',
         description:
-          'ページ上部の背景デザインや、活動予定カレンダーの追加、共有Google DriveのURLを設定する画面です。',
-      },
-    },
-    {
-      element: '#dd-hero-bg-mode',
-      popover: {
-        title: 'トップ見出しの背景スタイル',
-        description:
-          'ポータル上部の帯背景を「標準グラデーション」「好きな単色カラー」「写真アップロード」から選択できます。',
-        side: 'bottom',
-      },
-    },
-    {
-      element: '#hero-design-preview',
-      popover: {
-        title: '背景デザインのリアルタイムプレビュー',
-        description:
-          '選択した背景色や写真の実際の見え方をここで確認できます。',
-        side: 'left',
+          '活動予定カレンダーの追加や、共有Google DriveのURLを設定する画面です。',
       },
     },
     {
@@ -1010,7 +1010,7 @@ const ADMIN_TOUR_STEPS = {
       popover: {
         title: '共有 Google Drive URL ＆ 全体保存',
         description:
-          '部員ポータルの「共有ドライブを開く」ボタンのリンク先URLを入力し、一番下の<strong>「URL・日程・デザイン設定を保存する」</strong>を押して完了です！',
+          '部員ポータルの「共有ドライブを開く」ボタンのリンク先URLを入力し、一番下の<strong>「活動予定・Drive設定を保存する」</strong>を押して完了です！',
         side: 'top',
       },
     },

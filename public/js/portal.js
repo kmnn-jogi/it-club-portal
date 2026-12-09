@@ -101,7 +101,7 @@ function applyHeroDesign(settings = {}, elementId = 'main-hero-section') {
     hero.classList.add('has-bg-image');
     hero.style.backgroundImage = `url("${image.replace(/"/g, '%22')}")`;
   } else {
-    hero.style.background = `linear-gradient(135deg, var(--aqua-light, ${mainColor}) 0%, ${mainColor} 55%, var(--aqua-deep, ${mainColor}) 100%)`;
+    hero.style.background = getHeroBackgroundStyle(mode, mainColor);
   }
 }
 
@@ -319,27 +319,56 @@ async function loadHomeSchedule() {
       return;
     }
 
-    container.innerHTML = data.schedules
-      .map(
-        (item, idx) => `
-      <div class="column is-4">
-        <div class="box schedule-card" style="border-left: 5px solid ${escapeHtml(item.sourceColor || '#0ea5e9')};">
-          <div class="mb-2">
-            <span class="tag is-info is-light mr-1">${idx === 0 ? '次回活動' : `第${idx + 1}回`}</span>
-          </div>
-          <p class="title is-4 mb-1">${escapeHtml(item.date)}</p>
-          <p class="subtitle is-6 has-text-grey mb-2">
-            <span class="icon is-small mr-1"><i class="fa-regular fa-clock"></i></span>
-            ${escapeHtml(item.time)}
-          </p>
-          ${(item.extras || [])
-            .map(
-              (ex) => `<p class="is-size-7 mb-1"><strong>${escapeHtml(ex.label)}：</strong>${escapeHtml(ex.value)}</p>`
-            )
-            .join('')}
-        </div>
-      </div>`
-      )
+    const groups = new Map();
+    data.schedules.forEach((item) => {
+      const iso = normalizeIsoDate(item);
+      if (!iso) return;
+      if (!groups.has(iso)) groups.set(iso, []);
+      groups.get(iso).push(item);
+    });
+
+    const dates = Array.from(groups.keys()).sort();
+    if (dates.length === 0) {
+      container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（または未設定です）。</div></div>`;
+      return;
+    }
+
+    container.innerHTML = dates
+      .map((iso, idx) => {
+        const items = groups.get(iso);
+        const [year, month, day] = iso.split('-').map(Number);
+        const date = new Date(year, month - 1, day);
+        const dateLabel = `${month}月${day}日（${['日', '月', '火', '水', '木', '金', '土'][date.getDay()]}）`;
+        const accent = items[0].color || items[0].sourceColor || '#0ea5e9';
+        const previewItems = items.slice(0, 3).map((item) => {
+          const extra = (item.extras || []).find((entry) => entry && String(entry.value || '').trim());
+          const detail = extra ? `${extra.label}：${extra.value}` : item.title || '';
+          return `
+            <span class="portal-schedule-stack-item">
+              <span class="icon is-small"><i class="fa-regular fa-clock"></i></span>
+              <span>${escapeHtml(item.time || '時間未定')}${detail ? ` ・ ${escapeHtml(detail)}` : ''}</span>
+            </span>`;
+        }).join('');
+        const moreCount = items.length - 3;
+
+        return `
+          <div class="column is-4">
+            <a class="portal-schedule-stack-link ${items.length > 1 ? 'has-multiple' : ''}" href="/portal/schedule/?date=${encodeURIComponent(iso)}"
+              aria-label="${escapeHtml(dateLabel)}の予定詳細を開く（${items.length}件）"
+              style="--schedule-accent: ${escapeHtml(accent)};">
+              <div class="portal-schedule-stack-card">
+                <div class="is-flex is-justify-content-space-between is-align-items-center mb-2">
+                  <span class="tag ${idx === 0 ? 'is-info' : 'is-light'}">${idx === 0 ? '次回活動' : '活動予定'}</span>
+                  <span class="tag is-info is-light">${items.length}件</span>
+                </div>
+                <p class="title is-4 mb-2">${escapeHtml(dateLabel)}</p>
+                <div class="portal-schedule-stack-items">${previewItems}</div>
+                ${moreCount > 0 ? `<p class="is-size-7 has-text-grey mt-1">ほか ${moreCount} 件</p>` : ''}
+                <p class="is-size-7 has-text-info has-text-weight-semibold mt-3 mb-0">タップしてこの日の詳細を見る <i class="fa-solid fa-arrow-right ml-1"></i></p>
+              </div>
+            </a>
+          </div>`;
+      })
       .join('');
   } catch (e) {
     container.innerHTML = `<div class="column is-12"><div class="notification is-danger is-light">予定の読み込みに失敗しました。</div></div>`;
@@ -571,6 +600,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   applyHeroDesign(appData.settings || {}, 'schedule-hero-section');
   await loadFullSchedule();
+  openScheduleDateFromQuery();
 });
 
 function getSundayOfDate(d) {
@@ -748,6 +778,25 @@ async function loadFullSchedule() {
     if (calContainer) calContainer.innerHTML = errHtml;
     if (listContainer) listContainer.innerHTML = `<div class="column is-12">${errHtml}</div>`;
   }
+}
+
+function openScheduleDateFromQuery() {
+  const iso = new URLSearchParams(window.location.search).get('date') || '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+
+  const [year, month, day] = iso.split('-').map(Number);
+  const requestedDate = new Date(year, month - 1, day);
+  if (
+    requestedDate.getFullYear() !== year ||
+    requestedDate.getMonth() !== month - 1 ||
+    requestedDate.getDate() !== day
+  ) return;
+
+  currentCalYear = year;
+  currentCalMonth = month - 1;
+  renderScheduleCalendar();
+  document.getElementById('schedule-calendar-view')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  requestAnimationFrame(() => openScheduleDayDetail(iso));
 }
 
 function changeScheduleMonth(delta) {
@@ -1122,13 +1171,20 @@ function renderScheduleList() {
     groups.get(iso).push(item);
   });
 
+  const todayIso = formatLocalIso(new Date());
   const sortedIsoDates = Array.from(groups.keys()).sort();
-  container.innerHTML = sortedIsoDates
-    .map((iso) => {
+  const renderDateGroup = (iso, compact = false) => {
       const items = groups.get(iso);
       const [y, m, d] = iso.split('-').map(Number);
       const dateObj = new Date(y, m - 1, d);
       const dateLabel = `${y}年${m}月${d}日（${['日', '月', '火', '水', '木', '金', '土'][dateObj.getDay()]}）`;
+      if (compact) {
+        return `
+          <button type="button" class="schedule-past-day" onclick="openScheduleDayDetail('${iso}')">
+            <span>${escapeHtml(dateLabel)}</span>
+            <span class="tag is-light is-small">${items.length}件</span>
+          </button>`;
+      }
       const cards = items
         .map((item) => {
           const badgeColor = item.color || '#0ea5e9';
@@ -1158,8 +1214,28 @@ function renderScheduleList() {
           </section>
         </div>
       `;
-    })
-    .join('');
+  };
+
+  const pastDates = sortedIsoDates.filter((iso) => iso < todayIso).reverse();
+  const upcomingDates = sortedIsoDates.filter((iso) => iso >= todayIso);
+  const pastEventCount = pastDates.reduce((sum, iso) => sum + groups.get(iso).length, 0);
+  const pastHtml = pastDates.length
+    ? `
+      <div class="column is-12">
+        <details class="schedule-past-group">
+          <summary>
+            <span><i class="fa-solid fa-clock-rotate-left mr-2"></i>過去の予定</span>
+            <span class="tag is-light is-small">${pastEventCount}件</span>
+          </summary>
+          <div class="schedule-past-days">
+            ${pastDates.map((iso) => renderDateGroup(iso, true)).join('')}
+          </div>
+        </details>
+      </div>`
+    : '';
+  const upcomingHtml = upcomingDates.map((iso) => renderDateGroup(iso)).join('');
+
+  container.innerHTML = pastHtml + upcomingHtml;
 }
 
 // 日付クリック時の詳細モーダル（表示中のカレンダーのみ対象・追加項目は「名前:そのセルに書いてあること」）

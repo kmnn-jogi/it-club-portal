@@ -42,7 +42,7 @@ function applyLandingHeroDesign(settings) {
     hero.classList.add('has-bg-image');
     hero.style.backgroundImage = `url("${image.replace(/"/g, '%22')}")`;
   } else {
-    hero.classList.add('is-default-theme');
+    hero.style.background = getHeroBackgroundStyle(mode, settings.site_main_color || '#0ea5e9');
   }
 }
 

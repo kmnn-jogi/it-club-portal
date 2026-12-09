@@ -11,9 +11,13 @@ function initAdminDropdowns() {
   renderCustomDropdown(
     'dd-hero-bg-mode',
     [
-      { value: 'default', label: '標準（水色グラデーション）', icon: 'fa-solid fa-water' },
-      { value: 'color', label: 'カラー選択（好きな単色背景）', icon: 'fa-solid fa-fill-drip' },
-      { value: 'image', label: '写真化（画像URL または 写真アップロード）', icon: 'fa-solid fa-image' },
+      { value: 'default', label: 'メインカラーのグラデーション', icon: 'fa-solid fa-droplet' },
+      { value: 'gradient-sunset', label: 'サンセット（橙・ピンク・紫）', icon: 'fa-solid fa-sun' },
+      { value: 'gradient-ocean', label: 'オーシャン（シアン・青・紺）', icon: 'fa-solid fa-water' },
+      { value: 'gradient-forest', label: 'フォレスト（緑・ティール）', icon: 'fa-solid fa-leaf' },
+      { value: 'gradient-aurora', label: 'オーロラ（青緑・青紫）', icon: 'fa-solid fa-wand-magic-sparkles' },
+      { value: 'color', label: '単色カラー', icon: 'fa-solid fa-fill-drip' },
+      { value: 'image', label: '画像（URL またはアップロード）', icon: 'fa-solid fa-image' },
     ],
     'default',
     () => updateHeroDesignInputs()
@@ -1249,6 +1253,7 @@ function updateHeroPreview() {
   const mode = getCustomDropdownValue('dd-hero-bg-mode') || 'default';
   const color = document.getElementById('set-hero-bg-color').value;
   const image = document.getElementById('set-hero-bg-image').value.trim();
+  const mainColor = document.getElementById('set-site-main-color')?.value || '#0ea5e9';
 
   document.getElementById('set-hero-bg-color-text').value = color;
   preview.classList.remove('has-img');
@@ -1261,7 +1266,7 @@ function updateHeroPreview() {
     preview.classList.add('has-img');
     preview.style.backgroundImage = `url("${image.replace(/"/g, '%22')}")`;
   } else {
-    preview.style.background = 'linear-gradient(135deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%)';
+    preview.style.background = getHeroBackgroundStyle(mode, mainColor);
   }
 }
 
@@ -1295,7 +1300,7 @@ function handleHeroImageFileUpload(event) {
   };
   reader.readAsDataURL(file);
 }
-// タブ4（URL・日程・デザイン設定）の保存
+// 活動予定・Drive設定の保存
 async function saveUrlAndSheetSettings() {
   const payload = {
     sheet_url: document.getElementById('set-sheet-url')?.value.trim() || '',
@@ -1305,9 +1310,6 @@ async function saveUrlAndSheetSettings() {
     sheet_filter_mode: getCustomDropdownValue('dd-sheet-filter-mode') || 'exclude',
     sheet_filter_keywords: document.getElementById('set-sheet-filter-keywords')?.value.trim() || '',
     drive_url: document.getElementById('set-drive-url')?.value.trim() || '',
-    hero_bg_mode: getCustomDropdownValue('dd-hero-bg-mode') || 'default',
-    hero_bg_color: document.getElementById('set-hero-bg-color')?.value || '#0ea5e9',
-    hero_bg_image: document.getElementById('set-hero-bg-image')?.value.trim() || '',
   };
   const res = await memberFetch('/api/admin/settings', {
     method: 'POST',
@@ -1317,7 +1319,7 @@ async function saveUrlAndSheetSettings() {
   if (res.ok) {
     await loadPublicData();
     renderAdminLists();
-    showToast('URL・日程・デザイン設定を保存しました', 'success');
+    showToast('活動予定・Drive設定を保存しました', 'success');
   } else {
     showToast('設定の保存に失敗しました', 'error');
   }
@@ -3177,6 +3179,7 @@ function updateSiteBrandingPreview() {
       prevLogo.innerHTML = `<i class="${escapeHtml(icon)}"></i>`;
     }
   }
+  updateHeroPreview();
 }
 
 function renderSiteGeneralSettingsToForm(s) {
@@ -3251,6 +3254,9 @@ async function saveSiteGeneralSettings() {
     site_card_style: document.getElementById('set-site-card-style')?.value || 'rounded',
     site_density: document.getElementById('set-site-density')?.value || 'comfortable',
     site_nav_style: document.getElementById('set-site-nav-style')?.value || 'glass',
+    hero_bg_mode: getCustomDropdownValue('dd-hero-bg-mode') || 'default',
+    hero_bg_color: document.getElementById('set-hero-bg-color')?.value || '#0ea5e9',
+    hero_bg_image: document.getElementById('set-hero-bg-image')?.value.trim() || '',
   };
   if (typeof SITE_FEATURES !== 'undefined') {
     SITE_FEATURES.forEach((feature) => {

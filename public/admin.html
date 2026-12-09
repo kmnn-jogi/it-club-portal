@@ -1463,10 +1463,10 @@
             </li>
             <li>
               <button type="button" class="admin-sidebar-item" data-tab="tab-settings" data-group="サイト共通設定"
-                data-label="活動予定・デザイン・Drive設定" onclick="switchAdminTab('tab-settings')">
+                data-label="活動予定・Drive設定" onclick="switchAdminTab('tab-settings')">
                 <span class="admin-sidebar-item-left">
-                  <span class="icon is-small has-text-info"><i class="fa-solid fa-palette"></i></span>
-                  <span>活動予定・デザイン・Drive設定</span>
+                  <span class="icon is-small has-text-info"><i class="fa-regular fa-calendar-days"></i></span>
+                  <span>活動予定・Drive設定</span>
                 </span>
               </button>
             </li>
@@ -2864,6 +2864,65 @@
               </div>
             </div>
 
+            <div class="box mb-5">
+              <h3 class="title is-4 mb-2">
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-palette"></i></span>
+                サイト全体の見出し背景デザイン
+              </h3>
+              <p class="is-size-7 has-text-grey mb-4">
+                一般公開トップと部員ポータル各ページの上部に表示する背景を設定します。選択したデザインは「サイト全体設定を保存する」で反映されます。
+              </p>
+
+              <div class="columns">
+                <div class="column is-6">
+                  <div class="field">
+                    <label class="label">背景スタイル</label>
+                    <div id="dd-hero-bg-mode" class="custom-dropdown"></div>
+                  </div>
+
+                  <div id="hero-color-picker-field" class="field hidden">
+                    <label class="label">背景カラー</label>
+                    <div class="field has-addons">
+                      <div class="control">
+                        <input id="set-hero-bg-color" class="input" type="color" value="#0ea5e9"
+                          oninput="updateHeroPreview()" style="width: 70px; height: 40px; padding: 4px;" />
+                      </div>
+                      <div class="control is-expanded">
+                        <input id="set-hero-bg-color-text" class="input" type="text" value="#0ea5e9"
+                          oninput="syncHeroColorFromText(this.value)" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="hero-image-picker-field" class="field hidden">
+                    <label class="label">背景画像（URLまたはアップロード）</label>
+                    <div class="control mb-2">
+                      <input id="set-hero-bg-image" class="input" type="text"
+                        placeholder="https://example.com/photo.jpg" oninput="updateHeroPreview()" />
+                    </div>
+                    <div class="file is-small is-info">
+                      <label class="file-label">
+                        <input class="file-input" type="file" accept="image/*"
+                          onchange="handleHeroImageFileUpload(event)" />
+                        <span class="file-cta">
+                          <span class="file-icon"><i class="fa-solid fa-upload"></i></span>
+                          <span class="file-label">画像をアップロード（自動圧縮）</span>
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="column is-6">
+                  <label class="label">リアルタイムプレビュー</label>
+                  <div id="hero-design-preview" class="hero-preview-box">
+                    <p class="has-text-weight-bold is-size-5 mb-1">情報技術部</p>
+                    <p class="is-size-7">部員ポータル・活動予定・サイト全体の見出し</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- 1-2. トップページ接続動作設定（直接ポータル接続） -->
             <div class="box mb-5" data-adv>
               <h3 class="title is-4 mb-2">
@@ -3047,66 +3106,8 @@
             </div>
           </div>
 
-          <!-- タブ4: URL・日程・サイトデザイン設定 -->
+          <!-- タブ4: 活動予定・Drive設定 -->
           <div id="tab-settings" class="admin-tab-pane hidden">
-            <!-- サイトデザイン設定 -->
-            <div class="box mb-5">
-              <h3 class="title is-4 mb-2">
-                <span class="icon has-text-info mr-1"><i class="fa-solid fa-palette"></i></span>
-                サイトのデザイン設定（トップ見出し背景）
-              </h3>
-              <p class="is-size-7 has-text-grey mb-4">トップページ上部の「情報技術部 / 部員専用ポータル…」部分の背景を変更できます。</p>
-
-              <div class="columns">
-                <div class="column is-6">
-                  <div class="field">
-                    <label class="label">背景スタイル選択</label>
-                    <div id="dd-hero-bg-mode" class="custom-dropdown"></div>
-                  </div>
-
-                  <div id="hero-color-picker-field" class="field hidden">
-                    <label class="label">背景カラーを選択</label>
-                    <div class="field has-addons">
-                      <div class="control">
-                        <input id="set-hero-bg-color" class="input" type="color" value="#0ea5e9"
-                          oninput="updateHeroPreview()" style="width: 70px; height: 40px; padding: 4px;" />
-                      </div>
-                      <div class="control is-expanded">
-                        <input id="set-hero-bg-color-text" class="input" type="text" value="#0ea5e9"
-                          oninput="syncHeroColorFromText(this.value)" />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div id="hero-image-picker-field" class="field hidden">
-                    <label class="label">背景写真の指定（URL入力 または 画像ファイルアップロード）</label>
-                    <div class="control mb-2">
-                      <input id="set-hero-bg-image" class="input" type="text"
-                        placeholder="https://example.com/photo.jpg" oninput="updateHeroPreview()" />
-                    </div>
-                    <div class="file is-small is-info">
-                      <label class="file-label">
-                        <input class="file-input" type="file" accept="image/*"
-                          onchange="handleHeroImageFileUpload(event)" />
-                        <span class="file-cta">
-                          <span class="file-icon"><i class="fa-solid fa-upload"></i></span>
-                          <span class="file-label">パソコン・スマホから写真を選ぶ（自動圧縮）</span>
-                        </span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="column is-6">
-                  <label class="label">リアルタイムプレビュー</label>
-                  <div id="hero-design-preview" class="hero-preview-box">
-                    <p class="has-text-weight-bold is-size-5 mb-1">情報技術部</p>
-                    <p class="is-size-7">部員専用ポータル・活動スケジュール・共有ドライブ・作品アーカイブ</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
             <!-- 複数カレンダー（スプレッドシート＋iCal）管理 -->
             <div class="box mb-5">
               <h3 class="title is-4 mb-2">
@@ -3244,7 +3245,7 @@
 
               <button class="button is-info is-medium mt-3" onclick="saveUrlAndSheetSettings()">
                 <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
-                <span>URL・日程・デザイン設定を保存する</span>
+                <span>活動予定・Drive設定を保存する</span>
               </button>
             </div>
           </div>

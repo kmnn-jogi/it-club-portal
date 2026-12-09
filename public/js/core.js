@@ -23,6 +23,18 @@ const SITE_FEATURES = [
   { id: 'index_show_portal_link', area: 'index', label: '部員専用ポータルへの入り口', defaultEnabled: true },
 ];
 
+const HERO_GRADIENT_PRESETS = {
+  'gradient-sunset': 'linear-gradient(135deg, #c2410c 0%, #be185d 52%, #581c87 100%)',
+  'gradient-ocean': 'linear-gradient(135deg, #0e7490 0%, #1d4ed8 52%, #1e1b4b 100%)',
+  'gradient-forest': 'linear-gradient(135deg, #15803d 0%, #0f766e 52%, #064e3b 100%)',
+  'gradient-aurora': 'linear-gradient(135deg, #0f766e 0%, #4338ca 52%, #7e22ce 100%)',
+};
+
+function getHeroBackgroundStyle(mode, mainColor = '#0ea5e9') {
+  if (HERO_GRADIENT_PRESETS[mode]) return HERO_GRADIENT_PRESETS[mode];
+  return `linear-gradient(135deg, color-mix(in srgb, ${mainColor} 45%, white) 0%, ${mainColor} 55%, color-mix(in srgb, ${mainColor} 70%, black) 100%)`;
+}
+
 function isFeatureEnabled(settings, feature) {
   if (!feature) return true;
   if (feature.masterKey) {
