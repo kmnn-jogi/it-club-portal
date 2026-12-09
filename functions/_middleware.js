@@ -57,7 +57,9 @@ function hexToHsl(hex) {
 export async function onRequest(context) {
   const { request, next, env } = context;
   const headers = new Headers(request.headers);
+  const requestedTenantSlug = (headers.get('X-Portal-Tenant-Slug') || '').trim();
   headers.delete('X-Portal-Tenant');
+  headers.delete('X-Portal-Tenant-Slug');
   headers.set('X-Portal-Tenant', DEFAULT_TENANT_ID);
   let routedRequest = new Request(request, { headers });
   let response = null;
@@ -85,6 +87,13 @@ export async function onRequest(context) {
           url.pathname = url.pathname.slice(tenantPrefix.length) || '/';
           if (!url.pathname.startsWith('/')) url.pathname = `/${url.pathname}`;
         }
+      }
+
+      if (!tenantPrefix && requestedTenantSlug) {
+        const tenant = await env.DB.prepare(
+          'SELECT id FROM platform_tenants WHERE slug = ? AND is_active = 1'
+        ).bind(requestedTenantSlug).first();
+        if (tenant) tenantId = String(tenant.id);
       }
 
       if (!tenantPrefix && (url.pathname === '/' || url.pathname === '/index.html')) {

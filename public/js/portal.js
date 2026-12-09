@@ -239,14 +239,25 @@ async function unlockSite() {
   const password = document.getElementById('site-password-input').value;
   const rememberMode = document.querySelector('input[name="remember-mode"]:checked')?.value || 'browser';
 
-  const res = await fetch('/api/site-login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ password, rememberMode }),
-  });
-  const data = await res.json();
+  let res;
+  let data;
+  try {
+    res = await fetch('/api/site-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password, rememberMode }),
+    });
+    data = await res.json();
+  } catch (error) {
+    const message = res && !res.ok
+      ? `ログインAPIに接続できません（HTTP ${res.status}）。ページを再読み込みしてください。`
+      : '通信に失敗しました。接続を確認して、もう一度お試しください。';
+    document.getElementById('site-lock-error').classList.remove('hidden');
+    showToast(message, 'error');
+    return;
+  }
 
-  if (data.success) {
+  if (res.ok && data.success) {
     siteToken = data.token;
     if (rememberMode === 'browser' || rememberMode === 'ip') {
       localStorage.setItem(window.tenantStorageKey('it_club_site_token'), siteToken);
@@ -266,9 +277,13 @@ async function unlockSite() {
     renderPortalShell();
     await enterPortalHome();
     showToast('ポータルに入室しました', 'success', 2500);
-  } else {
+  } else if (res.status === 401) {
     document.getElementById('site-lock-error').classList.remove('hidden');
     showToast('部員用パスワードが正しくありません', 'error');
+  } else {
+    const message = data.message || `ログインに失敗しました（HTTP ${res.status}）。`;
+    document.getElementById('site-lock-error').classList.remove('hidden');
+    showToast(message, 'error');
   }
 }
 

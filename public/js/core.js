@@ -26,27 +26,34 @@ function tenantPath(path) {
   return `${tenantPrefix}${value}`;
 }
 
-function tenantApiUrl(input) {
+function tenantApiUrl(input, init) {
   const rawUrl = input instanceof Request ? input.url : String(input);
   let url;
   try {
     url = new URL(rawUrl, window.location.origin);
   } catch (_) {
-    return input;
+    return { input, init: undefined };
   }
-  if (tenantPrefix && url.origin === window.location.origin &&
-      url.pathname.startsWith('/api/') &&
-      !url.pathname.startsWith(`${tenantPrefix}/api/`)) {
-    url.pathname = `${tenantPrefix}${url.pathname}`;
-    if (input instanceof Request) return new Request(url.toString(), input);
-    if (input instanceof URL) return url;
-    return url.toString();
+  if (tenantPrefix && url.origin === window.location.origin && url.pathname.startsWith('/api/')) {
+    const headers = new Headers(input instanceof Request ? input.headers : undefined);
+    new Headers(init?.headers || {}).forEach((value, name) => headers.set(name, value));
+    headers.set('X-Portal-Tenant-Slug', tenantPrefix.slice(1));
+    if (input instanceof Request) {
+      return { input: new Request(input, { ...init, headers }), init: undefined };
+    }
+    return {
+      input: input instanceof URL ? url : url.toString(),
+      init: { ...init, headers },
+    };
   }
-  return input;
+  return { input, init: undefined };
 }
 
 window.tenantPath = tenantPath;
-window.fetch = (input, init) => nativeFetch(tenantApiUrl(input), init);
+window.fetch = (input, init) => {
+  const request = tenantApiUrl(input, init);
+  return nativeFetch(request.input, request.init || init);
+};
 
 function rewriteTenantDomUrls(root = document) {
   if (!tenantPrefix) return;
