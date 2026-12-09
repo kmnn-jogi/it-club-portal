@@ -4,8 +4,373 @@
 
 document.addEventListener('DOMContentLoaded', async () => {
   initAdminDropdowns();
+  initWorkAiImport();
   await initAdminPage();
 });
+
+let pendingWorkImport = [];
+
+const WORK_AI_KEY_PREFIX = 'it_club_work_ai_key_';
+
+function initWorkAiImport() {
+  const pdfjs = window.pdfjsLib;
+  if (pdfjs?.GlobalWorkerOptions) {
+    pdfjs.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+  onWorkAiProviderChange();
+  updateWorkAiStorageNotice();
+}
+
+function getWorkAiKeySlot() {
+  const provider = document.getElementById('work-ai-provider')?.value || 'gemini';
+  if (provider !== 'openai_compatible') return provider;
+  const endpoint = document.getElementById('work-ai-endpoint')?.value.trim() || '';
+  try {
+    const parsed = new URL(endpoint);
+    return `${provider}_${parsed.host}_${parsed.pathname.replace(/\/+$/, '')}`;
+  } catch (_) {
+    return provider;
+  }
+}
+
+function getWorkAiKey(storageMode, slot = getWorkAiKeySlot()) {
+  if (storageMode === 'session') return sessionStorage.getItem(`${WORK_AI_KEY_PREFIX}session_${slot}`) || '';
+  if (storageMode === 'local') return localStorage.getItem(`${WORK_AI_KEY_PREFIX}local_${slot}`) || '';
+  return '';
+}
+
+function onWorkAiProviderChange() {
+  const provider = document.getElementById('work-ai-provider')?.value || 'gemini';
+  const modelInput = document.getElementById('work-ai-model');
+  const endpointField = document.getElementById('work-ai-endpoint-field');
+  const defaults = {
+    gemini: { model: 'gemini-2.5-flash', key: 'AIza' },
+    openai: { model: 'gpt-4o-mini', key: 'sk-' },
+    openai_compatible: { model: '', key: '' },
+  };
+  if (modelInput && (!modelInput.value || Object.values(defaults).some((entry) => modelInput.value === entry.model))) {
+    modelInput.value = defaults[provider]?.model || '';
+  }
+  endpointField?.classList.toggle('hidden', provider !== 'openai_compatible');
+  const keyInput = document.getElementById('work-ai-api-key');
+  if (keyInput) {
+    const storageMode = document.getElementById('work-ai-key-storage')?.value || 'once';
+    keyInput.value = getWorkAiKey(storageMode);
+    keyInput.placeholder = defaults[provider]?.key === 'AIza'
+      ? 'Google AI StudioのAPIキー'
+      : provider === 'openai' ? 'OpenAI APIキー' : '選択したAPIのキー';
+  }
+}
+
+function loadWorkAiSavedKey() {
+  const keyInput = document.getElementById('work-ai-api-key');
+  const storageMode = document.getElementById('work-ai-key-storage')?.value || 'once';
+  if (keyInput && !keyInput.value && storageMode !== 'once') {
+    keyInput.value = getWorkAiKey(storageMode);
+  }
+}
+
+function onWorkAiKeyStorageChange() {
+  updateWorkAiStorageNotice();
+  const keyInput = document.getElementById('work-ai-api-key');
+  const storageMode = document.getElementById('work-ai-key-storage')?.value || 'once';
+  const savedKey = storageMode === 'once' ? '' : getWorkAiKey(storageMode);
+  if (keyInput && savedKey) keyInput.value = savedKey;
+}
+
+function updateWorkAiStorageNotice() {
+  const mode = document.getElementById('work-ai-key-storage')?.value || 'once';
+  const notice = document.getElementById('work-ai-storage-notice');
+  if (!notice) return;
+  const messages = {
+    once: 'APIキーは記憶されません。',
+    session: 'このタブの sessionStorage に保存され、タブを閉じると消去されます。',
+    local: 'ブラウザー内に保存されます。共有端末やXSSの影響で漏れる可能性があります。利用後は「保存キーを消去」を押してください。',
+  };
+  notice.textContent = messages[mode] || messages.once;
+  notice.classList.toggle('has-text-danger', mode === 'local');
+}
+
+function clearWorkAiSavedKeys() {
+  [sessionStorage, localStorage].forEach((storage) => {
+    const keys = [];
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (key?.startsWith(WORK_AI_KEY_PREFIX)) keys.push(key);
+    }
+    keys.forEach((key) => storage.removeItem(key));
+  });
+  const keyInput = document.getElementById('work-ai-api-key');
+  if (keyInput) keyInput.value = '';
+  showToast('保存済みのAI APIキーを消去しました', 'success');
+}
+
+async function extractWorkImportFile(file) {
+  const extension = file.name.split('.').pop()?.toLowerCase() || '';
+  if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name}: 1ファイル10MBを超えています。`);
+
+  if (['xlsx', 'xls'].includes(extension)) {
+    if (!window.XLSX) throw new Error('Excel読み込みライブラリを読み込めませんでした。ページを再読み込みしてください。');
+    const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const sheets = workbook.SheetNames.slice(0, 5).map((name) => {
+      const csv = XLSX.utils.sheet_to_csv(workbook.Sheets[name]);
+      return `【シート: ${name}】\n${csv}`;
+    });
+    return { text: sheets.join('\n\n').slice(0, 50000), images: [] };
+  }
+
+  if (extension === 'csv' || extension === 'txt') {
+    return { text: (await file.text()).slice(0, 50000), images: [] };
+  }
+
+  if (extension === 'pdf') {
+    if (!window.pdfjsLib) throw new Error('PDF読み込みライブラリを読み込めませんでした。ページを再読み込みしてください。');
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const pages = [];
+    for (let pageNum = 1; pageNum <= Math.min(pdf.numPages, 30); pageNum++) {
+      const page = await pdf.getPage(pageNum);
+      const content = await page.getTextContent();
+      pages.push(content.items.map((item) => item.str || '').join(' '));
+    }
+    const text = `【PDF: ${file.name}】\n${pages.join('\n').slice(0, 50000)}`;
+    if (pages.join('').replace(/\s/g, '').length >= 40 || pdf.numPages === 0) {
+      return { text, images: [] };
+    }
+
+    const images = [];
+    for (let pageNum = 1; pageNum <= Math.min(pdf.numPages, 5); pageNum++) {
+      const page = await pdf.getPage(pageNum);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const scale = Math.min(1.25, 1600 / Math.max(baseViewport.width, baseViewport.height));
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error(`${file.name}: PDFページを画像に変換できませんでした。`);
+      await page.render({ canvasContext: context, viewport }).promise;
+      const [header, data] = canvas.toDataURL('image/jpeg', 0.82).split(',');
+      images.push({
+        mime_type: header.match(/^data:([^;]+)/)?.[1] || 'image/jpeg',
+        data,
+      });
+    }
+    return { text, images };
+  }
+
+  if (file.type.startsWith('image/')) {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error(`${file.name}: 画像を読み込めませんでした。`));
+      reader.readAsDataURL(file);
+    });
+    const [header, data] = String(dataUrl).split(',');
+    const mimeType = header.match(/^data:([^;]+)/)?.[1] || file.type;
+    return { text: `【画像: ${file.name}】`, images: [{ mime_type: mimeType, data }] };
+  }
+
+  throw new Error(`${file.name}: 対応していないファイル形式です。`);
+}
+
+async function analyzeWorkImportFiles() {
+  const files = Array.from(document.getElementById('work-ai-files')?.files || []);
+  const preview = document.getElementById('work-ai-preview');
+  const button = document.getElementById('work-ai-analyze-btn');
+  const provider = document.getElementById('work-ai-provider').value;
+  const model = document.getElementById('work-ai-model').value.trim();
+  const apiKeyInput = document.getElementById('work-ai-api-key');
+  const storageMode = document.getElementById('work-ai-key-storage').value;
+  const endpoint = document.getElementById('work-ai-endpoint').value.trim();
+  let apiKey = apiKeyInput.value.trim();
+
+  if (!files.length) {
+    showToast('解析するファイルを選択してください', 'error');
+    return;
+  }
+  if (!apiKey) {
+    showToast('選択したAIプロバイダーのAPIキーを入力してください', 'error');
+    apiKeyInput.focus();
+    return;
+  }
+  if (!model) {
+    showToast('モデル名を入力してください', 'error');
+    return;
+  }
+  if (provider === 'openai_compatible' && !endpoint) {
+    showToast('OpenAI互換APIのBase URLを入力してください', 'error');
+    return;
+  }
+  const totalSize = files.reduce((total, file) => total + file.size, 0);
+  if (totalSize > 20 * 1024 * 1024) {
+    showToast('ファイルの合計サイズは20MB以下にしてください', 'error');
+    return;
+  }
+
+  const approved = await showConfirmModal(
+    `選択した${files.length}ファイルの内容を${provider === 'gemini' ? 'Google Gemini' : provider === 'openai' ? 'OpenAI' : '指定したOpenAI互換API'}へ送信して解析します。続けますか？`
+  );
+  if (!approved) return;
+
+  button.disabled = true;
+  preview.innerHTML = '<progress class="progress is-small is-info" max="100">解析中...</progress><p class="is-size-7 has-text-grey">ファイルを読み取り、AIに送信しています。</p>';
+  try {
+    const extracted = await Promise.all(files.map(extractWorkImportFile));
+    const combinedText = extracted.map((item) => item.text).filter(Boolean).join('\n\n').slice(0, 60000);
+    const images = extracted.flatMap((item) => item.images);
+    if (images.length > 8) throw new Error('画像は一度に8枚まで解析できます。選択ファイルを減らしてください。');
+    const imageBytes = images.reduce((total, image) => total + Math.floor(image.data.length * 0.75), 0);
+    if (imageBytes > 8 * 1024 * 1024) throw new Error('画像の合計サイズが大きすぎます。8MB以下にしてください。');
+    if (!combinedText && images.length === 0) throw new Error('ファイルから読み取れる情報がありませんでした。');
+
+    const requestBody = {
+      provider,
+      model,
+      api_key: apiKey,
+      base_url: provider === 'openai_compatible' ? endpoint : '',
+      source_text: combinedText,
+      images,
+      instructions: document.getElementById('work-ai-instructions').value.trim().slice(0, 2000),
+    };
+    const res = await memberFetch('/api/admin/works/ai-parse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(requestBody),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || `AI解析に失敗しました（${res.status}）`);
+
+    pendingWorkImport = Array.isArray(data.works) ? data.works.map((work) => ({
+      title: String(work.title || ''),
+      author: String(work.author || ''),
+      description: String(work.description || ''),
+      url: String(work.url || ''),
+      tags: Array.isArray(work.tags) ? work.tags.join(', ') : String(work.tags || ''),
+      attribute_name: String(work.attribute_name || ''),
+      selected: Boolean(work.title && work.author),
+    })) : [];
+    renderWorkImportPreview();
+    if (!pendingWorkImport.length) throw new Error('AIから作品情報を取得できませんでした。ファイルや指示を確認してください。');
+
+    if (storageMode === 'session') sessionStorage.setItem(`${WORK_AI_KEY_PREFIX}session_${getWorkAiKeySlot()}`, apiKey);
+    if (storageMode === 'local') localStorage.setItem(`${WORK_AI_KEY_PREFIX}local_${getWorkAiKeySlot()}`, apiKey);
+    showToast(`${pendingWorkImport.length}件を解析しました。内容を確認してください`, 'success');
+  } catch (error) {
+    preview.innerHTML = `<div class="notification is-danger is-light">${escapeHtml(error.message || 'ファイルの解析に失敗しました。')}</div>`;
+  } finally {
+    if (storageMode === 'once') apiKeyInput.value = '';
+    apiKey = '';
+    button.disabled = false;
+  }
+}
+
+function renderWorkImportPreview() {
+  const host = document.getElementById('work-ai-preview');
+  if (!host) return;
+  if (!pendingWorkImport.length) {
+    host.innerHTML = '<p class="has-text-grey is-size-7">プレビューする作品はありません。</p>';
+    return;
+  }
+  const attrs = appData.attributes || [];
+  host.innerHTML = `
+    <div class="level is-mobile">
+      <div class="level-left"><h4 class="title is-5 mb-0">登録前プレビュー（${pendingWorkImport.length}件）</h4></div>
+      <div class="level-right"><span class="is-size-7 has-text-grey">内容を修正し、登録する行を選択してください</span></div>
+    </div>
+    <div class="table-container">
+      <table class="table is-fullwidth is-striped is-hoverable">
+        <thead><tr><th>登録</th><th>作品タイトル *</th><th>制作者名 *</th><th>URL</th><th>属性</th><th>説明</th><th>タグ</th></tr></thead>
+        <tbody>
+          ${pendingWorkImport.map((work, index) => `
+            <tr data-work-import-row="${index}">
+              <td><input type="checkbox" data-field="selected" ${work.selected ? 'checked' : ''} aria-label="この作品を登録する"></td>
+              <td><input class="input is-small" data-field="title" value="${escapeHtml(work.title)}"></td>
+              <td><input class="input is-small" data-field="author" value="${escapeHtml(work.author)}"></td>
+              <td><input class="input is-small" data-field="url" value="${escapeHtml(work.url)}"></td>
+              <td>
+                <select class="select is-small" data-field="attribute_id">
+                  <option value="">なし</option>
+                  ${attrs.map((attr) => `<option value="${Number(attr.id)}" ${work.attribute_name.toLowerCase() === String(attr.name).toLowerCase() ? 'selected' : ''}>${escapeHtml(attr.name)}</option>`).join('')}
+                </select>
+                ${work.attribute_name && !attrs.some((attr) => work.attribute_name.toLowerCase() === String(attr.name).toLowerCase())
+                  ? `<p class="help">未登録の属性: ${escapeHtml(work.attribute_name)}</p>` : ''}
+              </td>
+              <td><textarea class="textarea is-small" data-field="description" rows="2">${escapeHtml(work.description)}</textarea></td>
+              <td><input class="input is-small" data-field="tags" value="${escapeHtml(work.tags)}"></td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="buttons">
+      <button type="button" class="button is-info" onclick="saveWorkImportPreview()">
+        <span class="icon"><i class="fa-solid fa-plus"></i></span>
+        <span>選択した作品を一括登録</span>
+      </button>
+      <button type="button" class="button is-light" onclick="discardWorkImportPreview()">プレビューを破棄</button>
+    </div>`;
+}
+
+async function saveWorkImportPreview() {
+  const rows = Array.from(document.querySelectorAll('#work-ai-preview [data-work-import-row]'));
+  const works = rows.map((row) => {
+    const field = (name) => row.querySelector(`[data-field="${name}"]`);
+    return {
+      selected: field('selected').checked,
+      title: field('title').value.trim(),
+      author: field('author').value.trim(),
+      url: field('url').value.trim(),
+      attribute_id: field('attribute_id').value || null,
+      description: field('description').value.trim(),
+      tags: field('tags').value.trim(),
+    };
+  }).filter((work) => work.selected);
+  if (!works.length) {
+    showToast('登録する作品を1件以上選択してください', 'error');
+    return;
+  }
+  const invalid = works.find((work) => !work.title || !work.author);
+  if (invalid) {
+    showToast('選択した作品すべてにタイトルと制作者名を入力してください', 'error');
+    return;
+  }
+  const ok = await showConfirmModal(`プレビューから選択した${works.length}件を作品一覧に追加します。続けますか？`);
+  if (!ok) return;
+
+  const button = document.querySelector('#work-ai-preview button[onclick="saveWorkImportPreview()"]');
+  if (button) button.disabled = true;
+  try {
+    const res = await memberFetch('/api/admin/works/bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ works }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || '一括登録に失敗しました');
+    discardWorkImportPreview();
+    await loadPublicData();
+    renderAdminLists();
+    showToast(`${data.count || works.length}件の作品を追加しました`, 'success');
+  } catch (error) {
+    showToast(error.message || '一括登録に失敗しました', 'error');
+    if (button) button.disabled = false;
+  }
+}
+
+function discardWorkImportPreview() {
+  pendingWorkImport = [];
+  const host = document.getElementById('work-ai-preview');
+  if (host) host.innerHTML = '';
+}
+
+window.onWorkAiProviderChange = onWorkAiProviderChange;
+window.loadWorkAiSavedKey = loadWorkAiSavedKey;
+window.onWorkAiKeyStorageChange = onWorkAiKeyStorageChange;
+window.updateWorkAiStorageNotice = updateWorkAiStorageNotice;
+window.clearWorkAiSavedKeys = clearWorkAiSavedKeys;
+window.analyzeWorkImportFiles = analyzeWorkImportFiles;
+window.saveWorkImportPreview = saveWorkImportPreview;
+window.discardWorkImportPreview = discardWorkImportPreview;
 
 function initAdminDropdowns() {
   renderCustomDropdown(

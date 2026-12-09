@@ -15,6 +15,8 @@
   <!-- デザインQRコード生成ライブラリ -->
   <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="/js/admin-tour.js"></script>
 
   <!-- driver.js CSS -->
@@ -1887,6 +1889,84 @@
                 <span class="icon"><i class="fa-solid fa-plus"></i></span>
                 <span id="work-submit-label">作品を追加する</span>
               </button>
+            </div>
+
+            <div class="box mb-5" id="ai-work-import-box">
+              <h3 class="title is-4 mb-2">
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                AIで作品一覧を一括登録
+              </h3>
+              <p class="is-size-7 has-text-grey mb-4">
+                Excel・CSV・PDF・画像から作品情報を読み取り、内容を確認・修正してから一括登録できます。登録前に必ずプレビューが表示されます。追加した作品は一般公開されない状態で登録されます。
+              </p>
+
+              <div class="notification is-warning is-light is-size-7">
+                <strong>外部AIへの送信について：</strong>
+                解析を実行すると、選択したファイルの内容と作品画像が設定したAI事業者へ送信されます。機密情報を含む資料は使用しないでください。API利用料が発生する場合があります。APIキーは当サイトのサーバーには保存されず、解析リクエスト中だけ利用されます。
+              </div>
+
+              <div class="columns is-multiline">
+                <div class="column is-4">
+                  <label class="label" for="work-ai-provider">AIプロバイダー</label>
+                  <div class="select is-fullwidth">
+                    <select id="work-ai-provider" onchange="onWorkAiProviderChange()">
+                      <option value="gemini">Google Gemini</option>
+                      <option value="openai">OpenAI</option>
+                      <option value="openai_compatible">OpenAI互換API</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="column is-4">
+                  <label class="label" for="work-ai-model">モデル名</label>
+                  <input id="work-ai-model" class="input" type="text" value="gemini-2.5-flash" autocomplete="off" />
+                </div>
+                <div class="column is-4 hidden" id="work-ai-endpoint-field">
+                  <label class="label" for="work-ai-endpoint">API Base URL</label>
+                  <input id="work-ai-endpoint" class="input" type="url" placeholder="https://api.example.com/v1"
+                    autocomplete="url" onchange="loadWorkAiSavedKey()" />
+                </div>
+                <div class="column is-6">
+                  <label class="label" for="work-ai-api-key">APIキー</label>
+                  <div class="field has-addons">
+                    <div class="control is-expanded">
+                      <input id="work-ai-api-key" class="input" type="password" placeholder="選択したAI事業者のAPIキー"
+                        autocomplete="new-password" />
+                    </div>
+                    <div class="control">
+                      <button type="button" class="button is-light" onclick="clearWorkAiSavedKeys()">保存キーを消去</button>
+                    </div>
+                  </div>
+                  <p class="help">キーは解析時に選択したAI事業者へ送信されます。画面やログには表示しません。</p>
+                </div>
+                <div class="column is-6">
+                  <label class="label" for="work-ai-key-storage">APIキーの記憶方法</label>
+                  <div class="select is-fullwidth">
+                    <select id="work-ai-key-storage" onchange="onWorkAiKeyStorageChange()">
+                      <option value="once">記憶しない（毎回入力）</option>
+                      <option value="session">このタブで記憶（タブを閉じるまで）</option>
+                      <option value="local">このブラウザーに保存（次回以降も利用）</option>
+                    </select>
+                  </div>
+                  <p id="work-ai-storage-notice" class="help">APIキーは記憶されません。</p>
+                </div>
+                <div class="column is-12">
+                  <label class="label" for="work-ai-files">作品一覧ファイル</label>
+                  <input id="work-ai-files" class="input" type="file" multiple
+                    accept=".xlsx,.xls,.csv,.pdf,.png,.jpg,.jpeg,.webp,.gif" />
+                  <p class="help">対応形式：Excel（.xlsx/.xls、先頭5シート）、CSV、PDF（テキストは先頭30ページ、スキャンPDFは先頭5ページ）、画像。1ファイル10MBまで、合計20MBまで。画像は8枚・合計8MBまで。</p>
+                </div>
+                <div class="column is-12">
+                  <label class="label" for="work-ai-instructions">AIへの補足指示（任意）</label>
+                  <textarea id="work-ai-instructions" class="textarea" rows="2"
+                    placeholder="例：作品名・制作者・説明・URLを読み取ってください。名前が不明な場合は推測せず空欄にしてください。"></textarea>
+                </div>
+              </div>
+
+              <button type="button" id="work-ai-analyze-btn" class="button is-info" onclick="analyzeWorkImportFiles()">
+                <span class="icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <span>ファイルを解析してプレビュー</span>
+              </button>
+              <div id="work-ai-preview" class="mt-4"></div>
             </div>
 
             <h3 class="title is-4">登録済みの作品一覧</h3>
