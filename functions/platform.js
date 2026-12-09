@@ -11,6 +11,7 @@ const SESSION_DAYS = 30;
 const RESERVED_SLUGS = new Set([
   'admin',
   'admin.html',
+  'admin-panel.htm',
   'api',
   'assets',
   'blog',

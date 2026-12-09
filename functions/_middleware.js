@@ -97,7 +97,7 @@ export async function onRequest(context) {
       }
 
       if (tenantPrefix && (url.pathname === '/admin' || url.pathname === '/admin/')) {
-        url.pathname = '/admin.html';
+        url.pathname = '/admin-panel.htm';
       }
 
       if (
