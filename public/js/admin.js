@@ -117,8 +117,7 @@ async function loadPublicData() {
 
 function formatText(event, command) {
   event.preventDefault();
-  document.getElementById('news-content-editor').focus();
-  document.execCommand(command, false, null);
+  window.RichEditorCommon?.exec('news-content-editor', command);
 }
 
 function formatColor(event, hexColor) {
@@ -687,7 +686,8 @@ function startEditAnnouncement(id) {
   document.getElementById('news-title').value = target.title || '';
   document.getElementById('news-subtitle').value = target.subtitle || '';
   document.getElementById('news-pinned').checked = Boolean(target.is_pinned);
-  document.getElementById('news-content-editor').innerHTML = target.content || '';
+  document.getElementById('news-content-editor').innerHTML =
+    window.RichEditorCommon?.sanitizeHtml(target.content || '') || '';
 
   document.getElementById('news-form-heading').textContent = 'お知らせを編集中';
   document.getElementById('news-submit-label').textContent = '変更を保存する';
@@ -715,7 +715,7 @@ async function saveAnnouncement() {
   const subtitle = document.getElementById('news-subtitle').value.trim();
   const is_pinned = document.getElementById('news-pinned').checked;
   const editor = document.getElementById('news-content-editor');
-  const content = editor.innerHTML.trim();
+  const content = window.RichEditorCommon?.sanitizeHtml(editor.innerHTML.trim()) || '';
 
   if (!title) {
     showToast('タイトルを入力してください', 'error');
@@ -1755,17 +1755,11 @@ function switchWorkPageEditorMode(mode) {
 }
 
 function execWorkPageCmd(command, value = null) {
-  const editor = document.getElementById('work-page-rich-editor');
-  if (!editor) return;
-  editor.focus();
-  document.execCommand(command, false, value);
+  window.RichEditorCommon?.exec('work-page-rich-editor', command, value);
 }
 
 function insertWorkPageSnippet(htmlSnippet) {
-  const editor = document.getElementById('work-page-rich-editor');
-  if (!editor) return;
-  editor.focus();
-  document.execCommand('insertHTML', false, htmlSnippet);
+  window.RichEditorCommon?.insertHtml('work-page-rich-editor', htmlSnippet);
 }
 
 function insertWorkPageTable() {
@@ -3047,8 +3041,22 @@ async function saveSiteGeneralSettings() {
       typeof SITE_BRANDING_CACHE_KEY !== 'undefined'
         ? SITE_BRANDING_CACHE_KEY
         : 'it_club_site_branding_cache';
-    localStorage.setItem(cacheKey, JSON.stringify(payload));
+    const mergedSettings = Object.assign({}, appData.settings || {}, payload);
+    appData.settings = mergedSettings;
+    localStorage.setItem(cacheKey, JSON.stringify(mergedSettings));
+    if (typeof applySiteBrandingAndTheme === 'function') {
+      applySiteBrandingAndTheme(mergedSettings);
+    }
     await loadPublicData();
+    if (appData.settings) {
+      localStorage.setItem(cacheKey, JSON.stringify(appData.settings));
+      if (typeof applySiteBrandingAndTheme === 'function') {
+        applySiteBrandingAndTheme(appData.settings);
+      }
+    }
+    if (typeof renderSiteGeneralSettingsToForm === 'function') {
+      renderSiteGeneralSettingsToForm(appData.settings || mergedSettings);
+    }
     renderAdminLists();
     showToast('サイト全体設定を保存しました', 'success');
   } else {

@@ -107,6 +107,31 @@ body[data-site-mode="admin"] .navbar {
   border-radius: 8px;
 }
 
+.button.is-info,
+.tag.is-info,
+.notification.is-info {
+  background-color: var(--aqua-primary) !important;
+  border-color: var(--aqua-primary) !important;
+}
+
+.button.is-link,
+.button.is-primary {
+  background-color: var(--site-primary-dark) !important;
+  border-color: var(--site-primary-dark) !important;
+}
+
+.has-text-info {
+  color: var(--aqua-primary) !important;
+}
+
+.has-text-link {
+  color: var(--aqua-deep) !important;
+}
+
+a {
+  color: var(--aqua-deep);
+}
+
 .rich-content,
 .news-detail-body,
 .blog-article-body,

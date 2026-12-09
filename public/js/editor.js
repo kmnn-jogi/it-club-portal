@@ -252,18 +252,12 @@ function onBlogContentChanged() {
 }
 
 function execBlogCmd(command, value = null) {
-  const editor = document.getElementById('blog-rich-editor');
-  if (!editor) return;
-  editor.focus();
-  document.execCommand(command, false, value);
+  window.RichEditorCommon?.exec('blog-rich-editor', command, value);
   onBlogContentChanged();
 }
 
 function insertBlogSnippet(htmlSnippet) {
-  const editor = document.getElementById('blog-rich-editor');
-  if (!editor) return;
-  editor.focus();
-  document.execCommand('insertHTML', false, htmlSnippet);
+  window.RichEditorCommon?.insertHtml('blog-rich-editor', htmlSnippet);
   onBlogContentChanged();
 }
 
@@ -308,83 +302,13 @@ function insertBlogEmbed() {
 }
 
 function sanitizeBlogRichHtml(rawHtml) {
-  const template = document.createElement('template');
-  template.innerHTML = rawHtml || '';
-  const allowedTags = new Set([
-    'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE',
-    'H2', 'H3', 'H4', 'HR', 'BR', 'P', 'DIV', 'SPAN',
-    'UL', 'OL', 'LI', 'A', 'IMG', 'IFRAME', 'BLOCKQUOTE',
-    'CODE', 'PRE', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD'
-  ]);
-
-  const sanitizeNode = (node) => {
-    if (node.nodeType === Node.TEXT_NODE) return;
-    if (node.nodeType !== Node.ELEMENT_NODE) {
-      node.remove();
-      return;
-    }
-    if (!allowedTags.has(node.tagName)) {
-      node.replaceWith(...node.childNodes);
-      return;
-    }
-    if (node.tagName === 'IFRAME') {
-      const src = (node.getAttribute('src') || '').trim();
-      if (!/^https:\/\//i.test(src)) {
-        node.remove();
-        return;
-      }
-      while (node.attributes.length) node.removeAttribute(node.attributes[0].name);
-      node.setAttribute('src', src);
-      node.setAttribute('loading', 'lazy');
-      node.setAttribute('allowfullscreen', 'true');
-      node.setAttribute('frameborder', '0');
-      return;
-    }
-    if (node.tagName === 'IMG') {
-      const src = (node.getAttribute('src') || '').trim();
-      if (!/^https:\/\/|^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(src)) {
-        node.remove();
-        return;
-      }
-      const alt = (node.getAttribute('alt') || '画像').trim();
-      while (node.attributes.length) node.removeAttribute(node.attributes[0].name);
-      node.setAttribute('src', src);
-      node.setAttribute('alt', alt);
-      node.setAttribute('loading', 'lazy');
-      return;
-    }
-    if (node.tagName === 'A') {
-      const href = (node.getAttribute('href') || '').trim();
-      while (node.attributes.length) node.removeAttribute(node.attributes[0].name);
-      if (/^https?:\/\//i.test(href)) {
-        node.setAttribute('href', href);
-        node.setAttribute('target', '_blank');
-        node.setAttribute('rel', 'noopener noreferrer');
-      }
-      Array.from(node.childNodes).forEach(sanitizeNode);
-      return;
-    }
-    while (node.attributes.length) node.removeAttribute(node.attributes[0].name);
-    Array.from(node.childNodes).forEach(sanitizeNode);
-  };
-
-  Array.from(template.content.childNodes).forEach(sanitizeNode);
-  return template.innerHTML;
+  return window.RichEditorCommon?.sanitizeHtml(rawHtml) || '';
 }
 
 // ================= 表の挿入・縦横増減 =================
 function insertBlogTable() {
-  insertBlogSnippet(`
-    <table>
-      <thead>
-        <tr><th>項目</th><th>内容</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>項目1</td><td>詳細を記入</td></tr>
-        <tr><td>項目2</td><td>詳細を記入</td></tr>
-      </tbody>
-    </table><p><br></p>
-  `);
+  window.RichEditorCommon?.insertTable('blog-rich-editor', 3, 2);
+  onBlogContentChanged();
 }
 
 function getSelectedBlogTableCell() {

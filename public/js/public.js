@@ -1018,7 +1018,8 @@ function renderBlogPostArticle(post) {
 
   // 本文描画＆目次生成
   const bodyEl = document.getElementById('post-body-content');
-  bodyEl.innerHTML = post.content || '<p class="has-text-grey">（本文がありません）</p>';
+  bodyEl.innerHTML = window.RichEditorCommon?.sanitizeHtml(post.content || '') ||
+    '<p class="has-text-grey">（本文がありません）</p>';
   buildArticleTableOfContents(bodyEl);
 
   // タグ表示

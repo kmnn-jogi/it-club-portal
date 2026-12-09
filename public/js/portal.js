@@ -1430,17 +1430,11 @@ function switchReqWorkPageEditorMode(mode) {
 }
 
 function execReqWorkPageCmd(command, value = null) {
-  const editor = document.getElementById('req-work-page-rich-editor');
-  if (!editor) return;
-  editor.focus();
-  document.execCommand(command, false, value);
+  window.RichEditorCommon?.exec('req-work-page-rich-editor', command, value);
 }
 
 function insertReqWorkPageSnippet(htmlSnippet) {
-  const editor = document.getElementById('req-work-page-rich-editor');
-  if (!editor) return;
-  editor.focus();
-  document.execCommand('insertHTML', false, htmlSnippet);
+  window.RichEditorCommon?.insertHtml('req-work-page-rich-editor', htmlSnippet);
 }
 
 function insertReqWorkPageTable() {

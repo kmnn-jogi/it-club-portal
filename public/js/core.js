@@ -66,6 +66,93 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
+const RichEditorCommon = {
+  exec(editorId, command, value = null) {
+    const editor = document.getElementById(editorId);
+    if (!editor) return;
+    editor.focus();
+    document.execCommand(command, false, value);
+  },
+  insertHtml(editorId, html) {
+    const editor = document.getElementById(editorId);
+    if (!editor) return;
+    editor.focus();
+    document.execCommand('insertHTML', false, html);
+  },
+  insertTable(editorId, rows = 3, cols = 3) {
+    const safeRows = Math.max(1, Math.min(20, Number(rows) || 3));
+    const safeCols = Math.max(1, Math.min(12, Number(cols) || 3));
+    const header = `<tr>${'<th>項目</th>'.repeat(safeCols)}</tr>`;
+    const body = Array.from({ length: safeRows - 1 }, () =>
+      `<tr>${'<td>内容</td>'.repeat(safeCols)}</tr>`
+    ).join('');
+    this.insertHtml(editorId, `<table><thead>${header}</thead><tbody>${body}</tbody></table><p><br></p>`);
+  },
+  sanitizeHtml(rawHtml) {
+    if (!rawHtml) return '';
+    const template = document.createElement('template');
+    template.innerHTML = String(rawHtml);
+    const allowed = new Set([
+      'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'H2', 'H3', 'H4', 'HR',
+      'BR', 'P', 'DIV', 'SPAN', 'FONT', 'UL', 'OL', 'LI', 'A', 'IMG',
+      'IFRAME', 'BLOCKQUOTE', 'CODE', 'PRE', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD'
+    ]);
+
+    const clean = (node) => {
+      if (node.nodeType === Node.TEXT_NODE) return;
+      if (node.nodeType !== Node.ELEMENT_NODE) {
+        node.remove();
+        return;
+      }
+      if (!allowed.has(node.tagName)) {
+        node.replaceWith(...node.childNodes);
+        return;
+      }
+      if (node.tagName === 'IFRAME') {
+        const src = (node.getAttribute('src') || '').trim();
+        if (!/^https:\/\//i.test(src)) {
+          node.remove();
+          return;
+        }
+        while (node.attributes.length) node.removeAttribute(node.attributes[0].name);
+        node.setAttribute('src', src);
+        node.setAttribute('frameborder', '0');
+        node.setAttribute('loading', 'lazy');
+        node.setAttribute('allowfullscreen', 'true');
+        return;
+      }
+      if (node.tagName === 'IMG') {
+        const src = (node.getAttribute('src') || '').trim();
+        if (!/^https:\/\//i.test(src) && !/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(src)) {
+          node.remove();
+          return;
+        }
+        const alt = (node.getAttribute('alt') || '画像').trim();
+        while (node.attributes.length) node.removeAttribute(node.attributes[0].name);
+        node.setAttribute('src', src);
+        node.setAttribute('alt', alt);
+        node.setAttribute('loading', 'lazy');
+        return;
+      }
+      if (node.tagName === 'A') {
+        const href = (node.getAttribute('href') || '').trim();
+        while (node.attributes.length) node.removeAttribute(node.attributes[0].name);
+        if (/^https?:\/\//i.test(href)) {
+          node.setAttribute('href', href);
+          node.setAttribute('target', '_blank');
+          node.setAttribute('rel', 'noopener noreferrer');
+        }
+      } else {
+        while (node.attributes.length) node.removeAttribute(node.attributes[0].name);
+      }
+      Array.from(node.childNodes).forEach(clean);
+    };
+    Array.from(template.content.childNodes).forEach(clean);
+    return template.innerHTML;
+  }
+};
+window.RichEditorCommon = RichEditorCommon;
+
 // モーダル開閉
 function openModal(id) {
   const el = document.getElementById(id);
@@ -3962,22 +4049,7 @@ const WORK_PAGE_TEMPLATES = {
 
 // ================= リッチエディタ共通：表の挿入・行/列の増減 =================
 function insertRichTable(editorId) {
-  const editor = document.getElementById(editorId);
-  if (!editor) return;
-  editor.focus();
-  document.execCommand(
-    'insertHTML',
-    false,
-    `<table>
-      <thead>
-        <tr><th>項目</th><th>内容</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>項目1</td><td>詳細を記入</td></tr>
-        <tr><td>項目2</td><td>詳細を記入</td></tr>
-      </tbody>
-    </table><p></p>`
-  );
+  RichEditorCommon.insertTable(editorId, 3, 2);
 }
 
 function getSelectedRichTableCell(editorId) {
