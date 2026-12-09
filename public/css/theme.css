@@ -30,7 +30,8 @@ html[data-site-theme="dark"] {
   --site-bg: #111827;
   --site-surface: #1f2937;
   --site-text: #e5e7eb;
-  --site-border: rgba(148, 163, 184, 0.28);
+  --site-border: #4b5563;
+  --site-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -44,7 +45,8 @@ html[data-site-theme="dark"] {
     --site-bg: #111827;
     --site-surface: #1f2937;
     --site-text: #e5e7eb;
-    --site-border: rgba(148, 163, 184, 0.28);
+    --site-border: #4b5563;
+    --site-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
   }
 }
 
@@ -582,5 +584,56 @@ body > footer.footer,
   #schedule-page-list > .column {
     padding-left: 0;
     padding-right: 0;
+  }
+}
+
+.box,
+.card,
+.filter-settings-box,
+.portal-nav-card,
+.work-card,
+.blog-card,
+.portal-blog-card,
+.sns-link-box,
+.admin-sidebar,
+.modal-card {
+  border: 1px solid var(--site-border) !important;
+}
+
+.schedule-card {
+  border-top: 1px solid var(--site-border) !important;
+  border-right: 1px solid var(--site-border) !important;
+  border-bottom: 1px solid var(--site-border) !important;
+}
+
+html[data-site-theme="dark"] .is-light.has-text-white,
+html[data-site-theme="dark"] .is-white.has-text-white,
+html[data-site-theme="dark"] .has-background-white.has-text-white,
+html[data-site-theme="dark"] .has-background-light.has-text-white,
+html[data-site-theme="dark"] .notification.is-light.has-text-white,
+html[data-site-theme="dark"] .button.is-white,
+html[data-site-theme="dark"] .tag.is-white {
+  color: var(--site-text) !important;
+}
+
+html[data-site-theme="dark"] .has-background-white,
+html[data-site-theme="dark"] .has-background-light {
+  color: var(--site-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-site-theme="system"] .is-light.has-text-white,
+  html[data-site-theme="system"] .is-white.has-text-white,
+  html[data-site-theme="system"] .has-background-white.has-text-white,
+  html[data-site-theme="system"] .has-background-light.has-text-white,
+  html[data-site-theme="system"] .notification.is-light.has-text-white,
+  html[data-site-theme="system"] .button.is-white,
+  html[data-site-theme="system"] .tag.is-white {
+    color: var(--site-text) !important;
+  }
+
+  html[data-site-theme="system"] .has-background-white,
+  html[data-site-theme="system"] .has-background-light {
+    color: var(--site-text);
   }
 }

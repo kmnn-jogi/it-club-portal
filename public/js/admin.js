@@ -1470,6 +1470,129 @@ async function loadSystemInfo() {
   }
 }
 
+async function updateDatabaseBackupFileLabel() {
+  const input = document.getElementById('database-backup-file');
+  const label = document.getElementById('database-backup-file-label');
+  const restoreButton = document.getElementById('database-backup-restore-btn');
+  const status = document.getElementById('database-backup-status');
+  const file = input?.files?.[0];
+  if (!label || !restoreButton || !status) return;
+
+  restoreButton.disabled = true;
+  status.textContent = '';
+  if (!file) {
+    label.textContent = 'ファイルが選択されていません。';
+    return;
+  }
+  if (file.size > 50 * 1024 * 1024) {
+    label.textContent = `${file.name}（50MBを超えています）`;
+    status.textContent = '50MB以下のバックアップファイルを選択してください。';
+    return;
+  }
+
+  try {
+    const backup = JSON.parse(await file.text());
+    if (
+      !backup ||
+      backup.format !== 'it-club-portal-backup' ||
+      backup.version !== 1 ||
+      !backup.tables ||
+      typeof backup.tables !== 'object' ||
+      Array.isArray(backup.tables)
+    ) {
+      throw new Error('対応していないバックアップ形式です。');
+    }
+
+    const tableNames = Object.keys(backup.tables);
+    const totalRows = tableNames.reduce((sum, name) => {
+      const rows = backup.tables[name]?.rows;
+      return sum + (Array.isArray(rows) ? rows.length : 0);
+    }, 0);
+    if (tableNames.some((name) => !Array.isArray(backup.tables[name]?.rows))) {
+      throw new Error('テーブルデータの形式が正しくありません。');
+    }
+
+    label.textContent = `${file.name}（${tableNames.length}テーブル / ${totalRows.toLocaleString()}件）`;
+    restoreButton.disabled = false;
+  } catch (error) {
+    label.textContent = file.name;
+    status.textContent = error instanceof SyntaxError ? 'JSONファイルを読み取れません。' : error.message;
+  }
+}
+
+async function downloadDatabaseBackup() {
+  const status = document.getElementById('database-backup-status');
+  if (status) status.textContent = 'バックアップを作成しています...';
+
+  try {
+    const response = await fetch('/api/admin/backup/export', {
+      headers: getAdminAuthHeaders(),
+    });
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.message || error.error || 'バックアップの作成に失敗しました。');
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `it-club-portal-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (status) status.textContent = '全テーブルのバックアップをダウンロードしました。';
+  } catch (error) {
+    if (status) status.textContent = error.message || 'バックアップの作成に失敗しました。';
+    showToast(error.message || 'バックアップの作成に失敗しました。', 'error');
+  }
+}
+
+async function restoreDatabaseBackup() {
+  const input = document.getElementById('database-backup-file');
+  const restoreButton = document.getElementById('database-backup-restore-btn');
+  const status = document.getElementById('database-backup-status');
+  const file = input?.files?.[0];
+  if (!file || !restoreButton || restoreButton.disabled) return;
+  if (
+    !window.confirm(
+      '選択したバックアップで、このデータベースの全テーブルを置き換えます。現在のデータは失われます。続行しますか？'
+    )
+  ) {
+    return;
+  }
+
+  restoreButton.classList.add('is-loading');
+  restoreButton.disabled = true;
+  if (status) status.textContent = 'バックアップを検証して復元しています...';
+
+  try {
+    const response = await fetch('/api/admin/backup/import', {
+      method: 'POST',
+      headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: await file.text(),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || result.error || 'バックアップの復元に失敗しました。');
+    }
+
+    const tableCount = Object.keys(result.tables || {}).length;
+    const rowCount = Number(result.totalRows || 0);
+    const message = `${tableCount}テーブル / ${rowCount.toLocaleString()}件を復元しました。`;
+    if (status) status.textContent = message;
+    showToast(message, 'success');
+    await enterAdminDashboard();
+  } catch (error) {
+    if (status) status.textContent = error.message || 'バックアップの復元に失敗しました。';
+    showToast(error.message || 'バックアップの復元に失敗しました。', 'error');
+    restoreButton.disabled = false;
+  } finally {
+    restoreButton.classList.remove('is-loading');
+  }
+}
+
 function renderD1UsageInfo(d1, container) {
   if (!d1) {
     container.innerHTML = '<p class="has-text-grey">D1使用状況データがありません。</p>';

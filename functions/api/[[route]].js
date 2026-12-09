@@ -1466,6 +1466,212 @@ export async function onRequest(context) {
       return json({ error: 'Unauthorized' }, 401);
     }
 
+    if (path === '/admin/backup/export' && method === 'GET') {
+      const tables = await getBackupTables(env.DB);
+      const data = {};
+      for (const table of tables) {
+        const safeName = quoteSqlIdentifier(table.name);
+        const rowsResult = await env.DB.prepare(`SELECT * FROM ${safeName}`).all();
+        data[table.name] = {
+          columns: table.columns,
+          schema: table.schema,
+          indexes: table.indexes,
+          rows: (rowsResult.results || []).map((row) =>
+            Object.fromEntries(table.columns.map((column) => [column, row[column] ?? null]))
+          ),
+        };
+      }
+
+      const exportedAt = new Date().toISOString();
+      const filenameDate = exportedAt.replace(/[:.]/g, '-');
+      return new Response(
+        JSON.stringify({
+          format: 'it-club-portal-backup',
+          version: 1,
+          exportedAt,
+          tables: data,
+        }),
+        {
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Content-Disposition': `attachment; filename="it-club-portal-backup-${filenameDate}.json"`,
+            'Cache-Control': 'no-store',
+          },
+        }
+      );
+    }
+
+    if (path === '/admin/backup/import' && method === 'POST') {
+      const maxBackupBytes = 50 * 1024 * 1024;
+      const contentLength = Number(request.headers.get('Content-Length') || 0);
+      if (contentLength > maxBackupBytes) {
+        return json({ success: false, message: 'バックアップファイルは50MB以下にしてください。' }, 413);
+      }
+
+      const rawBody = await request.text();
+      if (new TextEncoder().encode(rawBody).byteLength > maxBackupBytes) {
+        return json({ success: false, message: 'バックアップファイルは50MB以下にしてください。' }, 413);
+      }
+
+      let backup;
+      try {
+        backup = JSON.parse(rawBody);
+      } catch (_) {
+        return json({ success: false, message: 'JSONファイルを読み取れません。' }, 400);
+      }
+
+      if (
+        !backup ||
+        typeof backup !== 'object' ||
+        Array.isArray(backup) ||
+        backup.format !== 'it-club-portal-backup' ||
+        backup.version !== 1 ||
+        !backup.tables ||
+        typeof backup.tables !== 'object' ||
+        Array.isArray(backup.tables)
+      ) {
+        return json({ success: false, message: '対応していないバックアップ形式です。' }, 400);
+      }
+
+      const currentTables = await getBackupTables(env.DB);
+      const backupTableNames = Object.keys(backup.tables).sort();
+      const currentTableNames = currentTables.map((table) => table.name).sort();
+      if (
+        currentTableNames.some((name) => !backupTableNames.includes(name))
+      ) {
+        return json(
+          { success: false, message: 'この環境にバックアップに含まれないテーブルがあります。復元先を確認してください。' },
+          400
+        );
+      }
+
+      const currentTableMap = new Map(currentTables.map((table) => [table.name, table]));
+      const schemaStatements = [];
+      const indexStatements = [];
+      const deleteStatements = [];
+      const insertStatements = [];
+      let totalRows = 0;
+      const restoredCounts = {};
+
+      for (const tableName of backupTableNames) {
+        const tableData = backup.tables[tableName];
+        const currentTable = currentTableMap.get(tableName);
+        if (
+          !tableData ||
+          typeof tableData !== 'object' ||
+          Array.isArray(tableData) ||
+          !Array.isArray(tableData.columns) ||
+          !Array.isArray(tableData.rows) ||
+          !Array.isArray(tableData.indexes) ||
+          !isBackupTableSchema(tableData.schema, tableName)
+        ) {
+          return json({ success: false, message: `テーブル「${tableName}」の定義が正しくありません。` }, 400);
+        }
+
+        const backupColumnNames = tableData.columns;
+        if (
+          backupColumnNames.some((column) => typeof column !== 'string') ||
+          new Set(backupColumnNames).size !== backupColumnNames.length ||
+          (currentTable &&
+            (backupColumnNames.length !== currentTable.columns.length ||
+              backupColumnNames.some((column, index) => column !== currentTable.columns[index])))
+        ) {
+          return json({ success: false, message: `テーブル「${tableName}」の列構成が正しくありません。` }, 400);
+        }
+
+        totalRows += tableData.rows.length;
+        if (totalRows > 50000) {
+          return json({ success: false, message: '一度に復元できるレコード数は50,000件までです。' }, 413);
+        }
+
+        if (!currentTable) {
+          schemaStatements.push(env.DB.prepare(tableData.schema));
+        }
+
+        const knownIndexes = new Map((currentTable?.indexes || []).map((index) => [index.name, index.schema]));
+        const seenIndexes = new Set();
+        for (const index of tableData.indexes) {
+          if (
+            !index ||
+            typeof index !== 'object' ||
+            typeof index.name !== 'string' ||
+            !isBackupIndexSchema(index.schema, index.name, tableName) ||
+            seenIndexes.has(index.name)
+          ) {
+            return json({ success: false, message: `テーブル「${tableName}」のインデックス定義が正しくありません。` }, 400);
+          }
+          seenIndexes.add(index.name);
+          const currentIndexSchema = knownIndexes.get(index.name);
+          if (currentIndexSchema && currentIndexSchema !== index.schema) {
+            return json({ success: false, message: `インデックス「${index.name}」が復元先と一致しません。` }, 400);
+          }
+          if (!currentIndexSchema) indexStatements.push(env.DB.prepare(index.schema));
+        }
+
+        const columns = currentTable?.columns || backupColumnNames;
+        const quotedTable = quoteSqlIdentifier(tableName);
+        const quotedColumns = columns.map(quoteSqlIdentifier).join(', ');
+        deleteStatements.push(env.DB.prepare(`DELETE FROM ${quotedTable}`));
+        const rowsPerStatement = Math.max(1, Math.floor(900 / columns.length));
+
+        for (let offset = 0; offset < tableData.rows.length; offset += rowsPerStatement) {
+          const rowChunk = tableData.rows.slice(offset, offset + rowsPerStatement);
+          const values = [];
+          const rowPlaceholders = rowChunk.map((row) => {
+            if (
+              !row ||
+              typeof row !== 'object' ||
+              Array.isArray(row) ||
+              Object.keys(row).length !== columns.length ||
+              columns.some((column) => !Object.prototype.hasOwnProperty.call(row, column))
+            ) {
+              return null;
+            }
+            const rowValues = columns.map((column) => row[column]);
+            if (
+              rowValues.some(
+                (value) =>
+                  value !== null &&
+                  typeof value !== 'string' &&
+                  !(typeof value === 'number' && Number.isFinite(value))
+              )
+            ) {
+              return null;
+            }
+            values.push(...rowValues);
+            return `(${columns.map(() => '?').join(', ')})`;
+          });
+
+          if (rowPlaceholders.some((placeholder) => placeholder === null)) {
+            return json({ success: false, message: `テーブル「${tableName}」に不正なレコードがあります。` }, 400);
+          }
+
+          insertStatements.push(
+            env.DB.prepare(
+              `INSERT INTO ${quotedTable} (${quotedColumns}) VALUES ${rowPlaceholders.join(', ')}`
+            ).bind(...values)
+          );
+        }
+        restoredCounts[tableName] = tableData.rows.length;
+      }
+
+      const statements = [
+        ...schemaStatements,
+        ...deleteStatements,
+        ...insertStatements,
+        ...indexStatements,
+      ];
+      if (statements.length > 1000) {
+        return json(
+          { success: false, message: '復元対象が大きすぎます。レコード数を減らしたバックアップを使用してください。' },
+          413
+        );
+      }
+
+      await env.DB.batch(statements);
+      return json({ success: true, tables: restoredCounts, totalRows });
+    }
+
     // 13. 複数カレンダーソース管理 CRUD
     if (path === '/admin/calendars' && method === 'GET') {
       const res = await env.DB.prepare(
@@ -2537,6 +2743,79 @@ async function getD1DatabaseUsage(db) {
     pageSize,
     tables,
   };
+}
+
+function quoteSqlIdentifier(identifier) {
+  return `"${String(identifier).replace(/"/g, '""')}"`;
+}
+
+function getDdlIdentifier(matches, start = 1) {
+  for (let index = start; index < start + 4; index++) {
+    if (matches[index] !== undefined) {
+      return index === start
+        ? matches[index].replace(/""/g, '"')
+        : index === start + 1
+          ? matches[index].replace(/``/g, '`')
+          : matches[index];
+    }
+  }
+  return '';
+}
+
+function isBackupTableSchema(schema, expectedName) {
+  if (typeof schema !== 'string' || schema.length > 256000 || schema.includes(';')) return false;
+  const matches = schema.match(
+    /^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"((?:""|[^"])*)"|`((?:``|[^`])*)`|\[([^\]]+)\]|([A-Za-z_][A-Za-z0-9_$]*))\s*\(/i
+  );
+  return Boolean(matches && getDdlIdentifier(matches) === expectedName);
+}
+
+function isBackupIndexSchema(schema, expectedName, expectedTable) {
+  if (typeof schema !== 'string' || schema.length > 256000 || schema.includes(';')) return false;
+  const matches = schema.match(
+    /^CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"((?:""|[^"])*)"|`((?:``|[^`])*)`|\[([^\]]+)\]|([A-Za-z_][A-Za-z0-9_$]*))\s+ON\s+(?:"((?:""|[^"])*)"|`((?:``|[^`])*)`|\[([^\]]+)\]|([A-Za-z_][A-Za-z0-9_$]*))\s*\(/i
+  );
+  return Boolean(
+    matches &&
+      getDdlIdentifier(matches) === expectedName &&
+      getDdlIdentifier(matches, 5) === expectedTable
+  );
+}
+
+async function getBackupTables(db) {
+  const tablesResult = await db
+    .prepare(
+      `SELECT name, sql FROM sqlite_master
+       WHERE type = 'table'
+         AND name NOT LIKE 'sqlite_%'
+         AND name NOT LIKE '_cf_%'
+       ORDER BY name ASC`
+    )
+    .all();
+
+  const tables = [];
+  for (const row of tablesResult.results || []) {
+    const name = String(row.name);
+    const columnsResult = await db.prepare(`PRAGMA table_info(${quoteSqlIdentifier(name)})`).all();
+    const indexesResult = await db
+      .prepare(
+        `SELECT name, sql FROM sqlite_master
+         WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL
+         ORDER BY name ASC`
+      )
+      .bind(name)
+      .all();
+    tables.push({
+      name,
+      columns: (columnsResult.results || []).map((column) => String(column.name)),
+      schema: row.sql,
+      indexes: (indexesResult.results || []).map((index) => ({
+        name: String(index.name),
+        schema: String(index.sql),
+      })),
+    });
+  }
+  return tables;
 }
 
 // =============================================================

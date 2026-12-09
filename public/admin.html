@@ -3210,6 +3210,37 @@
           <!-- タブ5: Cloudflare Pagesデプロイ情報・本日の閲覧数（時間帯ごと） -->
           <div id="tab-security" class="admin-tab-pane hidden">
             <div class="box mb-5">
+              <h3 class="title is-4 mb-2">
+                <span class="icon has-text-info mr-2"><i class="fa-solid fa-box-archive"></i></span>
+                データベースのバックアップ・復元
+              </h3>
+              <p class="mb-4">D1の全テーブルをJSON形式で保存し、この環境または同じ構成の環境へ復元できます。</p>
+              <div class="notification is-warning is-light">
+                復元すると、このデータベース内の全テーブルが選択したバックアップの内容に置き換わります。復元前に現在のデータをバックアップしてください。
+              </div>
+              <div class="buttons">
+                <button type="button" class="button is-info" onclick="downloadDatabaseBackup()">
+                  <span class="icon"><i class="fa-solid fa-download"></i></span>
+                  <span>全データをJSONでダウンロード</span>
+                </button>
+              </div>
+              <div class="field">
+                <label class="label" for="database-backup-file">復元するバックアップファイル（JSON、50MB以下）</label>
+                <div class="control">
+                  <input id="database-backup-file" class="input" type="file" accept=".json,application/json"
+                    onchange="updateDatabaseBackupFileLabel()">
+                </div>
+                <p id="database-backup-file-label" class="help">ファイルが選択されていません。</p>
+              </div>
+              <button id="database-backup-restore-btn" type="button" class="button is-danger"
+                onclick="restoreDatabaseBackup()" disabled>
+                <span class="icon"><i class="fa-solid fa-rotate-left"></i></span>
+                <span>選択したバックアップで全データを復元</span>
+              </button>
+              <p id="database-backup-status" class="help mt-3" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="box mb-5">
               <div class="level mb-3">
                 <div class="level-left">
                   <div>
