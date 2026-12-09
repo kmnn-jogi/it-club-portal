@@ -1085,7 +1085,9 @@ function applySiteBrandingAndTheme(s = {}) {
 
   // 6. トップページアクセス時に直接ポータルへ転送（direct_portal_mode）
   const isDirectPortal = s.direct_portal_mode === '1' || s.direct_portal_mode === 'true';
-  const currentPath = window.location.pathname;
+  const currentPath = tenantPrefix && window.location.pathname.startsWith(`${tenantPrefix}/`)
+    ? window.location.pathname.slice(tenantPrefix.length)
+    : window.location.pathname;
   if (isDirectPortal && (currentPath === '/' || currentPath.endsWith('/index.html'))) {
     window.location.replace(tenantPath('/portal/'));
   }
@@ -1148,7 +1150,11 @@ function renderUnifiedSiteNavbar(s = {}) {
   if (!host) return;
 
   const pathname = window.location.pathname || '/';
-  const mode = host.dataset.navMode || (pathname.startsWith('/portal') ? 'portal' : 'public');
+  const sitePath = tenantPrefix && pathname.startsWith(`${tenantPrefix}/`)
+    ? pathname.slice(tenantPrefix.length)
+    : pathname;
+  const mode = host.dataset.navMode || document.body.dataset.siteMode ||
+    (sitePath === '/portal' || sitePath.startsWith('/portal/') ? 'portal' : 'public');
   const isPortal = mode === 'portal';
 
   const isEnabled = (val) => val === undefined || val === null || val === '' || val === '1' || val === 'true';
@@ -1166,7 +1172,7 @@ function renderUnifiedSiteNavbar(s = {}) {
       : `<i class="${escapeHtml(logoIcon)}"></i>`;
 
   const normalizePath = (p) => (p || '/').replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/';
-  const curNorm = normalizePath(pathname);
+  const curNorm = normalizePath(sitePath);
   const isPublicHome = !isPortal && curNorm === '/';
 
   const isActivePath = (target) => {
@@ -1183,7 +1189,7 @@ function renderUnifiedSiteNavbar(s = {}) {
         const active = isActivePath(item.href);
         return `
           <li>
-            <a href="${escapeHtml(item.href)}" class="portal-drawer-link ${active ? 'is-active' : ''}" onclick="toggleUnifiedDrawer(false)">
+            <a href="${escapeHtml(tenantPath(item.href))}" class="portal-drawer-link ${active ? 'is-active' : ''}" onclick="toggleUnifiedDrawer(false)">
               <span class="portal-drawer-link-left">
                 <span class="icon is-small has-text-info"><i class="${escapeHtml(item.icon)}"></i></span>
                 <span>${escapeHtml(item.label)}</span>
@@ -1232,27 +1238,27 @@ function renderUnifiedSiteNavbar(s = {}) {
       ];
 
   // ロゴ・サイト名クリック時の遷移先（ポータルは/portal/、一般公開は/index.html）
-  const brandHref = isPortal ? '/portal/' : '/index.html';
+  const brandHref = tenantPath(isPortal ? '/portal/' : '/index.html');
 
   // 右側クイックボタン
   let quickActionHtml = '';
   if (isPortal) {
     quickActionHtml = `
-      <a href="/portal/" class="button is-small is-info is-light has-text-weight-bold">
+      <a href="${escapeHtml(tenantPath('/portal/'))}" class="button is-small is-info is-light has-text-weight-bold">
         <span class="icon is-small"><i class="fa-solid fa-house"></i></span>
         <span>ポータルTOP</span>
       </a>`;
   } else if (!isPublicHome) {
     // 一般公開の下層ページ（ブログ・作品展示等）は「ホームに戻る」ボタンを表示
     quickActionHtml = `
-      <a href="/index.html" class="button is-small is-info is-light has-text-weight-bold">
+      <a href="${escapeHtml(tenantPath('/index.html'))}" class="button is-small is-info is-light has-text-weight-bold">
         <span class="icon is-small"><i class="fa-solid fa-house"></i></span>
         <span>ホームに戻る</span>
       </a>`;
   } else if (isEnabled(s.index_show_portal_link)) {
     // 一般公開トップページは「部員ポータル」ボタンを表示
     quickActionHtml = `
-      <a href="/portal/" class="button is-small is-info is-rounded has-text-weight-bold">
+      <a href="${escapeHtml(tenantPath('/portal/'))}" class="button is-small is-info is-rounded has-text-weight-bold">
         <span class="icon is-small"><i class="fa-solid fa-lock-open"></i></span>
         <span>部員ポータル</span>
       </a>`;

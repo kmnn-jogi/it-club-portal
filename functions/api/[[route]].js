@@ -1859,19 +1859,11 @@ export async function onRequest(context) {
       }
 
       const currentTables = await getBackupTables(env.DB);
-      const backupTableNames = Object.keys(backup.tables).sort();
-      const currentTableNames = currentTables.map((table) => table.name).sort();
-      if (
-        currentTableNames.some((name) => !backupTableNames.includes(name)) ||
-        backupTableNames.some((name) => !currentTableNames.includes(name))
-      ) {
-        return json(
-          { success: false, message: 'バックアップと復元先のテーブルが一致しません。復元先の環境を確認してください。' },
-          400
-        );
-      }
-
       const currentTableMap = new Map(currentTables.map((table) => [table.name, table]));
+      const legacyTables = new Set(['clubs', 'page_views_v3']);
+      const backupTableNames = Object.keys(backup.tables).sort();
+      const importTableNames = [];
+      const legacyClubIds = new Set();
       let requestedRows = 0;
       for (const tableName of backupTableNames) {
         const tableData = backup.tables[tableName];
@@ -1883,23 +1875,54 @@ export async function onRequest(context) {
         if (requestedRows > 50000) {
           return json({ success: false, message: '一度に復元できるレコード数は50,000件までです。' }, 413);
         }
+        for (const row of tableData.rows) {
+          if (row && typeof row === 'object' && !Array.isArray(row) &&
+              Object.prototype.hasOwnProperty.call(row, 'club_id')) {
+            legacyClubIds.add(String(row.club_id));
+          }
+        }
+        if (legacyClubIds.size > 1) {
+          return json(
+            { success: false, message: '複数クラブのデータが混在する旧バックアップは復元できません。クラブごとに分けてください。' },
+            400
+          );
+        }
+        if (legacyTables.has(tableName)) {
+          if (tableData.rows.length > 0) {
+            const message = tableName === 'clubs'
+              ? '旧クラブ管理テーブルにはパスワード情報が含まれるため復元できません。'
+              : '旧ページビュー補助テーブルにデータがあります。新しい形式でバックアップを作成してください。';
+            return json({ success: false, message }, 400);
+          }
+          continue;
+        }
+        if (!currentTableMap.has(tableName)) {
+          return json(
+            { success: false, message: `テーブル「${tableName}」は復元先にありません。復元先の環境を確認してください。` },
+            400
+          );
+        }
+        importTableNames.push(tableName);
+      }
+      if (importTableNames.length === 0) {
+        return json({ success: false, message: '復元できるデータテーブルがありません。' }, 400);
       }
 
       let idMaps;
       try {
-        idMaps = await buildTenantImportIdMaps(runtimeEnv.DB, backup.tables, currentTableMap, tenantId);
+        const importTables = Object.fromEntries(importTableNames.map((name) => [name, backup.tables[name]]));
+        idMaps = await buildTenantImportIdMaps(runtimeEnv.DB, importTables, currentTableMap, tenantId);
       } catch (error) {
         if (!(error instanceof BackupInputError)) throw error;
         return json({ success: false, message: error.message }, 400);
       }
-      const schemaStatements = [];
       const indexStatements = [];
       const deleteStatements = [];
       const insertStatements = [];
       let totalRows = 0;
       const restoredCounts = {};
 
-      for (const tableName of backupTableNames) {
+      for (const tableName of importTableNames) {
         const tableData = backup.tables[tableName];
         const currentTable = currentTableMap.get(tableName);
         if (
@@ -1915,20 +1938,24 @@ export async function onRequest(context) {
         }
 
         const backupColumnNames = tableData.columns;
-        const currentColumns = currentTable?.columns || [];
-        const compatibleColumns =
-          backupColumnNames.length === currentColumns.length &&
-          backupColumnNames.every((column, index) => column === currentColumns[index]);
-        const compatibleLegacyColumns =
-          currentColumns.length === backupColumnNames.length + 1 &&
-          currentColumns.includes('tenant_id') &&
-          currentColumns.filter((column) => column !== 'tenant_id').every(
-            (column, index) => column === backupColumnNames[index]
-          );
         if (
           backupColumnNames.some((column) => typeof column !== 'string') ||
           new Set(backupColumnNames).size !== backupColumnNames.length ||
-          (currentTable && !compatibleColumns && !compatibleLegacyColumns)
+          backupColumnNames.includes('tenant_id')
+        ) {
+          return json({ success: false, message: `テーブル「${tableName}」の列構成が正しくありません。` }, 400);
+        }
+        const actualColumnsResult = await env.DB.prepare(
+          `PRAGMA table_info(${quoteSqlIdentifier(tableName)})`
+        ).all();
+        const actualColumns = (actualColumnsResult.results || []).map((column) => String(column.name));
+        const sourceColumns = backupColumnNames.filter((column) => column !== 'club_id');
+        const destinationColumns = actualColumns.filter(
+          (column) => column !== 'tenant_id' && column !== 'club_id'
+        );
+        if (
+          !actualColumns.includes('tenant_id') ||
+          sourceColumns.some((column) => !destinationColumns.includes(column))
         ) {
           return json({ success: false, message: `テーブル「${tableName}」の列構成が正しくありません。` }, 400);
         }
@@ -1936,10 +1963,6 @@ export async function onRequest(context) {
         totalRows += tableData.rows.length;
         if (totalRows > 50000) {
           return json({ success: false, message: '一度に復元できるレコード数は50,000件までです。' }, 413);
-        }
-
-        if (!currentTable) {
-          schemaStatements.push(env.DB.prepare(tableData.schema));
         }
 
         const knownIndexes = new Map((currentTable?.indexes || []).map((index) => [index.name, index.schema]));
@@ -1962,10 +1985,15 @@ export async function onRequest(context) {
           if (!currentIndexSchema) indexStatements.push(env.DB.prepare(index.schema));
         }
 
-        const columns = currentTable?.columns || backupColumnNames;
+        const columns = actualColumns.filter(
+          (column) => column === 'tenant_id' ||
+            (column !== 'club_id' && sourceColumns.includes(column))
+        );
         const quotedTable = quoteSqlIdentifier(tableName);
         const quotedColumns = columns.map(quoteSqlIdentifier).join(', ');
-        deleteStatements.push(env.DB.prepare(`DELETE FROM ${quotedTable}`));
+        deleteStatements.push(
+          env.DB.prepare(`DELETE FROM ${quotedTable} WHERE tenant_id = ?`).bind(tenantId)
+        );
         const rowsPerStatement = Math.max(1, Math.floor(900 / columns.length));
 
         for (let offset = 0; offset < tableData.rows.length; offset += rowsPerStatement) {
@@ -2013,7 +2041,6 @@ export async function onRequest(context) {
       }
 
       const statements = [
-        ...schemaStatements,
         ...deleteStatements,
         ...insertStatements,
         ...indexStatements,
@@ -3277,7 +3304,7 @@ async function getBackupTables(db) {
       name,
       columns: (columnsResult.results || [])
         .map((column) => String(column.name))
-        .filter((column) => column !== 'tenant_id'),
+        .filter((column) => column !== 'tenant_id' && column !== 'club_id'),
       schema: row.sql,
       indexes: (indexesResult.results || []).map((index) => ({
         name: String(index.name),
