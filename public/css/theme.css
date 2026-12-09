@@ -33,6 +33,21 @@ html[data-site-theme="dark"] {
   --site-border: rgba(148, 163, 184, 0.28);
 }
 
+@media (prefers-color-scheme: dark) {
+  html[data-site-theme="system"] {
+    color-scheme: dark;
+    --bulma-scheme-main: #111827;
+    --bulma-scheme-main-bis: #1f2937;
+    --bulma-text: #e5e7eb;
+    --bulma-text-strong: #f9fafb;
+    --bulma-border: #374151;
+    --site-bg: #111827;
+    --site-surface: #1f2937;
+    --site-text: #e5e7eb;
+    --site-border: rgba(148, 163, 184, 0.28);
+  }
+}
+
 html[data-site-font="rounded"] {
   --site-font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Yu Gothic", sans-serif;
 }
@@ -273,6 +288,150 @@ body[data-site-mode="admin"] .admin-sidebar-item:hover {
 body[data-site-mode="admin"] .admin-sidebar-item.is-active {
   background-color: var(--aqua-primary);
   box-shadow: 0 2px 8px color-mix(in srgb, var(--aqua-primary) 28%, transparent);
+}
+
+/* 全サイト共通デザイン・色トークン */
+.hero-aqua.is-default-theme,
+.showcase-hero,
+.studio-hero,
+.work-detail-hero {
+  background: linear-gradient(
+    135deg,
+    var(--aqua-light, #38bdf8) 0%,
+    var(--aqua-primary, #0ea5e9) 55%,
+    var(--aqua-deep, #0284c7) 100%
+  ) !important;
+  color: #ffffff !important;
+  background-size: cover !important;
+  background-position: center !important;
+}
+
+.work-detail-hero.is-tpl-game,
+.work-detail-hero.is-tpl-web,
+.work-detail-hero.is-tpl-tech,
+.work-detail-hero.is-tpl-simple,
+.work-detail-hero.is-tpl-standard {
+  background: linear-gradient(
+    135deg,
+    var(--aqua-light, #38bdf8) 0%,
+    var(--aqua-primary, #0ea5e9) 55%,
+    var(--aqua-deep, #0284c7) 100%
+  ) !important;
+  color: #ffffff !important;
+}
+
+.navbar,
+.blog-nav-container {
+  background: var(--site-bg) !important;
+  border-bottom: 1px solid var(--site-border);
+  color: var(--site-text);
+}
+
+.footer,
+body > footer.footer,
+.site-unified-footer {
+  background: var(--site-surface) !important;
+  color: var(--site-text) !important;
+  border-top: 1px solid var(--site-border);
+  border-radius: 0;
+}
+
+.box,
+.card,
+.notification,
+.filter-settings-box,
+.portal-nav-card,
+.work-card,
+.blog-card,
+.portal-blog-card,
+.sns-link-box,
+.admin-sidebar,
+.modal-card {
+  background-color: var(--bulma-scheme-main, var(--site-bg)) !important;
+  border-radius: var(--site-radius) !important;
+  box-shadow: var(--site-shadow) !important;
+}
+
+.admin-sidebar-item,
+.portal-drawer-link,
+.dropdown-item,
+.tab,
+.button,
+.input,
+.textarea,
+.select select,
+.custom-dropdown-trigger {
+  border-radius: var(--site-radius) !important;
+}
+
+.admin-sidebar-item.is-active,
+.portal-drawer-link.is-active,
+.tabs li.is-active a {
+  background-color: var(--aqua-primary) !important;
+  color: #ffffff !important;
+  border-color: var(--aqua-primary) !important;
+}
+
+.admin-sidebar-item.is-active .icon,
+.portal-drawer-link.is-active .icon,
+.tabs li.is-active a .icon {
+  color: #ffffff !important;
+}
+
+.article-toc-box,
+.easy-switch-box,
+.filter-settings-box,
+.resize-option-card:has(input:checked),
+.dropzone-area.is-dragover {
+  background-color: color-mix(in srgb, var(--aqua-primary) 8%, var(--site-bg)) !important;
+  border-color: color-mix(in srgb, var(--aqua-primary) 38%, var(--site-border)) !important;
+}
+
+.dropzone-area,
+.resize-option-card,
+.admin-sidebar,
+.portal-drawer,
+.modal-card,
+.table-container,
+.custom-dropdown-menu,
+.button,
+.input,
+.textarea,
+.select select {
+  border-radius: var(--site-radius) !important;
+}
+
+.article-content-body th,
+.blog-preview-surface th,
+.work-detail-body th,
+.news-detail-body th {
+  background: color-mix(in srgb, var(--aqua-primary) 12%, var(--site-bg)) !important;
+}
+
+.article-toc-box,
+.article-content-body a,
+.blog-preview-surface a,
+.work-detail-body a,
+.news-detail-body a,
+.rich-content a {
+  color: var(--aqua-deep) !important;
+}
+
+.table,
+.table td,
+.table th {
+  background-color: var(--site-bg) !important;
+  color: var(--site-text) !important;
+  border-color: var(--site-border) !important;
+}
+
+.input,
+.textarea,
+.select select,
+.custom-dropdown-trigger {
+  background-color: var(--bulma-scheme-main, var(--site-bg)) !important;
+  color: var(--site-text) !important;
+  border-color: var(--site-border) !important;
 }
 
 @media screen and (max-width: 768px) {
