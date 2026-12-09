@@ -1,6 +1,18 @@
 import { DEFAULT_TENANT_ID, ensurePlatformSchema } from './tenant.js';
 
 // functions/_middleware.js
+const TENANT_DIRECTORY_PATHS = new Set([
+  '/portal',
+  '/portal/schedule',
+  '/portal/works',
+  '/portal/work',
+  '/portal/blog',
+  '/portal/blog-editor',
+  '/portal/forms',
+  '/blog',
+  '/blog/post',
+]);
+
 function escapeHtmlAttr(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -340,11 +352,13 @@ function tenantAssetPath(value, tenantPrefix) {
   const suffixIndex = rawValue.search(/[?#]/);
   const pathname = suffixIndex < 0 ? rawValue : rawValue.slice(0, suffixIndex);
   const suffix = suffixIndex < 0 ? '' : rawValue.slice(suffixIndex);
-  const normalizedPath = pathname === '/portal'
-    ? '/portal/'
-    : tenantPrefix && pathname === `${tenantPrefix}/portal`
-      ? `${tenantPrefix}/portal/`
-      : pathname;
+  const sitePath = pathname.startsWith(`${tenantPrefix}/`)
+    ? pathname.slice(tenantPrefix.length)
+    : pathname;
+  const normalizedSitePath = TENANT_DIRECTORY_PATHS.has(sitePath)
+    ? `${sitePath}/`
+    : sitePath;
+  const normalizedPath = `${tenantPrefix}${normalizedSitePath}`;
   if (!tenantPrefix || normalizedPath === tenantPrefix ||
       normalizedPath.startsWith(`${tenantPrefix}/`)) {
     return `${normalizedPath}${suffix}`;

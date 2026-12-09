@@ -999,15 +999,15 @@ function renderBlogPostArticle(post) {
   // 部員限定記事の場合は「一覧へ戻る」リンクをポータルブログ一覧に向ける
   if (post.visibility !== 'public') {
     const navBackLink = document.getElementById('nav-back-blog-link');
-    if (navBackLink) navBackLink.href = '/portal/blog';
+    if (navBackLink) navBackLink.href = window.tenantPath('/portal/blog/');
     const footerBackLink = document.getElementById('footer-back-blog-btn');
-    if (footerBackLink) footerBackLink.href = '/portal/blog';
+    if (footerBackLink) footerBackLink.href = window.tenantPath('/portal/blog/');
   }
 
   // 幹部ログイン済みなら編集ボタンを表示
   if (getSavedAdminTokenForPost()) {
     const editBtn = document.getElementById('btn-edit-this-post');
-    editBtn.href = `/portal/blog-editor?id=${encodeURIComponent(post.id)}`;
+    editBtn.href = window.tenantPath(`/portal/blog-editor/?id=${encodeURIComponent(post.id)}`);
     editBtn.classList.remove('hidden');
   }
 

@@ -649,7 +649,7 @@ const ADMIN_TOUR_STEPS = {
       },
     },
     {
-      element: '#tab-blog a[href="/portal/blog-editor"]',
+      element: '#tab-blog a[href$="/portal/blog-editor/"]',
       popover: {
         title: '新規ブログ記事の作成',
         description:

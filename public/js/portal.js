@@ -385,7 +385,7 @@ async function loadHomeSchedule() {
 
         return `
           <div class="column is-4">
-            <a class="portal-schedule-stack-link ${items.length > 1 ? 'has-multiple' : ''}" href="/portal/schedule/?date=${encodeURIComponent(iso)}"
+            <a class="portal-schedule-stack-link ${items.length > 1 ? 'has-multiple' : ''}" href="${window.tenantPath(`/portal/schedule/?date=${encodeURIComponent(iso)}`)}"
               aria-label="${escapeHtml(dateLabel)}の予定詳細を開く（${items.length}件）"
               style="--schedule-accent: ${escapeHtml(accent)};">
               <div class="portal-schedule-stack-card">
@@ -1437,7 +1437,7 @@ function renderWorks() {
         .filter(Boolean);
       const borderColor = w.attribute_color || '#38bdf8';
       const hasUrl = Boolean(w.url && w.url.trim());
-      const detailUrl = `/portal/work?id=${w.id}`;
+      const detailUrl = window.tenantPath(`/portal/work/?id=${encodeURIComponent(w.id)}`);
       return `
       <div class="column is-12-tablet is-6-desktop is-4-desktop">
         <div class="box work-card" style="border-top-color: ${escapeHtml(borderColor)};">
@@ -2273,7 +2273,7 @@ function renderPortalPublishedGrid(posts) {
       <div class="column is-12">
         <div class="box has-text-centered py-6">
           <p class="has-text-grey mb-3">表示できる公開記事がまだありません。</p>
-          <a href="/portal/blog-editor" class="button is-info is-small">最初の記事を書いてみる</a>
+          <a href="${window.tenantPath('/portal/blog-editor/')}" class="button is-info is-small">最初の記事を書いてみる</a>
         </div>
       </div>
     `;
@@ -2353,7 +2353,7 @@ function renderPortalPublishedGrid(posts) {
                   <span class="is-size-7 has-text-grey">
                     <i class="fa-solid fa-pen-nib mr-1"></i>${escapeHtml(p.author)}
                   </span>
-                  <a href="/blog/post?id=${encodeURIComponent(p.id)}" class="button is-small is-info is-light">
+                  <a href="${window.tenantPath(`/blog/post/?id=${encodeURIComponent(p.id)}`)}" class="button is-small is-info is-light">
                     <span>記事を読む</span>
                     <span class="icon is-small"><i class="fa-solid fa-arrow-right"></i></span>
                   </a>
@@ -2375,7 +2375,7 @@ function renderPortalBlogDrafts() {
     container.innerHTML = `
       <div class="box has-text-centered py-6">
         <p class="has-text-grey mb-3">現在、下書きや承認待ちの記事はありません。</p>
-        <a href="/portal/blog-editor" class="button is-info is-small">新しい記事を執筆する</a>
+        <a href="${window.tenantPath('/portal/blog-editor/')}" class="button is-info is-small">新しい記事を執筆する</a>
       </div>
     `;
     return;
@@ -2411,7 +2411,7 @@ function renderPortalBlogDrafts() {
               </div>
             </div>
             <div class="level-right">
-              <a href="/portal/blog-editor?id=${encodeURIComponent(p.id)}" class="button is-info is-small">
+              <a href="${window.tenantPath(`/portal/blog-editor/?id=${encodeURIComponent(p.id)}`)}" class="button is-info is-small">
                 <span class="icon is-small"><i class="fa-solid fa-pen"></i></span>
                 <span>編集を続ける</span>
               </a>

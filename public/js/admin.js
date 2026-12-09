@@ -2205,9 +2205,13 @@ async function restoreDatabaseBackup() {
   const legacyClubSelect = document.getElementById('database-backup-club-select');
   const file = input?.files?.[0];
   if (!file || !restoreButton || restoreButton.disabled) return;
+  const selectedClubName = legacyClubSelect?.selectedOptions?.[0]?.textContent;
+  const targetDescription = selectedClubName
+    ? `（旧バックアップの「${selectedClubName}」のデータを使用）`
+    : '';
   if (
     !window.confirm(
-      '選択したバックアップで、このクラブの該当データを置き換えます。現在のクラブデータは失われます。続行しますか？'
+      `選択したバックアップで、このクラブの該当データを置き換えます${targetDescription}。現在のクラブデータは失われます。続行しますか？`
     )
   ) {
     return;
@@ -4426,7 +4430,7 @@ function renderAdminBlogTable() {
     container.innerHTML = `
       <div class="has-text-centered py-5">
         <p class="has-text-grey mb-3">該当するブログ記事はありません。</p>
-        <a href="/portal/blog-editor" class="button is-small is-info">新しい記事を作成する</a>
+        <a href="${window.tenantPath('/portal/blog-editor/')}" class="button is-small is-info">新しい記事を作成する</a>
       </div>
     `;
     return;
@@ -4476,7 +4480,7 @@ function renderAdminBlogTable() {
                   </td>
                   <td>
                     <div class="has-text-weight-bold mb-1">
-                      <a href="/blog/post?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">
+                      <a href="${window.tenantPath(`/blog/post/?id=${encodeURIComponent(p.id)}`)}" target="_blank" rel="noopener">
                         ${escapeHtml(p.title)}
                       </a>
                     </div>
@@ -4548,7 +4552,7 @@ function renderAdminBlogTable() {
                         <span class="icon is-small"><i class="fa-solid fa-thumbtack"></i></span>
                       </button>
                       <a
-                        href="/portal/blog-editor?id=${encodeURIComponent(p.id)}"
+                        href="${window.tenantPath(`/portal/blog-editor/?id=${encodeURIComponent(p.id)}`)}"
                         class="button is-info is-light"
                         title="エディタで本文・タグ・画像を編集"
                       >

@@ -7,6 +7,17 @@ let confirmModalResolver = null;
 let savedEditorRange = null;
 
 const tenantPrefix = String(window.__PORTAL_TENANT_PREFIX__ || '').replace(/\/+$/, '');
+const tenantDirectoryPaths = new Set([
+  '/portal',
+  '/portal/schedule',
+  '/portal/works',
+  '/portal/work',
+  '/portal/blog',
+  '/portal/blog-editor',
+  '/portal/forms',
+  '/blog',
+  '/blog/post',
+]);
 const tenantStorageKey = (key) =>
   tenantPrefix ? `${key}_${tenantPrefix.slice(1)}` : key;
 window.tenantStorageKey = tenantStorageKey;
@@ -23,11 +34,15 @@ function tenantPath(path) {
   const suffixIndex = value.search(/[?#]/);
   const pathname = suffixIndex < 0 ? value : value.slice(0, suffixIndex);
   const suffix = suffixIndex < 0 ? '' : value.slice(suffixIndex);
-  const normalizedPath = pathname === '/portal'
-    ? '/portal/'
-    : tenantPrefix && pathname === `${tenantPrefix}/portal`
-      ? `${tenantPrefix}/portal/`
-      : pathname;
+  const sitePath = tenantPrefix && pathname.startsWith(`${tenantPrefix}/`)
+    ? pathname.slice(tenantPrefix.length)
+    : pathname;
+  const normalizedSitePath = tenantDirectoryPaths.has(sitePath)
+    ? `${sitePath}/`
+    : sitePath;
+  const normalizedPath = tenantPrefix
+    ? `${tenantPrefix}${normalizedSitePath}`
+    : normalizedSitePath;
   if (!tenantPrefix || normalizedPath === tenantPrefix ||
       normalizedPath.startsWith(`${tenantPrefix}/`)) {
     return `${normalizedPath}${suffix}`;
