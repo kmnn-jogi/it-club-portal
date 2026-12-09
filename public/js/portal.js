@@ -227,6 +227,8 @@ function formatRichContent(rawHtml) {
 // =============================================================
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (!document.getElementById('site-lock-screen') ||
+      !document.getElementById('main-app-container')) return;
   const ok = await requirePortalAuth({ inlineLock: true });
   if (ok) {
     await enterPortalHome();
@@ -558,6 +560,7 @@ let currentWeekStart = getSundayOfDate(new Date()); // 週間表示の開始日�
 let currentScheduleView = 'calendar'; // 'calendar' | 'week' | 'list'
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (!document.getElementById('schedule-hero-section')) return;
   if (!(await requirePortalAuth())) return;
   document.getElementById('main-app-container')?.classList.remove('hidden');
 
@@ -1189,6 +1192,7 @@ window.openScheduleDayDetail = openScheduleDayDetail;
 let pendingWorkRequestsCache = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (!document.getElementById('works-hero-section')) return;
   if (!(await requirePortalAuth())) return;
   document.getElementById('main-app-container')?.classList.remove('hidden');
 
@@ -1743,6 +1747,7 @@ async function submitWorkRequest() {
 // =============================================================
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (!document.getElementById('work-detail-hero')) return;
   if (!(await requirePortalAuth())) return;
   document.getElementById('main-app-container')?.classList.remove('hidden');
 
@@ -1835,6 +1840,7 @@ function renderWorkDetail(workId) {
 // =============================================================
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (!document.getElementById('forms-hero-section')) return;
   if (!(await requirePortalAuth())) return;
   document.getElementById('main-app-container')?.classList.remove('hidden');
 
@@ -1959,6 +1965,7 @@ let portalPublishedPosts = [];
 let portalDraftPosts = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (!document.getElementById('portal-blog-published-grid')) return;
   if (!(await requirePortalAuth())) return;
   document.getElementById('main-app-container')?.classList.remove('hidden');
 
