@@ -323,10 +323,9 @@ async function loadHomeSchedule() {
       .map(
         (item, idx) => `
       <div class="column is-4">
-        <div class="box schedule-card" style="border-top: 4px solid ${escapeHtml(item.sourceColor || '#0ea5e9')};">
+        <div class="box schedule-card" style="border-left: 5px solid ${escapeHtml(item.sourceColor || '#0ea5e9')};">
           <div class="mb-2">
             <span class="tag is-info is-light mr-1">${idx === 0 ? '次回活動' : `第${idx + 1}回`}</span>
-            ${item.sourceName ? `<span class="tag has-text-white" style="background-color: ${escapeHtml(item.sourceColor || '#0ea5e9')};">${escapeHtml(item.sourceName)}</span>` : ''}
           </div>
           <p class="title is-4 mb-1">${escapeHtml(item.date)}</p>
           <p class="subtitle is-6 has-text-grey mb-2">
@@ -867,8 +866,8 @@ function renderScheduleCalendar() {
     const badgesHtml = dayEvents
       .map((ev) => {
         const bgColor = ev.color || '#0ea5e9';
-        const shortLabel = ev.calendarName
-          ? `${ev.calendarName}${ev.time ? ' ' + ev.time : ''}`
+        const shortLabel = ev.title
+          ? `${ev.time ? ev.time + ' ' : ''}${ev.title}`
           : ev.time || '活動あり';
         return `<span class="schedule-cal-badge" style="background-color: ${escapeHtml(bgColor)};">${escapeHtml(shortLabel)}</span>`;
       })
@@ -1115,20 +1114,48 @@ function renderScheduleList() {
     return;
   }
 
-  container.innerHTML = filtered
-    .map((item, idx) => {
-      const iso = normalizeIsoDate(item);
-      const badgeColor = item.color || '#0ea5e9';
+  const groups = new Map();
+  filtered.forEach((item) => {
+    const iso = normalizeIsoDate(item);
+    if (!iso) return;
+    if (!groups.has(iso)) groups.set(iso, []);
+    groups.get(iso).push(item);
+  });
+
+  const sortedIsoDates = Array.from(groups.keys()).sort();
+  container.innerHTML = sortedIsoDates
+    .map((iso) => {
+      const items = groups.get(iso);
+      const [y, m, d] = iso.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const dateLabel = `${y}年${m}月${d}日（${['日', '月', '火', '水', '木', '金', '土'][dateObj.getDay()]}）`;
+      const cards = items
+        .map((item) => {
+          const badgeColor = item.color || '#0ea5e9';
+          const extras = (Array.isArray(item.extras) ? item.extras : [])
+            .filter((ex) => ex && ex.label && String(ex.value || '').trim())
+            .slice(0, 3)
+            .map((ex) => `<span class="tag is-light is-small mr-1 mb-1">${escapeHtml(ex.label)}：${escapeHtml(String(ex.value).trim())}</span>`)
+            .join('');
+          return `
+            <div class="box schedule-card mb-3" style="border-left: 5px solid ${escapeHtml(badgeColor)}; cursor: pointer;" onclick="openScheduleDayDetail('${escapeHtml(iso)}')">
+              ${item.calendarName ? `<span class="tag is-light mb-2" style="color:${escapeHtml(badgeColor)};">${escapeHtml(item.calendarName)}</span>` : ''}
+              <p class="title is-5 mb-1">${escapeHtml(item.title || item.date || '活動予定')}</p>
+              <p class="subtitle is-6 has-text-grey mb-2">
+                <span class="icon is-small mr-1"><i class="fa-regular fa-clock"></i></span>
+                ${escapeHtml(item.time || '終日・時間未定')}
+              </p>
+              ${extras}
+            </div>
+          `;
+        })
+        .join('');
       return `
-        <div class="column is-12-tablet is-6-desktop is-4-desktop">
-          <div class="box schedule-card" style="border-left-color: ${escapeHtml(badgeColor)}; cursor: pointer;" onclick="openScheduleDayDetail('${escapeHtml(iso)}')">
-            <span class="tag is-info is-light mb-2">${escapeHtml(item.calendarName || (idx === 0 ? '次回活動' : `第${idx + 1}回`))}</span>
-            <p class="title is-4 mb-1">${escapeHtml(item.date)}</p>
-            <p class="subtitle is-6 has-text-grey mb-0">
-              <span class="icon is-small mr-1"><i class="fa-regular fa-clock"></i></span>
-              ${escapeHtml(item.time)}
-            </p>
-          </div>
+        <div class="column is-12">
+          <section class="mb-2">
+            <h2 class="title is-5 mb-3">${escapeHtml(dateLabel)}</h2>
+            ${cards}
+          </section>
         </div>
       `;
     })

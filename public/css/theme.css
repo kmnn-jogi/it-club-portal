@@ -213,6 +213,34 @@ body[data-site-mode="admin"] .navbar {
   border-color: var(--aqua-primary) !important;
 }
 
+.button.is-info:not(.is-light):not(.is-outlined),
+.button.is-primary:not(.is-light):not(.is-outlined),
+.button.is-link:not(.is-light):not(.is-outlined) {
+  color: #ffffff !important;
+}
+
+.button.is-info.is-light,
+.button.is-primary.is-light,
+.button.is-link.is-light {
+  color: var(--aqua-deep, var(--aqua-primary)) !important;
+  background-color: color-mix(in srgb, var(--aqua-primary) 12%, var(--site-bg)) !important;
+  border-color: color-mix(in srgb, var(--aqua-primary) 35%, var(--site-border)) !important;
+}
+
+.button.is-info.is-outlined,
+.button.is-primary.is-outlined,
+.button.is-link.is-outlined {
+  color: var(--aqua-deep, var(--aqua-primary)) !important;
+  background: transparent !important;
+  border-color: var(--aqua-primary) !important;
+}
+
+.tag.is-info.is-light,
+.notification.is-info.is-light {
+  color: var(--aqua-deep, var(--aqua-primary)) !important;
+  background-color: color-mix(in srgb, var(--aqua-primary) 12%, var(--site-bg)) !important;
+}
+
 .button.is-link,
 .button.is-primary {
   background-color: var(--site-primary-dark) !important;
@@ -295,12 +323,7 @@ body[data-site-mode="admin"] .admin-sidebar-item.is-active {
 .showcase-hero,
 .studio-hero,
 .work-detail-hero {
-  background: linear-gradient(
-    135deg,
-    var(--aqua-light, #38bdf8) 0%,
-    var(--aqua-primary, #0ea5e9) 55%,
-    var(--aqua-deep, #0284c7) 100%
-  ) !important;
+  background: var(--aqua-primary, #0ea5e9) !important;
   color: #ffffff !important;
   background-size: cover !important;
   background-position: center !important;
@@ -311,12 +334,7 @@ body[data-site-mode="admin"] .admin-sidebar-item.is-active {
 .work-detail-hero.is-tpl-tech,
 .work-detail-hero.is-tpl-simple,
 .work-detail-hero.is-tpl-standard {
-  background: linear-gradient(
-    135deg,
-    var(--aqua-light, #38bdf8) 0%,
-    var(--aqua-primary, #0ea5e9) 55%,
-    var(--aqua-deep, #0284c7) 100%
-  ) !important;
+  background: var(--aqua-primary, #0ea5e9) !important;
   color: #ffffff !important;
 }
 
@@ -350,6 +368,30 @@ body > footer.footer,
   background-color: var(--bulma-scheme-main, var(--site-bg)) !important;
   border-radius: var(--site-radius) !important;
   box-shadow: var(--site-shadow) !important;
+}
+
+.schedule-card {
+  border-left: 5px solid var(--aqua-primary) !important;
+  border-top: 0 !important;
+  border-right: 0 !important;
+  border-bottom: 0 !important;
+  background-color: var(--bulma-scheme-main, var(--site-bg)) !important;
+  border-radius: var(--site-radius) !important;
+  box-shadow: var(--site-shadow) !important;
+}
+
+.schedule-cal-cell,
+.schedule-cal-badge,
+.week-grid-day-head,
+.week-grid-allday-cell {
+  border-radius: var(--site-radius);
+}
+
+.schedule-cal-cell:hover,
+.schedule-cal-cell.is-today {
+  border-color: var(--aqua-primary) !important;
+  background-color: color-mix(in srgb, var(--aqua-primary) 8%, var(--site-bg)) !important;
+  color: var(--aqua-deep, var(--aqua-primary)) !important;
 }
 
 .admin-sidebar-item,
@@ -425,6 +467,52 @@ body > footer.footer,
   border-color: var(--site-border) !important;
 }
 
+.rich-content,
+.news-detail-body,
+.blog-article-body,
+.work-detail-body,
+.blog-preview-surface,
+.article-content-body {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.rich-content table,
+.news-detail-body table,
+.blog-article-body table,
+.work-detail-body table,
+.blog-preview-surface table,
+.article-content-body table,
+.table {
+  width: 100%;
+  max-width: 100%;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.rich-content th,
+.rich-content td,
+.news-detail-body th,
+.news-detail-body td,
+.blog-article-body th,
+.blog-article-body td,
+.work-detail-body th,
+.work-detail-body td,
+.blog-preview-surface th,
+.blog-preview-surface td,
+.article-content-body th,
+.article-content-body td,
+.table th,
+.table td {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  vertical-align: top;
+}
+
 .input,
 .textarea,
 .select select,
@@ -471,5 +559,28 @@ body > footer.footer,
 
   .table-container {
     border-radius: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .schedule-cal-grid {
+    gap: 2px;
+  }
+
+  .schedule-cal-cell {
+    min-height: 64px;
+    padding: 3px;
+  }
+
+  .schedule-cal-badge {
+    max-width: 100%;
+    font-size: 0.58rem;
+    line-height: 1.2;
+    padding: 1px 2px;
+  }
+
+  #schedule-page-list > .column {
+    padding-left: 0;
+    padding-right: 0;
   }
 }
