@@ -2020,7 +2020,7 @@ export async function onRequest(context) {
         deleteStatements.push(
           env.DB.prepare(`DELETE FROM ${quotedTable} WHERE tenant_id = ?`).bind(tenantId)
         );
-        const rowsPerStatement = Math.max(1, Math.floor(900 / columns.length));
+        const rowsPerStatement = Math.max(1, Math.floor(400 / columns.length));
 
         for (let offset = 0; offset < tableData.rows.length; offset += rowsPerStatement) {
           const rowChunk = tableData.rows.slice(offset, offset + rowsPerStatement);
