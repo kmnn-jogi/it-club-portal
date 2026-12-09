@@ -268,10 +268,26 @@ async function unlockSite() {
 
     // サブページからリダイレクトされてきた場合は元のURLへ戻す
     const redirect = new URLSearchParams(window.location.search).get('redirect');
-    const tenantPrefix = window.__PORTAL_TENANT_PREFIX__ || '';
-    if (redirect && (redirect.startsWith(`${tenantPrefix}/portal`) || redirect.startsWith('/portal'))) {
-      window.location.replace(redirect);
-      return;
+    if (redirect) {
+      try {
+        const redirectUrl = new URL(redirect, window.location.origin);
+        const tenantPrefix = String(window.__PORTAL_TENANT_PREFIX__ || '').replace(/\/+$/, '');
+        const isPortalPath =
+          redirectUrl.origin === window.location.origin &&
+          (redirectUrl.pathname === '/portal' ||
+            redirectUrl.pathname.startsWith('/portal/') ||
+            (tenantPrefix &&
+              (redirectUrl.pathname === `${tenantPrefix}/portal` ||
+                redirectUrl.pathname.startsWith(`${tenantPrefix}/portal/`))));
+        if (isPortalPath) {
+          window.location.replace(
+            `${window.tenantPath(redirectUrl.pathname)}${redirectUrl.search}${redirectUrl.hash}`
+          );
+          return;
+        }
+      } catch (_) {
+        // Ignore invalid redirect values and continue to the portal home.
+      }
     }
 
     renderPortalShell();

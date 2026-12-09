@@ -1864,6 +1864,9 @@ export async function onRequest(context) {
       const backupTableNames = Object.keys(backup.tables).sort();
       const importTableNames = [];
       const legacyClubIds = new Set();
+      const requestedLegacyClubId = backup.restoreClubId === undefined || backup.restoreClubId === null
+        ? ''
+        : String(backup.restoreClubId);
       let requestedRows = 0;
       for (const tableName of backupTableNames) {
         const tableData = backup.tables[tableName];
@@ -1877,26 +1880,22 @@ export async function onRequest(context) {
         }
         for (const row of tableData.rows) {
           if (row && typeof row === 'object' && !Array.isArray(row) &&
-              Object.prototype.hasOwnProperty.call(row, 'club_id')) {
+              row.club_id !== undefined && row.club_id !== null && String(row.club_id)) {
             legacyClubIds.add(String(row.club_id));
           }
         }
-        if (legacyClubIds.size > 1) {
-          return json(
-            { success: false, message: '複数クラブのデータが混在する旧バックアップは復元できません。クラブごとに分けてください。' },
-            400
-          );
-        }
+        if (tableName === 'clubs') continue;
         if (legacyTables.has(tableName)) {
           if (tableData.rows.length > 0) {
-            const message = tableName === 'clubs'
-              ? '旧クラブ管理テーブルにはパスワード情報が含まれるため復元できません。'
-              : '旧ページビュー補助テーブルにデータがあります。新しい形式でバックアップを作成してください。';
-            return json({ success: false, message }, 400);
+            return json(
+              { success: false, message: '旧ページビュー補助テーブルにデータがあります。ページビューを含む通常のバックアップを使用してください。' },
+              400
+            );
           }
           continue;
         }
         if (!currentTableMap.has(tableName)) {
+          if (tableData.rows.length === 0) continue;
           return json(
             { success: false, message: `テーブル「${tableName}」は復元先にありません。復元先の環境を確認してください。` },
             400
@@ -1904,13 +1903,40 @@ export async function onRequest(context) {
         }
         importTableNames.push(tableName);
       }
+      if (legacyClubIds.size > 1 && !requestedLegacyClubId) {
+        return json(
+          { success: false, message: '旧バックアップに複数クラブのデータがあります。復元するクラブを選択してください。' },
+          400
+        );
+      }
+      if (
+        requestedLegacyClubId &&
+        (legacyClubIds.size === 0 || !legacyClubIds.has(requestedLegacyClubId))
+      ) {
+        return json({ success: false, message: '選択した旧クラブがバックアップ内にありません。' }, 400);
+      }
+      const selectedLegacyClubId = requestedLegacyClubId ||
+        (legacyClubIds.size === 1 ? legacyClubIds.values().next().value : '');
+      const importTables = Object.fromEntries(
+        importTableNames.map((name) => {
+          const tableData = backup.tables[name];
+          const rows = selectedLegacyClubId
+            ? tableData.rows.filter((row) =>
+                !row || typeof row !== 'object' || Array.isArray(row) ||
+                !Object.prototype.hasOwnProperty.call(row, 'club_id') ||
+                row.club_id === undefined || row.club_id === null ||
+                String(row.club_id) === selectedLegacyClubId
+              )
+            : tableData.rows;
+          return [name, { ...tableData, rows }];
+        })
+      );
       if (importTableNames.length === 0) {
         return json({ success: false, message: '復元できるデータテーブルがありません。' }, 400);
       }
 
       let idMaps;
       try {
-        const importTables = Object.fromEntries(importTableNames.map((name) => [name, backup.tables[name]]));
         idMaps = await buildTenantImportIdMaps(runtimeEnv.DB, importTables, currentTableMap, tenantId);
       } catch (error) {
         if (!(error instanceof BackupInputError)) throw error;
@@ -1923,7 +1949,7 @@ export async function onRequest(context) {
       const restoredCounts = {};
 
       for (const tableName of importTableNames) {
-        const tableData = backup.tables[tableName];
+        const tableData = importTables[tableName];
         const currentTable = currentTableMap.get(tableName);
         if (
           !tableData ||

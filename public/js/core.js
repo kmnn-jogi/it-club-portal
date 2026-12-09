@@ -19,11 +19,20 @@ const nativeFetch = window.fetch.bind(window);
 
 function tenantPath(path) {
   const value = String(path || '');
-  if (!tenantPrefix || !value.startsWith('/') || value.startsWith('//') ||
-      value === tenantPrefix || value.startsWith(`${tenantPrefix}/`)) {
-    return value;
+  if (!value.startsWith('/') || value.startsWith('//')) return value;
+  const suffixIndex = value.search(/[?#]/);
+  const pathname = suffixIndex < 0 ? value : value.slice(0, suffixIndex);
+  const suffix = suffixIndex < 0 ? '' : value.slice(suffixIndex);
+  const normalizedPath = pathname === '/portal'
+    ? '/portal/'
+    : tenantPrefix && pathname === `${tenantPrefix}/portal`
+      ? `${tenantPrefix}/portal/`
+      : pathname;
+  if (!tenantPrefix || normalizedPath === tenantPrefix ||
+      normalizedPath.startsWith(`${tenantPrefix}/`)) {
+    return `${normalizedPath}${suffix}`;
   }
-  return `${tenantPrefix}${value}`;
+  return `${tenantPrefix}${normalizedPath}${suffix}`;
 }
 
 function tenantApiUrl(input, init) {
@@ -63,10 +72,9 @@ function rewriteTenantDomUrls(root = document) {
   for (const node of nodes) {
     for (const attribute of ['href', 'src', 'action']) {
       const value = node.getAttribute(attribute);
-      if (value && value.startsWith('/') && !value.startsWith('//') &&
-          value !== tenantPrefix && !value.startsWith(`${tenantPrefix}/`)) {
-        node.setAttribute(attribute, tenantPath(value));
-      }
+      if (!value || !value.startsWith('/') || value.startsWith('//')) continue;
+      const tenantValue = tenantPath(value);
+      if (tenantValue !== value) node.setAttribute(attribute, tenantValue);
     }
   }
 }

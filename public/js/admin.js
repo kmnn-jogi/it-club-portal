@@ -1358,8 +1358,9 @@ async function shareAnnouncement(id) {
   const target = (appData.announcements || []).find((a) => Number(a.id) === Number(id));
   if (!target) return;
 
-  const shareUrl = `${window.location.origin}/portal?news=${target.id}`;
-  const shareText = `新しいお知らせを投稿しました！\n【${target.title}】\n${shareUrl}`;
+  const shareUrl = new URL(window.tenantPath('/portal/'), window.location.origin);
+  shareUrl.searchParams.set('news', String(target.id));
+  const shareText = `新しいお知らせを投稿しました！\n【${target.title}】\n${shareUrl.toString()}`;
 
   if (navigator.share) {
     try {
@@ -2066,16 +2067,52 @@ async function loadSystemInfo() {
   }
 }
 
+function getLegacyBackupClubOptions(backup) {
+  const clubIds = new Set();
+  for (const table of Object.values(backup.tables || {})) {
+    for (const row of table?.rows || []) {
+      if (row && typeof row === 'object' && !Array.isArray(row) &&
+          row.club_id !== undefined && row.club_id !== null && String(row.club_id)) {
+        clubIds.add(String(row.club_id));
+      }
+    }
+  }
+
+  const clubsTable = backup.tables?.clubs;
+  const clubsById = new Map(
+    (clubsTable?.rows || [])
+      .filter((row) => row && typeof row === 'object' && !Array.isArray(row))
+      .map((row) => [
+        String(row.id),
+        String(row.display_name || row.name || row.slug || `旧クラブ ${row.id}`),
+      ])
+  );
+  return Array.from(clubIds, (id) => ({
+    id,
+    name: clubsById.get(id) || `旧クラブ ${id}`,
+  })).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+}
+
+function handleLegacyBackupClubChange() {
+  const select = document.getElementById('database-backup-club-select');
+  const restoreButton = document.getElementById('database-backup-restore-btn');
+  if (select && restoreButton) restoreButton.disabled = !select.value;
+}
+
 async function updateDatabaseBackupFileLabel() {
   const input = document.getElementById('database-backup-file');
   const label = document.getElementById('database-backup-file-label');
   const restoreButton = document.getElementById('database-backup-restore-btn');
   const status = document.getElementById('database-backup-status');
+  const legacyClubField = document.getElementById('database-backup-club-field');
+  const legacyClubSelect = document.getElementById('database-backup-club-select');
   const file = input?.files?.[0];
   if (!label || !restoreButton || !status) return;
 
   restoreButton.disabled = true;
   status.textContent = '';
+  legacyClubField?.classList.add('hidden');
+  if (legacyClubSelect) legacyClubSelect.innerHTML = '';
   if (!file) {
     label.textContent = 'ファイルが選択されていません。';
     return;
@@ -2108,8 +2145,24 @@ async function updateDatabaseBackupFileLabel() {
       throw new Error('テーブルデータの形式が正しくありません。');
     }
 
+    const legacyClubs = getLegacyBackupClubOptions(backup);
+    if (legacyClubs.length > 1) {
+      if (!legacyClubField || !legacyClubSelect) {
+        throw new Error('複数クラブのバックアップを選択できません。');
+      }
+      legacyClubSelect.innerHTML = [
+        '<option value="">復元するクラブを選択してください</option>',
+        ...legacyClubs.map((club) =>
+          `<option value="${escapeHtml(club.id)}">${escapeHtml(club.name)}</option>`
+        ),
+      ].join('');
+      legacyClubField.classList.remove('hidden');
+      status.textContent = '旧バックアップに複数クラブのデータがあります。復元するクラブを選んでください。';
+    } else {
+      restoreButton.disabled = false;
+    }
+
     label.textContent = `${file.name}（${tableNames.length}テーブル / ${totalRows.toLocaleString()}件）`;
-    restoreButton.disabled = false;
   } catch (error) {
     label.textContent = file.name;
     status.textContent = error instanceof SyntaxError ? 'JSONファイルを読み取れません。' : error.message;
@@ -2149,11 +2202,12 @@ async function restoreDatabaseBackup() {
   const input = document.getElementById('database-backup-file');
   const restoreButton = document.getElementById('database-backup-restore-btn');
   const status = document.getElementById('database-backup-status');
+  const legacyClubSelect = document.getElementById('database-backup-club-select');
   const file = input?.files?.[0];
   if (!file || !restoreButton || restoreButton.disabled) return;
   if (
     !window.confirm(
-      '選択したバックアップで、このデータベースの全テーブルを置き換えます。現在のデータは失われます。続行しますか？'
+      '選択したバックアップで、このクラブの該当データを置き換えます。現在のクラブデータは失われます。続行しますか？'
     )
   ) {
     return;
@@ -2164,10 +2218,12 @@ async function restoreDatabaseBackup() {
   if (status) status.textContent = 'バックアップを検証して復元しています...';
 
   try {
+    const backup = JSON.parse(await file.text());
+    if (legacyClubSelect?.value) backup.restoreClubId = legacyClubSelect.value;
     const response = await fetch('/api/admin/backup/import', {
       method: 'POST',
       headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
-      body: await file.text(),
+      body: JSON.stringify(backup),
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.success) {
@@ -3369,7 +3425,7 @@ async function saveBioLink() {
 }
 
 function getBioPageFullUrl() {
-  return `${window.location.origin}/links.html`;
+  return new URL(window.tenantPath('/links.html'), window.location.origin).toString();
 }
 
 async function copyBioPageUrl() {

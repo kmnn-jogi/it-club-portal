@@ -292,10 +292,9 @@ export async function onRequest(context) {
           if (!tenantPrefix) return;
           for (const attribute of ['href', 'src', 'action']) {
             const value = el.getAttribute(attribute);
-            if (value && value.startsWith('/') && !value.startsWith('//') &&
-                value !== tenantPrefix && !value.startsWith(`${tenantPrefix}/`)) {
-              el.setAttribute(attribute, `${tenantPrefix}${value}`);
-            }
+            if (!value || !value.startsWith('/') || value.startsWith('//')) continue;
+            const tenantValue = tenantAssetPath(value, tenantPrefix);
+            if (tenantValue !== value) el.setAttribute(attribute, tenantValue);
           }
         },
       })
@@ -336,9 +335,19 @@ export async function onRequest(context) {
 }
 
 function tenantAssetPath(value, tenantPrefix) {
-  if (!tenantPrefix || !value.startsWith('/') || value.startsWith('//') ||
-      value === tenantPrefix || value.startsWith(`${tenantPrefix}/`)) {
-    return value;
+  const rawValue = String(value || '');
+  if (!rawValue.startsWith('/') || rawValue.startsWith('//')) return rawValue;
+  const suffixIndex = rawValue.search(/[?#]/);
+  const pathname = suffixIndex < 0 ? rawValue : rawValue.slice(0, suffixIndex);
+  const suffix = suffixIndex < 0 ? '' : rawValue.slice(suffixIndex);
+  const normalizedPath = pathname === '/portal'
+    ? '/portal/'
+    : tenantPrefix && pathname === `${tenantPrefix}/portal`
+      ? `${tenantPrefix}/portal/`
+      : pathname;
+  if (!tenantPrefix || normalizedPath === tenantPrefix ||
+      normalizedPath.startsWith(`${tenantPrefix}/`)) {
+    return `${normalizedPath}${suffix}`;
   }
-  return `${tenantPrefix}${value}`;
+  return `${tenantPrefix}${normalizedPath}${suffix}`;
 }
