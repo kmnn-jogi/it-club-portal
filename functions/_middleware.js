@@ -1,3 +1,5 @@
+import { DEFAULT_TENANT_ID, ensurePlatformSchema } from './tenant.js';
+
 // functions/_middleware.js
 function escapeHtmlAttr(str) {
   return String(str || '')
@@ -54,9 +56,42 @@ function hexToHsl(hex) {
 
 export async function onRequest(context) {
   const { request, next, env } = context;
+  const headers = new Headers(request.headers);
+  headers.delete('X-Portal-Tenant');
+  headers.set('X-Portal-Tenant', DEFAULT_TENANT_ID);
+  let routedRequest = new Request(request, { headers });
+  let response = null;
+  let nextCalled = false;
+  let tenantId = DEFAULT_TENANT_ID;
+  let tenantPrefix = '';
 
   try {
     const url = new URL(request.url);
+    if (env && env.DB) {
+      await ensurePlatformSchema(env.DB);
+
+      const firstSegment = url.pathname.split('/')[1];
+      if (firstSegment) {
+        let slug = firstSegment;
+        try {
+          slug = decodeURIComponent(firstSegment);
+        } catch (_) {}
+        const tenant = await env.DB.prepare(
+          'SELECT id, slug FROM platform_tenants WHERE slug = ? AND is_active = 1'
+        ).bind(slug).first();
+        if (tenant) {
+          tenantId = String(tenant.id);
+          tenantPrefix = `/${tenant.slug}`;
+          url.pathname = url.pathname.slice(tenantPrefix.length) || '/';
+          if (!url.pathname.startsWith('/')) url.pathname = `/${url.pathname}`;
+        }
+      }
+
+      const rewrittenRequest = new Request(url.toString(), routedRequest);
+      const trustedHeaders = new Headers(rewrittenRequest.headers);
+      trustedHeaders.set('X-Portal-Tenant', tenantId);
+      routedRequest = new Request(rewrittenRequest, { headers: trustedHeaders });
+    }
 
     // APIや静的ファイルはそのまま返す
     if (
@@ -65,20 +100,21 @@ export async function onRequest(context) {
       url.pathname.startsWith('/css/') ||
       /\.(png|jpg|jpeg|gif|svg|ico|webp|woff2?|ttf|json|xml|txt)$/i.test(url.pathname)
     ) {
-      return await next();
+      nextCalled = true;
+      return await next(routedRequest);
     }
 
     let s = {};
     if (env && env.DB) {
       try {
         const rows = await env.DB.prepare(
-          `SELECT key, value FROM settings WHERE key IN (
+          `SELECT key, value FROM settings WHERE tenant_id = ? AND key IN (
             'direct_portal_mode', 'site_name', 'site_subtitle',
             'site_logo_mode', 'site_logo_icon', 'site_logo_image', 'site_main_color',
             'index_show_about', 'index_show_showcase', 'index_show_sns', 'index_show_portal_link',
             'portal_show_schedule', 'portal_show_news', 'portal_show_works', 'portal_show_drive', 'portal_show_sns'
           )`
-        ).all();
+        ).bind(tenantId).all();
         for (const row of rows.results || []) {
           s[row.key] = row.value;
         }
@@ -92,12 +128,13 @@ export async function onRequest(context) {
       (url.pathname === '/' || url.pathname === '/index.html') &&
       (s.direct_portal_mode === '1' || s.direct_portal_mode === 'true')
     ) {
-      const portalUrl = new URL('/portal/', url.origin);
+      const portalUrl = new URL(`${tenantPrefix}/portal/`, url.origin);
       portalUrl.search = url.search;
       return Response.redirect(portalUrl.toString(), 302);
     }
 
-    const response = await next();
+    response = await next(routedRequest);
+    nextCalled = true;
     const contentType = response.headers.get('content-type') || '';
     if (!contentType.includes('text/html')) {
       return response;
@@ -115,7 +152,7 @@ export async function onRequest(context) {
 
     const logoInnerHtml =
       logoMode === 'image' && logoImage
-        ? `<img src="${escapeHtmlAttr(logoImage)}" alt="logo" style="width: 1.35em; height: 1.35em; object-fit: cover; border-radius: 6px; vertical-align: middle;" />`
+        ? `<img src="${escapeHtmlAttr(tenantAssetPath(logoImage, tenantPrefix))}" alt="logo" style="width: 1.35em; height: 1.35em; object-fit: cover; border-radius: 6px; vertical-align: middle;" />`
         : `<i class="${escapeHtmlAttr(logoIcon)}"></i>`;
 
     const brandingPayload = JSON.stringify({
@@ -137,6 +174,7 @@ export async function onRequest(context) {
     }).replace(/</g, '\\u003c');
 
     const injectedHeadHtml = `
+      <script>window.__PORTAL_TENANT_PREFIX__ = ${JSON.stringify(tenantPrefix)};</script>
       <script id="ssr-site-branding-script">
         window.__SITE_BRANDING__ = ${brandingPayload};
         try {
@@ -202,6 +240,18 @@ export async function onRequest(context) {
           el.prepend(injectedHeadHtml, { html: true });
         },
       })
+      .on('[href], [src], [action]', {
+        element(el) {
+          if (!tenantPrefix) return;
+          for (const attribute of ['href', 'src', 'action']) {
+            const value = el.getAttribute(attribute);
+            if (value && value.startsWith('/') && !value.startsWith('//') &&
+                value !== tenantPrefix && !value.startsWith(`${tenantPrefix}/`)) {
+              el.setAttribute(attribute, `${tenantPrefix}${value}`);
+            }
+          }
+        },
+      })
       .on('title', {
         text(chunk) {
           titleBuf += chunk.text;
@@ -233,6 +283,15 @@ export async function onRequest(context) {
       .transform(response);
   } catch (err) {
     // ミドルウェア内で万が一エラーが起きてもページ自体は必ず表示させる
-    return await next();
+    if (nextCalled && response) return response;
+    return await next(routedRequest);
   }
+}
+
+function tenantAssetPath(value, tenantPrefix) {
+  if (!tenantPrefix || !value.startsWith('/') || value.startsWith('//') ||
+      value === tenantPrefix || value.startsWith(`${tenantPrefix}/`)) {
+    return value;
+  }
+  return `${tenantPrefix}${value}`;
 }

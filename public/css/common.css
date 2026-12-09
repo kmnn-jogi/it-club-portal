@@ -1096,19 +1096,44 @@ iframe[src*="forms.gle"] {
 
 @media screen and (max-width: 640px) {
   .buttons:not(.has-addons) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: nowrap;
     width: 100%;
-  }
-
-  /* ボタンが1個だけ、または奇数個の最後の1個は横幅いっぱいに広げる */
-  .buttons:not(.has-addons) > .button:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 0.25rem;
+    -webkit-overflow-scrolling: touch;
   }
 
   .buttons:not(.has-addons) > .button {
-    width: 100%;
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap !important;
   }
+}
+
+.bio-profile-create-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  overflow-x: auto;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bio-profile-create-cta > * {
+  flex: 0 0 auto;
+}
+
+.bio-profile-create-button,
+.bio-profile-actions > .button {
+  width: auto;
+  white-space: nowrap !important;
+}
+
+.bio-profile-actions {
+  flex-wrap: nowrap;
 }
 
 /* 3. 長い1行テキスト（URL・ファイル名・サブタイトル等）の省略用クラス */

@@ -3,10 +3,81 @@
 // =============================================================
 
 let appData = { settings: {}, announcements: [], attributes: [], works: [], snsLinks: [] };
-let adminToken = sessionStorage.getItem('it_club_token') || '';
-let siteToken = localStorage.getItem('it_club_site_token') || sessionStorage.getItem('it_club_site_token') || '';
 let confirmModalResolver = null;
 let savedEditorRange = null;
+
+const tenantPrefix = String(window.__PORTAL_TENANT_PREFIX__ || '').replace(/\/+$/, '');
+const tenantStorageKey = (key) =>
+  tenantPrefix ? `${key}_${tenantPrefix.slice(1)}` : key;
+window.tenantStorageKey = tenantStorageKey;
+let adminToken = sessionStorage.getItem(tenantStorageKey('it_club_token')) || '';
+let siteToken =
+  localStorage.getItem(tenantStorageKey('it_club_site_token')) ||
+  sessionStorage.getItem(tenantStorageKey('it_club_site_token')) ||
+  '';
+const nativeFetch = window.fetch.bind(window);
+
+function tenantPath(path) {
+  const value = String(path || '');
+  if (!tenantPrefix || !value.startsWith('/') || value.startsWith('//') ||
+      value === tenantPrefix || value.startsWith(`${tenantPrefix}/`)) {
+    return value;
+  }
+  return `${tenantPrefix}${value}`;
+}
+
+function tenantApiUrl(input) {
+  const rawUrl = input instanceof Request ? input.url : String(input);
+  let url;
+  try {
+    url = new URL(rawUrl, window.location.origin);
+  } catch (_) {
+    return input;
+  }
+  if (tenantPrefix && url.origin === window.location.origin &&
+      url.pathname.startsWith('/api/') &&
+      !url.pathname.startsWith(`${tenantPrefix}/api/`)) {
+    url.pathname = `${tenantPrefix}${url.pathname}`;
+    if (input instanceof Request) return new Request(url.toString(), input);
+    if (input instanceof URL) return url;
+    return url.toString();
+  }
+  return input;
+}
+
+window.tenantPath = tenantPath;
+window.fetch = (input, init) => nativeFetch(tenantApiUrl(input), init);
+
+function rewriteTenantDomUrls(root = document) {
+  if (!tenantPrefix) return;
+  const nodes = [];
+  if (root instanceof Element && root.matches('[href], [src], [action]')) nodes.push(root);
+  if (root.querySelectorAll) nodes.push(...root.querySelectorAll('[href], [src], [action]'));
+  for (const node of nodes) {
+    for (const attribute of ['href', 'src', 'action']) {
+      const value = node.getAttribute(attribute);
+      if (value && value.startsWith('/') && !value.startsWith('//') &&
+          value !== tenantPrefix && !value.startsWith(`${tenantPrefix}/`)) {
+        node.setAttribute(attribute, tenantPath(value));
+      }
+    }
+  }
+}
+
+rewriteTenantDomUrls();
+new MutationObserver((records) => {
+  for (const record of records) {
+    if (record.type === 'attributes') rewriteTenantDomUrls(record.target);
+    for (const node of record.addedNodes) {
+      if (node instanceof Element) rewriteTenantDomUrls(node);
+    }
+  }
+}).observe(document.documentElement, {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ['href', 'src', 'action'],
+});
 
 const SITE_FEATURES = [
   { id: 'portal_show_schedule', area: 'portal', label: '直近の活動予定（スプレッドシート連携）', defaultEnabled: true },
@@ -1009,7 +1080,7 @@ function applySiteBrandingAndTheme(s = {}) {
   const isDirectPortal = s.direct_portal_mode === '1' || s.direct_portal_mode === 'true';
   const currentPath = window.location.pathname;
   if (isDirectPortal && (currentPath === '/' || currentPath.endsWith('/index.html'))) {
-    window.location.replace('/portal/');
+    window.location.replace(tenantPath('/portal/'));
   }
 }
 
@@ -1034,6 +1105,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 function renderUnifiedFooter(s = {}) {
+  if (document.body?.dataset.hideSiteFooter === 'true') return;
+
   const siteName = (s.site_name || '').trim() || '情報技術部';
   const mode = document.body?.dataset.siteMode || 'public';
   let host = document.getElementById('portal-footer-host');

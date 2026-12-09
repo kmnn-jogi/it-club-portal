@@ -523,7 +523,7 @@ async function initAdminPage() {
       return;
     }
     adminToken = '';
-    sessionStorage.removeItem('it_club_token');
+    sessionStorage.removeItem(window.tenantStorageKey('it_club_token'));
   }
   document.getElementById('admin-login-screen').classList.remove('hidden');
 }
@@ -538,7 +538,7 @@ async function loginAdmin() {
   const data = await res.json();
   if (data.success) {
     adminToken = data.token;
-    sessionStorage.setItem('it_club_token', adminToken);
+    sessionStorage.setItem(window.tenantStorageKey('it_club_token'), adminToken);
     document.getElementById('admin-password-input').value = '';
     document.getElementById('login-error').classList.add('hidden');
     await enterAdminDashboard();
@@ -549,9 +549,50 @@ async function loginAdmin() {
   }
 }
 
+async function saveTenantPasswords() {
+  const adminPassword = document.getElementById('tenant-admin-password-new').value;
+  const memberPassword = document.getElementById('tenant-member-password-new').value;
+  if (!adminPassword && !memberPassword) {
+    showToast('変更するパスワードを入力してください', 'error');
+    return;
+  }
+
+  try {
+    const response = await memberFetch('/api/admin/passwords', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...(adminPassword ? { adminPassword } : {}),
+        ...(memberPassword ? { memberPassword } : {}),
+      }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || 'パスワードを変更できませんでした。');
+
+    document.getElementById('tenant-admin-password-new').value = '';
+    document.getElementById('tenant-member-password-new').value = '';
+    if (adminPassword) {
+      const loginResponse = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: adminPassword }),
+      });
+      const loginResult = await loginResponse.json();
+      if (!loginResponse.ok || !loginResult.success) {
+        throw new Error('パスワードは変更されましたが、再ログインできませんでした。ログイン画面から入り直してください。');
+      }
+      adminToken = loginResult.token;
+      sessionStorage.setItem(window.tenantStorageKey('it_club_token'), adminToken);
+    }
+    showToast('クラブのパスワードを変更しました', 'success');
+  } catch (error) {
+    showToast(error.message || 'パスワードの変更に失敗しました', 'error');
+  }
+}
+
 function logoutAdmin() {
   adminToken = '';
-  sessionStorage.removeItem('it_club_token');
+  sessionStorage.removeItem(window.tenantStorageKey('it_club_token'));
   document.getElementById('main-app-container').classList.add('hidden');
   document.getElementById('admin-login-screen').classList.remove('hidden');
   showToast('ログアウトしました', 'info');
@@ -4212,11 +4253,13 @@ function editAdminForm(id) {
 let adminBlogPostsCache = [];
 
 function getAdminAuthHeaders(extra = {}) {
-  const token = (adminToken || sessionStorage.getItem('it_club_token') || '').trim();
+  const token = (
+    adminToken || sessionStorage.getItem(window.tenantStorageKey('it_club_token')) || ''
+  ).trim();
   const sToken = (
     siteToken ||
-    localStorage.getItem('it_club_site_token') ||
-    sessionStorage.getItem('it_club_site_token') ||
+    localStorage.getItem(window.tenantStorageKey('it_club_site_token')) ||
+    sessionStorage.getItem(window.tenantStorageKey('it_club_site_token')) ||
     token
   ).trim();
 

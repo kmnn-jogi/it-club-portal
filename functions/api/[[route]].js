@@ -1,3 +1,17 @@
+import {
+  DEFAULT_TENANT_ID,
+  authenticateTenantRequest,
+  createTenantDatabase,
+  ensurePlatformSchema,
+  ensureTenantDataSchema,
+} from '../tenant.js';
+import {
+  createTenantSession,
+  ensureDefaultTenantPasswords,
+  handlePlatformRequest,
+  setTenantPasswords,
+} from '../platform.js';
+
 // A1表記（例: "A2:A100" や "Sheet1!B2:B50"）を解析するヘルパー
 function parseA1Range(rangeStr, defaultCol = 0, defaultStart = 1, defaultEnd = 99) {
   if (!rangeStr) return { col: defaultCol, startRow: defaultStart, endRow: defaultEnd };
@@ -241,11 +255,14 @@ async function ensureSchema(db) {
 }
 
 export async function onRequest(context) {
-  const { request, env } = context;
+  const { request, env: runtimeEnv } = context;
   const url = new URL(request.url);
   const path = url.pathname.replace(/^\/api/, '').replace(/\/$/, '') || '/';
   const method = request.method;
   const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
+  let env = runtimeEnv;
+  let tenantId = DEFAULT_TENANT_ID;
+  let authState = { isAdmin: false, isMember: false };
 
   const json = (data, status = 200) =>
     new Response(JSON.stringify(data), {
@@ -253,30 +270,34 @@ export async function onRequest(context) {
       headers: { 'Content-Type': 'application/json' },
     });
 
-  const getMemberPass = () => (env.MEMBER_PASSWORD || env.ADMIN_PASSWORD || '').trim();
-  const getAdminPass = () => (env.ADMIN_PASSWORD || '').trim();
-
-  const isAdminAuthorized = () => {
-    const token = (request.headers.get('Authorization') || '').replace('Bearer ', '').trim();
-    const adminPass = getAdminPass();
-    return adminPass !== '' && token === adminPass;
-  };
-
-  const isMemberAuthorized = async () => {
-    if (isAdminAuthorized()) return true;
-    const memberToken = (request.headers.get('X-Site-Token') || '').trim();
-    const memberPass = getMemberPass();
-    const adminPass = getAdminPass();
-    if (memberToken !== '') {
-      if (memberPass !== '' && memberToken === memberPass) return true;
-      if (adminPass !== '' && memberToken === adminPass) return true;
-    }
-
-    return false;
-  };
+  const isAdminAuthorized = () => authState.isAdmin;
+  const isMemberAuthorized = async () => authState.isAdmin || authState.isMember;
 
   try {
-    await ensureSchema(env.DB);
+    await ensurePlatformSchema(runtimeEnv.DB);
+    await ensureSchema(runtimeEnv.DB);
+    const tenantTables = await ensureTenantDataSchema(runtimeEnv.DB);
+    await ensureDefaultTenantPasswords(runtimeEnv.DB, runtimeEnv);
+
+    if (path.startsWith('/platform/')) {
+      const platformResponse = await handlePlatformRequest(
+        request,
+        runtimeEnv,
+        runtimeEnv.DB,
+        path,
+        method
+      );
+      if (platformResponse) return platformResponse;
+    }
+
+    tenantId = (request.headers.get('X-Portal-Tenant') || DEFAULT_TENANT_ID).trim();
+    const activeTenant = await runtimeEnv.DB.prepare(
+      'SELECT id FROM platform_tenants WHERE id = ? AND is_active = 1'
+    ).bind(tenantId).first();
+    if (!activeTenant) return json({ message: '指定されたクラブは利用できません。' }, 404);
+
+    env = { ...runtimeEnv, DB: createTenantDatabase(runtimeEnv.DB, tenantId, tenantTables) };
+    authState = await authenticateTenantRequest(runtimeEnv.DB, request, tenantId);
 
     // 0-0. 一般公開トップページ用データ（パスワード不要・公開情報のみ）
     if (path === '/landing-info' && method === 'GET') {
@@ -524,21 +545,17 @@ export async function onRequest(context) {
       return json({
         authorized,
         ip: clientIp,
-        token: authorized ? getMemberPass() : '',
       });
     }
 
     // 0-2. サイト全体ロック解除ログイン
     if (path === '/site-login' && method === 'POST') {
       const { password, rememberMode } = await request.json();
-      const inputPass = (password || '').trim();
-      const memberPass = getMemberPass();
-      const adminPass = getAdminPass();
-
-      if ((memberPass !== '' && inputPass === memberPass) || (adminPass !== '' && inputPass === adminPass)) {
+      const session = await createTenantSession(runtimeEnv.DB, tenantId, 'member', password);
+      if (session) {
         return json({
           success: true,
-          token: inputPass,
+          token: session.token,
           ipSaved: rememberMode === 'ip',
         });
       }
@@ -548,11 +565,9 @@ export async function onRequest(context) {
     // 1. 幹部ログイン
     if (path === '/login' && method === 'POST') {
       const { password } = await request.json();
-      const inputPass = (password || '').trim();
-      const adminPass = getAdminPass();
-
-      if (adminPass !== '' && inputPass === adminPass) {
-        return json({ success: true, token: adminPass });
+      const session = await createTenantSession(runtimeEnv.DB, tenantId, 'admin', password);
+      if (session) {
+        return json({ success: true, token: session.token });
       }
       return json({ success: false, message: '幹部パスワードが違います' }, 401);
     }
@@ -1830,15 +1845,36 @@ export async function onRequest(context) {
       const backupTableNames = Object.keys(backup.tables).sort();
       const currentTableNames = currentTables.map((table) => table.name).sort();
       if (
-        currentTableNames.some((name) => !backupTableNames.includes(name))
+        currentTableNames.some((name) => !backupTableNames.includes(name)) ||
+        backupTableNames.some((name) => !currentTableNames.includes(name))
       ) {
         return json(
-          { success: false, message: 'この環境にバックアップに含まれないテーブルがあります。復元先を確認してください。' },
+          { success: false, message: 'バックアップと復元先のテーブルが一致しません。復元先の環境を確認してください。' },
           400
         );
       }
 
       const currentTableMap = new Map(currentTables.map((table) => [table.name, table]));
+      let requestedRows = 0;
+      for (const tableName of backupTableNames) {
+        const tableData = backup.tables[tableName];
+        if (!tableData || typeof tableData !== 'object' ||
+            !Array.isArray(tableData.rows)) {
+          return json({ success: false, message: `テーブル「${tableName}」の行データが正しくありません。` }, 400);
+        }
+        requestedRows += tableData.rows.length;
+        if (requestedRows > 50000) {
+          return json({ success: false, message: '一度に復元できるレコード数は50,000件までです。' }, 413);
+        }
+      }
+
+      let idMaps;
+      try {
+        idMaps = await buildTenantImportIdMaps(runtimeEnv.DB, backup.tables, currentTableMap, tenantId);
+      } catch (error) {
+        if (!(error instanceof BackupInputError)) throw error;
+        return json({ success: false, message: error.message }, 400);
+      }
       const schemaStatements = [];
       const indexStatements = [];
       const deleteStatements = [];
@@ -1862,12 +1898,20 @@ export async function onRequest(context) {
         }
 
         const backupColumnNames = tableData.columns;
+        const currentColumns = currentTable?.columns || [];
+        const compatibleColumns =
+          backupColumnNames.length === currentColumns.length &&
+          backupColumnNames.every((column, index) => column === currentColumns[index]);
+        const compatibleLegacyColumns =
+          currentColumns.length === backupColumnNames.length + 1 &&
+          currentColumns.includes('tenant_id') &&
+          currentColumns.filter((column) => column !== 'tenant_id').every(
+            (column, index) => column === backupColumnNames[index]
+          );
         if (
           backupColumnNames.some((column) => typeof column !== 'string') ||
           new Set(backupColumnNames).size !== backupColumnNames.length ||
-          (currentTable &&
-            (backupColumnNames.length !== currentTable.columns.length ||
-              backupColumnNames.some((column, index) => column !== currentTable.columns[index])))
+          (currentTable && !compatibleColumns && !compatibleLegacyColumns)
         ) {
           return json({ success: false, message: `テーブル「${tableName}」の列構成が正しくありません。` }, 400);
         }
@@ -1915,12 +1959,15 @@ export async function onRequest(context) {
               !row ||
               typeof row !== 'object' ||
               Array.isArray(row) ||
-              Object.keys(row).length !== columns.length ||
-              columns.some((column) => !Object.prototype.hasOwnProperty.call(row, column))
+              Object.keys(row).length !== backupColumnNames.length ||
+              backupColumnNames.some((column) => !Object.prototype.hasOwnProperty.call(row, column))
             ) {
               return null;
             }
-            const rowValues = columns.map((column) => row[column]);
+            const remappedRow = remapTenantImportRow(tableName, row, idMaps);
+            const rowValues = columns.map((column) =>
+              column === 'tenant_id' ? tenantId : remappedRow[column]
+            );
             if (
               rowValues.some(
                 (value) =>
@@ -2169,6 +2216,15 @@ export async function onRequest(context) {
             .bind(k, body[k])
             .run();
         }
+      }
+      return json({ success: true });
+    }
+
+    if (path === '/admin/passwords' && method === 'PUT') {
+      const body = await request.json();
+      const result = await setTenantPasswords(runtimeEnv.DB, tenantId, body);
+      if (result.error) {
+        return json({ success: false, message: result.error }, result.status || 400);
       }
       return json({ success: true });
     }
@@ -2971,6 +3027,8 @@ async function getD1DatabaseUsage(db) {
        WHERE type = 'table'
          AND name NOT LIKE 'sqlite_%'
          AND name NOT LIKE '_cf_%'
+         AND name NOT IN ('platform_tenants', 'platform_sessions', 'tenant_sessions',
+                          'settings__tenant_migration', 'page_views__tenant_migration')
        ORDER BY name ASC`
     )
     .all();
@@ -3075,6 +3133,104 @@ function isBackupIndexSchema(schema, expectedName, expectedTable) {
   );
 }
 
+class BackupInputError extends Error {}
+
+async function buildTenantImportIdMaps(db, backupTables, currentTableMap, tenantId) {
+  const idMaps = new Map();
+  for (const [tableName, tableData] of Object.entries(backupTables)) {
+    const currentTable = currentTableMap.get(tableName);
+    if (!currentTable || !Array.isArray(tableData?.columns) ||
+        !tableData.columns.includes('id') || !Array.isArray(tableData.rows)) {
+      continue;
+    }
+
+    const sourceIds = [];
+    const uniqueIds = new Set();
+    for (const row of tableData.rows) {
+      if (!row || typeof row !== 'object' || Array.isArray(row) ||
+          !Object.prototype.hasOwnProperty.call(row, 'id')) {
+        continue;
+      }
+      const sourceId = Number(row.id);
+      if (!Number.isSafeInteger(sourceId) || sourceId < 1) {
+        throw new BackupInputError(`テーブル「${tableName}」のIDが正の整数ではありません。`);
+      }
+      const key = String(row.id);
+      if (uniqueIds.has(key)) {
+        throw new BackupInputError(`テーブル「${tableName}」に重複したIDがあります。`);
+      }
+      uniqueIds.add(key);
+      sourceIds.push(sourceId);
+    }
+
+    const idMap = new Map();
+    if (sourceIds.length === 0) {
+      idMaps.set(tableName, idMap);
+      continue;
+    }
+
+    const tableIdentifier = quoteSqlIdentifier(tableName);
+    const externalIds = new Set();
+    for (let offset = 0; offset < sourceIds.length; offset += 400) {
+      const idChunk = sourceIds.slice(offset, offset + 400);
+      const existing = await db.prepare(
+        `SELECT id FROM ${tableIdentifier}
+         WHERE tenant_id <> ? AND id IN (${idChunk.map(() => '?').join(', ')})`
+      ).bind(tenantId, ...idChunk).all();
+      for (const row of existing.results || []) externalIds.add(Number(row.id));
+    }
+
+    const maxRow = await db.prepare(
+      `SELECT COALESCE(MAX(CAST(id AS INTEGER)), 0) AS max_id FROM ${tableIdentifier}`
+    ).first();
+    let nextId = Number(maxRow?.max_id || 0);
+    for (const sourceId of sourceIds) {
+      const key = String(sourceId);
+      if (externalIds.has(sourceId)) idMap.set(key, ++nextId);
+      else idMap.set(key, sourceId);
+    }
+    idMaps.set(tableName, idMap);
+  }
+  return idMaps;
+}
+
+function remapTenantImportRow(tableName, row, idMaps) {
+  const result = { ...row };
+  const ownIdMap = idMaps.get(tableName);
+  if (ownIdMap?.has(String(row.id))) result.id = ownIdMap.get(String(row.id));
+
+  const references = {
+    attribute_id: 'work_attributes',
+    blog_media_id: 'blog_media',
+    blog_post_id: 'blog_posts',
+    calendar_source_id: 'calendar_sources',
+    form_id: 'forms',
+    media_id: 'blog_media',
+    post_id: 'blog_posts',
+    survey_id: 'surveys',
+    work_id: 'works',
+    work_request_id: 'work_requests',
+  };
+  for (const [column, referencedTable] of Object.entries(references)) {
+    const map = idMaps.get(referencedTable);
+    if (map?.has(String(result[column]))) result[column] = map.get(String(result[column]));
+  }
+
+  const mediaIds = idMaps.get('blog_media');
+  const blogPostIds = idMaps.get('blog_posts');
+  for (const [column, value] of Object.entries(result)) {
+    if (typeof value !== 'string') continue;
+    result[column] = value
+      .replace(/(\/api\/blog\/media\/)(\d+)/g, (match, prefix, oldId) =>
+        mediaIds?.has(oldId) ? `${prefix}${mediaIds.get(oldId)}` : match
+      )
+      .replace(/(\/blog\/post\/?(?:[^"'<>\\s]*?[?&]id=))(\d+)/g, (match, prefix, oldId) =>
+        blogPostIds?.has(oldId) ? `${prefix}${blogPostIds.get(oldId)}` : match
+      );
+  }
+  return result;
+}
+
 async function getBackupTables(db) {
   const tablesResult = await db
     .prepare(
@@ -3082,6 +3238,8 @@ async function getBackupTables(db) {
        WHERE type = 'table'
          AND name NOT LIKE 'sqlite_%'
          AND name NOT LIKE '_cf_%'
+         AND name NOT IN ('platform_tenants', 'platform_sessions', 'tenant_sessions',
+                          'settings__tenant_migration', 'page_views__tenant_migration')
        ORDER BY name ASC`
     )
     .all();
@@ -3100,7 +3258,9 @@ async function getBackupTables(db) {
       .all();
     tables.push({
       name,
-      columns: (columnsResult.results || []).map((column) => String(column.name)),
+      columns: (columnsResult.results || [])
+        .map((column) => String(column.name))
+        .filter((column) => column !== 'tenant_id'),
       schema: row.sql,
       indexes: (indexesResult.results || []).map((index) => ({
         name: String(index.name),

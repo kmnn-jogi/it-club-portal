@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>最高管理者 | 部活ポータル</title>
+  <link rel="stylesheet" href="/css/bulma.min.css" />
+  <link rel="stylesheet" href="/css/common.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body { min-height: 100vh; background: #f3f6fa; }
+    .platform-shell { max-width: 1080px; margin: 0 auto; }
+    .tenant-card { border-left: 4px solid var(--aqua-primary, #0ea5e9); }
+    .tenant-card.is-disabled { border-left-color: #9ca3af; opacity: 0.82; }
+    .tenant-stat { min-width: 105px; }
+    .slug-value { overflow-wrap: anywhere; }
+    @media (max-width: 640px) {
+      .platform-header { align-items: flex-start; gap: 0.75rem; }
+      .tenant-stat { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="section">
+    <div class="platform-shell">
+      <header class="is-flex is-justify-content-space-between platform-header mb-5">
+        <div>
+          <p class="has-text-info has-text-weight-semibold is-size-7">PLATFORM CONTROL</p>
+          <h1 class="title is-3 mb-2">最高管理者</h1>
+          <p class="subtitle is-6">クラブサイトと利用状況を一元管理します。</p>
+        </div>
+        <button id="platform-logout" class="button is-light hidden" type="button">
+          <span class="icon"><i class="fa-solid fa-right-from-bracket"></i></span>
+          <span>ログアウト</span>
+        </button>
+      </header>
+
+      <section id="platform-login-panel" class="box" aria-labelledby="platform-login-title">
+        <h2 id="platform-login-title" class="title is-5">最高管理者ログイン</h2>
+        <p class="mb-4">Cloudflare Pages の環境変数 <code>SUPERADMIN_PASSWORD</code> に設定したパスワードを入力してください。</p>
+        <form id="platform-login-form">
+          <div class="field">
+            <label class="label" for="platform-password">パスワード</label>
+            <div class="control">
+              <input id="platform-password" class="input" type="password" autocomplete="current-password" required />
+            </div>
+          </div>
+          <button class="button is-info" type="submit">
+            <span class="icon"><i class="fa-solid fa-lock-open"></i></span>
+            <span>ログイン</span>
+          </button>
+        </form>
+      </section>
+
+      <div id="platform-error" class="notification is-danger is-light hidden" role="alert"></div>
+      <div id="platform-app" class="hidden">
+        <section class="columns is-multiline mb-2" aria-label="全体統計">
+          <div class="column is-4">
+            <div class="box">
+              <p class="heading">登録クラブ</p>
+              <p id="summary-clubs" class="title is-4">-</p>
+            </div>
+          </div>
+          <div class="column is-4">
+            <div class="box">
+              <p class="heading">累計ページ閲覧数</p>
+              <p id="summary-views" class="title is-4">-</p>
+            </div>
+          </div>
+          <div class="column is-4">
+            <div class="box">
+              <p class="heading">登録作品数</p>
+              <p id="summary-works" class="title is-4">-</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="box mb-5">
+          <h2 class="title is-5">新しいクラブを作成</h2>
+          <p class="is-size-7 has-text-grey mb-4">
+            URL は <code>https://（Pagesのドメイン）/クラブ名/</code> になります。管理者と部員用の初期パスワードを設定してください。
+          </p>
+          <form id="tenant-create-form">
+            <div class="columns is-multiline">
+              <div class="column is-6">
+                <label class="label" for="tenant-name">クラブ名</label>
+                <input id="tenant-name" class="input" maxlength="100" required placeholder="例：情報技術部" />
+              </div>
+              <div class="column is-6">
+                <label class="label" for="tenant-slug">URL用クラブ名</label>
+                <div class="field has-addons">
+                  <p class="control"><span class="button is-static">/</span></p>
+                  <p class="control is-expanded">
+                    <input id="tenant-slug" class="input" maxlength="40" pattern="[a-z0-9-]+" required placeholder="it-club" />
+                  </p>
+                  <p class="control"><span class="button is-static">/</span></p>
+                </div>
+                <p class="help">半角英小文字・数字・ハイフンを使用します。</p>
+              </div>
+              <div class="column is-6">
+                <label class="label" for="tenant-admin-password">管理者の初期パスワード</label>
+                <input id="tenant-admin-password" class="input" type="password" minlength="8" maxlength="256" autocomplete="new-password" required />
+              </div>
+              <div class="column is-6">
+                <label class="label" for="tenant-member-password">部員用の初期パスワード</label>
+                <input id="tenant-member-password" class="input" type="password" minlength="8" maxlength="256" autocomplete="new-password" required />
+              </div>
+            </div>
+            <button class="button is-info" type="submit">
+              <span class="icon"><i class="fa-solid fa-plus"></i></span>
+              <span>クラブを作成</span>
+            </button>
+          </form>
+        </section>
+
+        <section>
+          <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
+            <h2 class="title is-5 mb-0">管理中のクラブ</h2>
+            <button id="platform-refresh" class="button is-small is-light" type="button">
+              <span class="icon"><i class="fa-solid fa-rotate"></i></span>
+              <span>更新</span>
+            </button>
+          </div>
+          <div id="tenant-list" class="is-flex is-flex-direction-column" style="gap: 1rem;"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script src="/js/superadmin.js"></script>
+</body>
+</html>

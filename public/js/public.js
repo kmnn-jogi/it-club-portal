@@ -751,7 +751,7 @@ function renderPublicBlogCards(posts) {
 
       return `
         <div class="column is-12-mobile is-6-tablet is-4-desktop">
-          <article class="box p-0 blog-card" onclick="location.href='/blog/post?id=${encodeURIComponent(p.id)}'">
+          <article class="box p-0 blog-card" onclick="location.href=window.tenantPath('/blog/post?id=${encodeURIComponent(p.id)}')">
             <div class="blog-card-thumb">
               ${thumbHtml}
               ${
@@ -850,9 +850,11 @@ async function loadPostPageBranding() {
 }
 
 function getSavedSiteMemberToken() {
+  const scopedToken =
+    localStorage.getItem(window.tenantStorageKey?.('it_club_site_token') || 'it_club_site_token') ||
+    sessionStorage.getItem(window.tenantStorageKey?.('it_club_site_token') || 'it_club_site_token');
+  if (scopedToken || window.__PORTAL_TENANT_PREFIX__) return (scopedToken || '').trim();
   return (
-    localStorage.getItem('it_club_site_token') ||
-    sessionStorage.getItem('it_club_site_token') ||
     localStorage.getItem('site_token') ||
     sessionStorage.getItem('site_token') ||
     localStorage.getItem('portal_token') ||
@@ -862,6 +864,10 @@ function getSavedSiteMemberToken() {
 }
 
 function getSavedAdminTokenForPost() {
+  const scopedToken = sessionStorage.getItem(
+    window.tenantStorageKey?.('it_club_token') || 'it_club_token'
+  );
+  if (scopedToken || window.__PORTAL_TENANT_PREFIX__) return (scopedToken || '').trim();
   return (
     localStorage.getItem('admin_token') ||
     sessionStorage.getItem('admin_token') ||
@@ -949,8 +955,11 @@ async function unlockMemberBlogPost(event) {
       return;
     }
 
-    localStorage.setItem('it_club_site_token', loginData.token);
-    localStorage.setItem('site_token', loginData.token);
+    const tokenKey = window.tenantStorageKey?.('it_club_site_token') || 'it_club_site_token';
+    localStorage.setItem(tokenKey, loginData.token);
+    if (!window.__PORTAL_TENANT_PREFIX__) {
+      localStorage.setItem('site_token', loginData.token);
+    }
 
     const { response: portalRes, data: portalData } = await fetchBlogPostJson(`/api/portal/blog/${encodeURIComponent(currentViewingPostId)}`, {
       headers: {

@@ -14,7 +14,7 @@ async function requirePortalAuth(options = { inlineLock: false }) {
     if (status.authorized) {
       if (status.token && !siteToken) {
         siteToken = status.token;
-        sessionStorage.setItem('it_club_site_token', siteToken);
+        sessionStorage.setItem(window.tenantStorageKey('it_club_site_token'), siteToken);
       }
       renderPortalShell();
       return true;
@@ -27,7 +27,7 @@ async function requirePortalAuth(options = { inlineLock: false }) {
   }
 
   const redirectTo = encodeURIComponent(window.location.pathname + window.location.search);
-  window.location.replace(`/portal/?redirect=${redirectTo}`);
+  window.location.replace(window.tenantPath(`/portal/?redirect=${redirectTo}`));
   return false;
 }
 
@@ -249,15 +249,16 @@ async function unlockSite() {
   if (data.success) {
     siteToken = data.token;
     if (rememberMode === 'browser' || rememberMode === 'ip') {
-      localStorage.setItem('it_club_site_token', siteToken);
+      localStorage.setItem(window.tenantStorageKey('it_club_site_token'), siteToken);
     } else {
-      sessionStorage.setItem('it_club_site_token', siteToken);
+      sessionStorage.setItem(window.tenantStorageKey('it_club_site_token'), siteToken);
     }
     document.getElementById('site-lock-error').classList.add('hidden');
 
     // サブページからリダイレクトされてきた場合は元のURLへ戻す
     const redirect = new URLSearchParams(window.location.search).get('redirect');
-    if (redirect && redirect.startsWith('/portal')) {
+    const tenantPrefix = window.__PORTAL_TENANT_PREFIX__ || '';
+    if (redirect && (redirect.startsWith(`${tenantPrefix}/portal`) || redirect.startsWith('/portal'))) {
       window.location.replace(redirect);
       return;
     }
@@ -595,7 +596,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   ensureScheduleDetailModal();
   await fetchPortalPublicData();
   if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_schedule'))) {
-    window.location.replace('/portal/');
+    window.location.replace(window.tenantPath('/portal/'));
     return;
   }
   applyHeroDesign(appData.settings || {}, 'schedule-hero-section');
@@ -1317,7 +1318,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await fetchPortalPublicData();
   if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_works'))) {
-    window.location.replace('/portal/');
+    window.location.replace(window.tenantPath('/portal/'));
     return;
   }
   applyHeroDesign(appData.settings || {}, 'works-hero-section');
@@ -1859,13 +1860,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   const params = new URLSearchParams(window.location.search);
   const workId = Number(params.get('id'));
   if (!workId) {
-    window.location.replace('/portal/works');
+    window.location.replace(window.tenantPath('/portal/works'));
     return;
   }
 
   await fetchPortalPublicData();
   if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_works'))) {
-    window.location.replace('/portal/');
+    window.location.replace(window.tenantPath('/portal/'));
     return;
   }
   renderWorkDetail(workId);
@@ -1875,7 +1876,7 @@ function renderWorkDetail(workId) {
   const work = (appData.works || []).find((item) => Number(item.id) === Number(workId));
   if (!work) {
     showToast('指定された作品が見つかりませんでした', 'error');
-    setTimeout(() => window.location.replace('/portal/works'), 1200);
+    setTimeout(() => window.location.replace(window.tenantPath('/portal/works')), 1200);
     return;
   }
 
@@ -1955,7 +1956,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await fetchPortalPublicData();
   if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_forms'))) {
-    window.location.replace('/portal/');
+    window.location.replace(window.tenantPath('/portal/'));
     return;
   }
   applyHeroDesign(appData.settings || {}, 'forms-hero-section');
@@ -2144,7 +2145,7 @@ async function initializePortalBlog() {
       } catch (_) {}
     }
     if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_blog'))) {
-      window.location.replace('/portal/');
+      window.location.replace(window.tenantPath('/portal/'));
       return;
     }
     populatePortalBlogAttributes();
@@ -2269,7 +2270,7 @@ function renderPortalPublishedGrid(posts) {
       return `
         <div class="column is-12-mobile is-6-tablet is-4-desktop">
           <article class="box p-0 portal-blog-card">
-            <div class="portal-blog-thumb" onclick="location.href='/blog/post?id=${encodeURIComponent(p.id)}'">
+            <div class="portal-blog-thumb" onclick="location.href=window.tenantPath('/blog/post?id=${encodeURIComponent(p.id)}')">
               ${thumbHtml}
               <div style="position:absolute; top:10px; left:10px; display:flex; gap:0.35rem; flex-wrap:wrap;">
                 ${
@@ -2297,9 +2298,9 @@ function renderPortalPublishedGrid(posts) {
                 <span class="is-size-7 has-text-grey">${escapeHtml(dateLabel)}</span>
               </div>
 
-              <h2 class="title is-5 mb-2" style="cursor:pointer; line-height:1.45;" onclick="location.href='/blog/post?id=${encodeURIComponent(
+              <h2 class="title is-5 mb-2" style="cursor:pointer; line-height:1.45;" onclick="location.href=window.tenantPath('/blog/post?id=${encodeURIComponent(
                 p.id
-              )}'">
+              )}')">
                 ${escapeHtml(p.title)}
               </h2>
               <p class="is-size-7 has-text-grey-dark mb-3" style="line-height:1.6;">

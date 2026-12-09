@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await fetchPortalPublicData();
   if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_blog'))) {
-    window.location.replace('/portal/');
+    window.location.replace(window.tenantPath('/portal/'));
     return;
   }
   const blogTextColor = document.querySelector('#blog-editor-toolbar input[type="color"]');
@@ -121,6 +121,10 @@ function startBlogEditorTour() {
 
 // 幹部トークン取得ヘルパー
 function getBlogStoredAdminToken() {
+  const scopedToken = sessionStorage.getItem(
+    window.tenantStorageKey?.('it_club_token') || 'it_club_token'
+  );
+  if (scopedToken || window.__PORTAL_TENANT_PREFIX__) return (scopedToken || '').trim();
   return (
     localStorage.getItem('admin_token') ||
     sessionStorage.getItem('admin_token') ||
@@ -167,7 +171,10 @@ async function promptAdminUnlockInEditor() {
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.success && data.token) {
-      localStorage.setItem('admin_token', data.token);
+      sessionStorage.setItem(window.tenantStorageKey('it_club_token'), data.token);
+      if (!window.__PORTAL_TENANT_PREFIX__) {
+        localStorage.setItem('admin_token', data.token);
+      }
       enableBlogEditorAdminMode();
       showToast('幹部モードに切り替えました！公開範囲と検索設定を変更できます', 'success');
     } else {

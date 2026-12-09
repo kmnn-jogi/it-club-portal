@@ -801,6 +801,15 @@ const ADMIN_TOUR_STEPS = {
       },
     },
     {
+      element: '#tenant-admin-password-new',
+      popover: {
+        title: 'クラブのパスワード管理',
+        description:
+          '管理者用と部員用のパスワードを個別に変更できます。管理者パスワードを変更すると、再ログインが必要です。',
+        side: 'top',
+      },
+    },
+    {
       element: '#set-direct-portal-mode',
       popover: {
         title: 'トップURL（/）アクセス時の接続先設定',

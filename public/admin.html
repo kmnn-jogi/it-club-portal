@@ -2103,6 +2103,14 @@
 
           <!-- タブ3-3: リンクプロフィール管理（SNSリンク集ページ） -->
           <div id="tab-bio-links" class="admin-tab-pane hidden">
+            <div class="notification is-info is-light bio-profile-create-cta mb-4">
+              <span>プロフィールの作成は外部サイトからも行えます。</span>
+              <a href="https://link-profile.pages.dev/" target="_blank" rel="noopener noreferrer"
+                class="button is-link is-light bio-profile-create-button">
+                <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                <span>プロフィール作成はこちらから</span>
+              </a>
+            </div>
             <!-- 1. 公開設定・URL確認 -->
             <div class="box mb-5">
               <div class="level mb-2">
@@ -2118,7 +2126,7 @@
                   </div>
                 </div>
                 <div class="level-right">
-                  <div class="buttons">
+                  <div class="buttons bio-profile-actions">
                     <button type="button" class="button is-small is-light" onclick="copyBioPageUrl()">
                       <span class="icon"><i class="fa-solid fa-copy"></i></span>
                       <span>公開URLをコピー</span>
@@ -2127,13 +2135,7 @@
                       <span class="icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
                       <span>ページを開く</span>
                     </a>
-                    <a href="https://link-profile.pages.dev/" target="_blank" rel="noopener noreferrer"
-                      class="button is-small is-link is-light">
-                      <span class="icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
-                      <span>外部作成サイト</span>
-                    </a>
                   </div>
-                  <p class="is-size-7 has-text-grey has-text-right mt-1">このサイトからも作成できます</p>
                 </div>
               </div>
 
@@ -3247,6 +3249,31 @@
               <button class="button is-info is-medium mt-3" onclick="saveShowcaseSettings()">
                 <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
                 <span>一般公開・展示設定を保存する</span>
+              </button>
+            </div>
+            <div class="box mb-5">
+              <h3 class="title is-4 mb-2">
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-key"></i></span>
+                クラブのパスワード変更
+              </h3>
+              <p class="is-size-7 has-text-grey mb-4">
+                管理者用と部員用のパスワードを個別に変更できます。入力したパスワードはハッシュ化して保存されます。変更後は管理者として再ログインしてください。
+              </p>
+              <div class="columns">
+                <div class="column">
+                  <label class="label" for="tenant-admin-password-new">新しい管理者パスワード</label>
+                  <input id="tenant-admin-password-new" class="input" type="password" minlength="8" maxlength="256"
+                    autocomplete="new-password" placeholder="8文字以上（変更するときだけ入力）" />
+                </div>
+                <div class="column">
+                  <label class="label" for="tenant-member-password-new">新しい部員用パスワード</label>
+                  <input id="tenant-member-password-new" class="input" type="password" minlength="8" maxlength="256"
+                    autocomplete="new-password" placeholder="8文字以上（変更するときだけ入力）" />
+                </div>
+              </div>
+              <button type="button" class="button is-info" onclick="saveTenantPasswords()">
+                <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
+                <span>パスワードを変更する</span>
               </button>
             </div>
           </div>
