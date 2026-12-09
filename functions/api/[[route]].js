@@ -1250,6 +1250,10 @@ export async function onRequest(context) {
     }
 
     if (path.startsWith('/portal/blog/') && method === 'GET') {
+      if (!(await isMemberAuthorized())) {
+        return json({ error: 'Unauthorized' }, 401);
+      }
+
       const id = path.split('/').pop();
       const post = await env.DB.prepare(
         `SELECT b.*, a.name AS attribute_name, a.color AS attribute_color
@@ -1261,6 +1265,9 @@ export async function onRequest(context) {
         .first();
 
       if (!post) {
+        return json({ error: '記事が見つかりません' }, 404);
+      }
+      if (post.status !== 'published' && !isAdminAuthorized()) {
         return json({ error: '記事が見つかりません' }, 404);
       }
       return json({ post });

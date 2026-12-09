@@ -851,6 +851,8 @@ async function loadPostPageBranding() {
 
 function getSavedSiteMemberToken() {
   return (
+    localStorage.getItem('it_club_site_token') ||
+    sessionStorage.getItem('it_club_site_token') ||
     localStorage.getItem('site_token') ||
     sessionStorage.getItem('site_token') ||
     localStorage.getItem('portal_token') ||
@@ -936,6 +938,7 @@ async function unlockMemberBlogPost(event) {
       return;
     }
 
+    localStorage.setItem('it_club_site_token', loginData.token);
     localStorage.setItem('site_token', loginData.token);
 
     const portalRes = await fetch(`/api/portal/blog/${encodeURIComponent(currentViewingPostId)}`, {
@@ -953,6 +956,8 @@ async function unlockMemberBlogPost(event) {
     document.getElementById('post-member-lock-box')?.classList.add('hidden');
     renderBlogPostArticle(post);
     showToast('部員限定記事のロックを解除しました', 'success');
+  } catch (error) {
+    showToast(error.message || '記事のロック解除に失敗しました', 'error');
   } finally {
     btn.classList.remove('is-loading');
   }
@@ -973,8 +978,10 @@ function renderBlogPostArticle(post) {
 
   // 部員限定記事の場合は「一覧へ戻る」リンクをポータルブログ一覧に向ける
   if (post.visibility !== 'public') {
-    document.getElementById('nav-back-blog-link').href = '/portal/blog';
-    document.getElementById('footer-back-blog-btn').href = '/portal/blog';
+    const navBackLink = document.getElementById('nav-back-blog-link');
+    if (navBackLink) navBackLink.href = '/portal/blog';
+    const footerBackLink = document.getElementById('footer-back-blog-btn');
+    if (footerBackLink) footerBackLink.href = '/portal/blog';
   }
 
   // 幹部ログイン済みなら編集ボタンを表示
