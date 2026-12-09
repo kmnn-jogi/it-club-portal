@@ -18,6 +18,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.location.replace('/portal/');
     return;
   }
+  const blogTextColor = document.querySelector('#blog-editor-toolbar input[type="color"]');
+  const mainColor = appData.settings?.site_main_color;
+  if (blogTextColor && /^#[0-9a-f]{6}$/i.test(mainColor || '')) blogTextColor.value = mainColor;
   initBlogAttributesAndTags();
   setupBlogImageDropzone();
 
@@ -31,6 +34,90 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadExistingBlogPost(editId);
   }
 });
+
+function startBlogEditorTour() {
+  const driverFactory = window.driver?.js?.driver;
+  if (!driverFactory) {
+    showToast('使い方ガイドを読み込めませんでした。ページを再読み込みしてお試しください。', 'error');
+    return;
+  }
+
+  const steps = [
+    {
+      element: '#blog-title',
+      popover: {
+        title: '1. 記事タイトル',
+        description: '記事の内容が分かるタイトルを入力します。例：「文化祭の展示作品を作りました」',
+        side: 'bottom',
+      },
+    },
+    {
+      element: '#btn-blog-mode-preview',
+      popover: {
+        title: '2. プレビューで確認',
+        description: '記事が公開されたときの見た目を確認できます。修正するときは「執筆」に戻ります。',
+        side: 'bottom',
+      },
+    },
+    {
+      element: '#blog-editor-toolbar',
+      popover: {
+        title: '3. 書式ツール',
+        description: '見出し・太字・リスト・画像・リンクなどを追加できます。よく使う機能はここに、表や引用などは「表・コード等」にまとまっています。',
+        side: 'bottom',
+      },
+    },
+    {
+      element: '#blog-rich-editor',
+      popover: {
+        title: '4. 本文を書く',
+        description: 'ここに本文を入力します。まずは文章を書き、必要な箇所を選択してからツールボタンを押すと、選択した文字に書式を付けられます。',
+        side: 'top',
+      },
+    },
+    {
+      element: '#blog-col-meta',
+      popover: {
+        title: '5. サムネイルや記事情報',
+        description: 'アイキャッチ画像、概要、タグなどを設定します。スマートフォンでは上の「サムネイル・設定」タブから開けます。',
+        side: 'left',
+      },
+    },
+    {
+      element: window.matchMedia('(max-width: 768px)').matches
+        ? '#blog-mobile-bottom-bar'
+        : '#blog-editor-actions',
+      popover: {
+        title: '6. 保存・承認申請',
+        description: '下書き保存で後から続きを書けます。部員は「承認申請」、幹部は「認証して公開」から記事を公開できます。',
+        side: 'bottom',
+      },
+    },
+  ].filter((step) => {
+    const element = document.querySelector(step.element);
+    return element && element.getClientRects().length > 0;
+  });
+
+  if (steps.length === 0) {
+    showToast('ガイドを表示できる項目がありません', 'info');
+    return;
+  }
+
+  driverFactory({
+    showProgress: true,
+    animate: true,
+    smoothScroll: true,
+    allowClose: true,
+    overlayOpacity: 0.55,
+    stagePadding: 6,
+    stageRadius: 10,
+    nextBtnText: '次へ →',
+    prevBtnText: '← 戻る',
+    doneBtnText: '完了',
+    progressText: '{{current}} / {{total}}',
+    steps,
+  }).drive();
+}
 
 // 幹部トークン取得ヘルパー
 function getBlogStoredAdminToken() {

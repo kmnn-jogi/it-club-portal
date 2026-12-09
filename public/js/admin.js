@@ -108,6 +108,9 @@ async function loadPublicData() {
     const res = await memberFetch('/api/public-data');
     if (!res.ok) return;
     appData = await res.json();
+    const newsColor = document.querySelector('#news-content-toolbar input[type="color"]');
+    const mainColor = appData.settings?.site_main_color;
+    if (newsColor && /^#[0-9a-f]{6}$/i.test(mainColor || '')) newsColor.value = mainColor;
   } catch (e) {
     console.error('データ取得エラー:', e);
   }
@@ -115,17 +118,105 @@ async function loadPublicData() {
 
 
 
-function formatText(event, command) {
-  event.preventDefault();
-  window.RichEditorCommon?.exec('news-content-editor', command);
+function execNewsCmd(command, value = null) {
+  window.RichEditorCommon?.exec('news-content-editor', command, value);
 }
 
-function formatColor(event, hexColor) {
-  event.preventDefault();
+function toggleNewsAdvancedToolbar(button) {
+  const toolbar = document.getElementById('news-toolbar-advanced');
+  if (!toolbar) return;
+  const isOpen = toolbar.classList.toggle('is-open');
+  button?.setAttribute('aria-expanded', String(isOpen));
+}
+
+function insertNewsTable() {
+  window.RichEditorCommon?.insertTable('news-content-editor', 3, 2);
+}
+
+function getSelectedNewsTableCell() {
   const editor = document.getElementById('news-content-editor');
-  editor.focus();
-  document.execCommand('styleWithCSS', false, true);
-  document.execCommand('foreColor', false, hexColor);
+  const selection = window.getSelection();
+  if (!editor || !selection || selection.rangeCount === 0) return null;
+  let node = selection.anchorNode;
+  if (node?.nodeType === Node.TEXT_NODE) node = node.parentNode;
+  if (!node || !editor.contains(node)) return null;
+
+  const cell = node.closest('td, th');
+  const row = cell?.closest('tr');
+  const table = row?.closest('table');
+  return cell && row && table && editor.contains(table) ? { cell, row, table } : null;
+}
+
+function changeNewsTable(action) {
+  const target = getSelectedNewsTableCell();
+  if (!target) {
+    showToast('表を編集するには、先に表のセルをクリックしてください', 'info');
+    return;
+  }
+
+  if (action === 'add-row') {
+    const newRow = document.createElement('tr');
+    for (let i = 0; i < target.row.cells.length; i++) {
+      const cell = document.createElement('td');
+      cell.textContent = '内容';
+      newRow.appendChild(cell);
+    }
+    if (target.row.parentElement?.tagName === 'THEAD') {
+      const tbody = target.table.querySelector('tbody') || target.table.appendChild(document.createElement('tbody'));
+      tbody.insertBefore(newRow, tbody.firstChild);
+    } else {
+      target.row.after(newRow);
+    }
+    return;
+  }
+
+  if (action === 'add-column') {
+    const columnIndex = target.cell.cellIndex;
+    target.table.querySelectorAll('tr').forEach((row) => {
+      const isHeader = row.parentElement?.tagName === 'THEAD' || Boolean(row.querySelector('th'));
+      const cell = document.createElement(isHeader ? 'th' : 'td');
+      cell.textContent = isHeader ? '見出し' : '内容';
+      const reference = row.cells[columnIndex];
+      if (reference) reference.after(cell);
+      else row.appendChild(cell);
+    });
+    return;
+  }
+
+  if (action === 'remove-row') {
+    if (target.table.querySelectorAll('tr').length === 1) target.table.remove();
+    else target.row.remove();
+    return;
+  }
+
+  if (action === 'remove-column') {
+    const columnIndex = target.cell.cellIndex;
+    if (target.row.cells.length === 1) {
+      target.table.remove();
+      return;
+    }
+    target.table.querySelectorAll('tr').forEach((row) => row.cells[columnIndex]?.remove());
+  }
+}
+
+function insertNewsCodeBlock() {
+  window.RichEditorCommon?.insertHtml(
+    'news-content-editor',
+    '<pre><code>// ここにコードを入力してください\n</code></pre><p><br></p>'
+  );
+}
+
+function insertNewsImage() {
+  const imageUrl = window.prompt('挿入する画像のURL（https://...）を入力してください：');
+  if (!imageUrl) return;
+  const url = imageUrl.trim();
+  if (!/^https:\/\//i.test(url)) {
+    showToast('画像には https:// から始まるURLを指定してください', 'error');
+    return;
+  }
+  const alt = window.prompt('画像の説明（任意）を入力してください：', 'お知らせの画像') || '';
+  const safeImage = `<p><img src="${escapeHtml(url)}" alt="${escapeHtml(alt.trim())}" /></p><p><br></p>`;
+  window.RichEditorCommon?.insertHtml('news-content-editor', safeImage);
 }
 
 function saveEditorSelection() {

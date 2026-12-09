@@ -536,6 +536,33 @@
       align-items: center;
     }
 
+    .rich-toolbar .blog-toolbar-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding-right: 0.45rem;
+      border-right: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .rich-toolbar .blog-toolbar-group:last-of-type {
+      border-right: none;
+    }
+
+    .rich-toolbar .blog-toolbar-adv {
+      display: none;
+      width: 100%;
+      padding-top: 0.45rem;
+      margin-top: 0.25rem;
+      border-top: 1px dashed rgba(148, 163, 184, 0.35);
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .rich-toolbar .blog-toolbar-adv.is-open {
+      display: flex;
+    }
+
     .rich-editor {
       min-height: 160px;
       max-height: 400px;
@@ -1015,7 +1042,7 @@
 
     .work-detail-body blockquote {
       border-left: 4px solid var(--aqua-primary);
-      background: rgba(14, 165, 233, 0.08);
+      background: color-mix(in srgb, var(--aqua-primary, #0ea5e9) 9%, var(--bulma-scheme-main, #ffffff));
       padding: 0.75rem 1rem;
       border-radius: 0 8px 8px 0;
       margin: 0.9rem 0;
@@ -1305,7 +1332,7 @@
           document.getElementById('easy-mode-toggle').checked = document.documentElement.dataset.easyMode === '1';
         </script>
 
-        <!-- カテゴリ1: コンテンツ管理 -->
+        <!-- コンテンツ管理 -->
         <div class="admin-sidebar-group">
           <div class="admin-sidebar-group-title">
             <i class="fa-solid fa-layer-group"></i>
@@ -1340,15 +1367,6 @@
               </button>
             </li>
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-bio-links" data-group="コンテンツ管理"
-                data-label="リンクプロフィール管理" onclick="switchAdminTab('tab-bio-links')">
-                <span class="admin-sidebar-item-left">
-                  <span class="icon is-small has-text-info"><i class="fa-solid fa-id-card"></i></span>
-                  <span>リンクプロフィール</span>
-                </span>
-              </button>
-            </li>
-            <li>
               <button type="button" class="admin-sidebar-item" data-tab="tab-forms" data-group="コンテンツ管理"
                 data-label="アンケート管理" onclick="switchAdminTab('tab-forms')">
                 <span class="admin-sidebar-item-left">
@@ -1370,7 +1388,7 @@
           </ul>
         </div>
 
-        <!-- カテゴリ2: 申請・承認 -->
+        <!-- 申請・承認 -->
         <div class="admin-sidebar-group">
           <div class="admin-sidebar-group-title">
             <i class="fa-solid fa-clipboard-check"></i>
@@ -1399,25 +1417,24 @@
           </ul>
         </div>
 
-        <!-- カテゴリ3: サイト設定・分析 -->
+        <!-- 公開ページ管理 -->
         <div class="admin-sidebar-group">
           <div class="admin-sidebar-group-title">
-            <i class="fa-solid fa-gear"></i>
-            <span>サイト設定・分析</span>
+            <i class="fa-solid fa-display"></i>
+            <span>公開ページ管理</span>
           </div>
           <ul class="admin-sidebar-list">
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-site-general" data-group="サイト設定・分析"
-                data-label="サイト全体・表示設定" onclick="switchAdminTab('tab-site-general')">
+              <button type="button" class="admin-sidebar-item" data-tab="tab-bio-links" data-group="公開ページ管理"
+                data-label="リンクプロフィール管理" onclick="switchAdminTab('tab-bio-links')">
                 <span class="admin-sidebar-item-left">
-                  <span class="icon is-small has-text-info"><i class="fa-solid fa-sliders"></i></span>
-                  <span>サイト全体・表示設定</span>
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-id-card"></i></span>
+                  <span>リンクプロフィール</span>
                 </span>
               </button>
             </li>
-
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-showcase" data-group="サイト設定・分析"
+              <button type="button" class="admin-sidebar-item" data-tab="tab-showcase" data-group="公開ページ管理"
                 data-label="一般公開・作品展示設定" onclick="switchAdminTab('tab-showcase')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-warning"><i class="fa-solid fa-display"></i></span>
@@ -1425,21 +1442,50 @@
                 </span>
               </button>
             </li>
+          </ul>
+        </div>
+
+        <!-- サイト共通設定 -->
+        <div class="admin-sidebar-group">
+          <div class="admin-sidebar-group-title">
+            <i class="fa-solid fa-gear"></i>
+            <span>サイト共通設定</span>
+          </div>
+          <ul class="admin-sidebar-list">
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-settings" data-group="サイト設定・分析"
-                data-label="URL・日程・デザイン" onclick="switchAdminTab('tab-settings')">
+              <button type="button" class="admin-sidebar-item" data-tab="tab-site-general" data-group="サイト共通設定"
+                data-label="サイト全体・表示設定" onclick="switchAdminTab('tab-site-general')">
                 <span class="admin-sidebar-item-left">
-                  <span class="icon is-small has-text-info"><i class="fa-solid fa-palette"></i></span>
-                  <span>URL・日程・デザイン</span>
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-sliders"></i></span>
+                  <span>サイト全体・表示設定</span>
                 </span>
               </button>
             </li>
-            <li data-adv>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-security" data-group="サイト設定・分析"
-                data-label="デプロイ情報・閲覧数" onclick="switchAdminTab('tab-security')">
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-settings" data-group="サイト共通設定"
+                data-label="活動予定・デザイン・Drive設定" onclick="switchAdminTab('tab-settings')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-palette"></i></span>
+                  <span>活動予定・デザイン・Drive設定</span>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <!-- 運用・分析 -->
+        <div class="admin-sidebar-group" data-adv>
+          <div class="admin-sidebar-group-title">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>運用・分析</span>
+          </div>
+          <ul class="admin-sidebar-list">
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-security" data-group="運用・分析"
+                data-label="バックアップ・利用状況" onclick="switchAdminTab('tab-security')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-chart-line"></i></span>
-                  <span>デプロイ情報・閲覧数</span>
+                  <span>バックアップ・利用状況</span>
                 </span>
               </button>
             </li>
@@ -1498,64 +1544,60 @@
                 </label>
               </div>
               <div class="field">
-                <label class="label">詳細内容（文字装飾・色変更・リンク・埋め込みコード対応）</label>
-                <div class="rich-toolbar">
-                  <button type="button" class="button is-small" title="太字" onmousedown="formatText(event, 'bold')">
-                    <span class="icon is-small"><i class="fa-solid fa-bold"></i></span>
-                  </button>
-                  <button type="button" class="button is-small" title="斜体" onmousedown="formatText(event, 'italic')">
-                    <span class="icon is-small"><i class="fa-solid fa-italic"></i></span>
-                  </button>
-                  <button type="button" class="button is-small" title="下線" onmousedown="formatText(event, 'underline')">
-                    <span class="icon is-small"><i class="fa-solid fa-underline"></i></span>
-                  </button>
-                  <button type="button" class="button is-small" title="打ち消し線"
-                    onmousedown="formatText(event, 'strikeThrough')">
-                    <span class="icon is-small"><i class="fa-solid fa-strikethrough"></i></span>
-                  </button>
-                  <button type="button" class="button is-small" title="箇条書き"
-                    onmousedown="formatText(event, 'insertUnorderedList')">
-                    <span class="icon is-small"><i class="fa-solid fa-list-ul"></i></span>
-                  </button>
-
-                  <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 4px;"></span>
-
-                  <button type="button" class="button is-small" title="赤色（重要）"
-                    onmousedown="formatColor(event, '#ef4444')">
-                    <span class="color-dot" style="background: #ef4444;"></span>
-                  </button>
-                  <button type="button" class="button is-small" title="水色（アクセント）"
-                    onmousedown="formatColor(event, '#0284c7')">
-                    <span class="color-dot" style="background: #0284c7;"></span>
-                  </button>
-                  <button type="button" class="button is-small" title="緑色" onmousedown="formatColor(event, '#16a34a')">
-                    <span class="color-dot" style="background: #16a34a;"></span>
-                  </button>
-                  <button type="button" class="button is-small" title="オレンジ色"
-                    onmousedown="formatColor(event, '#ea580c')">
-                    <span class="color-dot" style="background: #ea580c;"></span>
-                  </button>
-                  <button type="button" class="button is-small" title="書式をリセット"
-                    onmousedown="formatText(event, 'removeFormat')">
-                    <span class="icon is-small"><i class="fa-solid fa-eraser"></i></span>
-                  </button>
-
-                  <span style="border-left: 1px solid #cbd5e1; height: 20px; margin: 0 4px;"></span>
-
-                  <button type="button" class="button is-small is-info is-light"
-                    onmousedown="openInsertLinkModal(event)">
-                    <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
-                    <span>リンク挿入</span>
-                  </button>
-
-                  <button type="button" class="button is-small is-link is-light"
-                    onmousedown="openEmbedCodeModal(event)">
-                    <span class="icon is-small"><i class="fa-solid fa-code"></i></span>
-                    <span>埋め込みコード</span>
-                  </button>
+                <div class="is-flex is-align-items-center is-justify-content-space-between mb-2" style="gap: 0.5rem; flex-wrap: wrap;">
+                  <label class="label mb-0" for="news-content-editor">詳細内容</label>
+                  <span class="is-size-7 has-text-grey">文字を選択してからボタンを押すと装飾できます</span>
                 </div>
-                <div id="news-content-editor" class="rich-editor" contenteditable="true"
-                  data-placeholder="詳しい日時や場所、注意事項を入力してください。GoogleフォームやYouTube等のiframe埋め込みコードも「埋め込みコード」ボタンから挿入できます。">
+                <div id="news-content-toolbar" class="rich-toolbar" role="toolbar" aria-label="お知らせ本文の書式">
+                  <div class="blog-toolbar-group" aria-label="見出し">
+                    <button type="button" class="button is-small" title="大見出し" onmousedown="event.preventDefault(); execNewsCmd('formatBlock', 'H2')"><strong>見出し</strong></button>
+                    <button type="button" class="button is-small" title="小見出し" onmousedown="event.preventDefault(); execNewsCmd('formatBlock', 'H3')"><strong>小見出し</strong></button>
+                    <button type="button" class="button is-small" title="通常の本文" onmousedown="event.preventDefault(); execNewsCmd('formatBlock', 'P')">本文</button>
+                  </div>
+                  <div class="blog-toolbar-group" aria-label="文字装飾">
+                    <button type="button" class="button is-small" title="太字" onmousedown="event.preventDefault(); execNewsCmd('bold')"><i class="fa-solid fa-bold"></i></button>
+                    <button type="button" class="button is-small" title="斜体" onmousedown="event.preventDefault(); execNewsCmd('italic')"><i class="fa-solid fa-italic"></i></button>
+                    <button type="button" class="button is-small" title="下線" onmousedown="event.preventDefault(); execNewsCmd('underline')"><i class="fa-solid fa-underline"></i></button>
+                    <label class="button is-small mb-0" title="選択した文字の色を変更" style="cursor: pointer; padding: 0 0.45rem;">
+                      <i class="fa-solid fa-palette mr-1"></i>
+                      <input type="color" value="#0ea5e9" aria-label="文字色"
+                        style="width: 18px; height: 18px; border: none; background: transparent; padding: 0; cursor: pointer;"
+                        onchange="execNewsCmd('foreColor', this.value)" />
+                    </label>
+                  </div>
+                  <div class="blog-toolbar-group" aria-label="リストとリンク">
+                    <button type="button" class="button is-small" title="箇条書き" onmousedown="event.preventDefault(); execNewsCmd('insertUnorderedList')"><i class="fa-solid fa-list-ul"></i></button>
+                    <button type="button" class="button is-small" title="番号付きリスト" onmousedown="event.preventDefault(); execNewsCmd('insertOrderedList')"><i class="fa-solid fa-list-ol"></i></button>
+                    <button type="button" class="button is-small is-info is-light" onmousedown="openInsertLinkModal(event)">
+                      <span class="icon is-small"><i class="fa-solid fa-link"></i></span><span>リンク</span>
+                    </button>
+                  </div>
+                  <button type="button" class="button is-small is-light"
+                    aria-expanded="false" aria-controls="news-toolbar-advanced"
+                    onclick="toggleNewsAdvancedToolbar(this)">
+                    <span class="icon is-small"><i class="fa-solid fa-ellipsis"></i></span><span>その他の機能</span>
+                  </button>
+                  <div id="news-toolbar-advanced" class="blog-toolbar-adv" aria-label="その他の書式">
+                    <button type="button" class="button is-small" title="引用ブロック" onmousedown="event.preventDefault(); execNewsCmd('formatBlock', 'BLOCKQUOTE')"><i class="fa-solid fa-quote-left"></i><span>引用</span></button>
+                    <button type="button" class="button is-small" title="水平線" onmousedown="event.preventDefault(); execNewsCmd('insertHorizontalRule')"><i class="fa-solid fa-minus"></i><span>区切り線</span></button>
+                    <button type="button" class="button is-small is-info is-light" title="表を挿入" onmousedown="event.preventDefault(); insertNewsTable()"><i class="fa-solid fa-table"></i><span>表</span></button>
+                    <button type="button" class="button is-small" title="表に行を追加（先に表のセルをクリック）" onmousedown="event.preventDefault(); changeNewsTable('add-row')"><span>+行</span></button>
+                    <button type="button" class="button is-small" title="表に列を追加（先に表のセルをクリック）" onmousedown="event.preventDefault(); changeNewsTable('add-column')"><span>+列</span></button>
+                    <button type="button" class="button is-small is-danger is-light" title="表の行を削除" onmousedown="event.preventDefault(); changeNewsTable('remove-row')"><span>-行</span></button>
+                    <button type="button" class="button is-small is-danger is-light" title="表の列を削除" onmousedown="event.preventDefault(); changeNewsTable('remove-column')"><span>-列</span></button>
+                    <button type="button" class="button is-small" title="コードブロックを挿入" onmousedown="event.preventDefault(); insertNewsCodeBlock()"><i class="fa-solid fa-terminal"></i><span>コード</span></button>
+                    <button type="button" class="button is-small" title="画像URLから画像を挿入" onmousedown="event.preventDefault(); insertNewsImage()"><i class="fa-regular fa-image"></i><span>画像</span></button>
+                    <button type="button" class="button is-small is-link is-light" onmousedown="openEmbedCodeModal(event)">
+                      <span class="icon is-small"><i class="fa-solid fa-code"></i></span><span>埋め込み</span>
+                    </button>
+                    <button type="button" class="button is-small" title="取り消す" onmousedown="event.preventDefault(); execNewsCmd('undo')"><i class="fa-solid fa-rotate-left"></i><span>元に戻す</span></button>
+                    <button type="button" class="button is-small" title="やり直す" onmousedown="event.preventDefault(); execNewsCmd('redo')"><i class="fa-solid fa-rotate-right"></i><span>やり直す</span></button>
+                    <button type="button" class="button is-small" title="書式をリセット" onmousedown="event.preventDefault(); execNewsCmd('removeFormat')"><i class="fa-solid fa-eraser"></i><span>書式クリア</span></button>
+                  </div>
+                </div>
+                <div id="news-content-editor" class="rich-editor work-detail-body" contenteditable="true"
+                  role="textbox" aria-multiline="true"
+                  data-placeholder="ここにお知らせの内容を入力します。詳しい日時・場所・注意事項などを書きましょう。">
                 </div>
               </div>
               <button id="news-submit-btn" class="button is-info" onclick="saveAnnouncement()">

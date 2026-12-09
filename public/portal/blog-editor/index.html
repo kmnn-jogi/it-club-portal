@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="stylesheet" href="/css/common.css" />
   <link rel="stylesheet" href="/css/theme.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css" />
+  <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
   <style>
     .blog-editor-topbar {
       position: sticky;
@@ -299,11 +301,16 @@
               <span class="icon"><i class="fa-solid fa-arrow-left"></i></span>
               <span>戻る</span>
             </a>
+            <button type="button" id="blog-editor-guide-btn" class="button is-small is-info is-light"
+              onclick="startBlogEditorTour()" title="記事エディターの使い方を確認">
+              <span class="icon"><i class="fa-solid fa-circle-question"></i></span>
+              <span class="is-hidden-mobile">使い方ガイド</span>
+            </button>
             <span id="editor-status-badge" class="tag is-warning is-light has-text-weight-bold">新規作成（下書き）</span>
             <span id="editor-role-badge" class="tag is-info is-light is-hidden-mobile">部員モード</span>
           </div>
 
-          <div class="is-flex is-align-items-center" style="gap: 0.45rem;">
+          <div id="blog-editor-actions" class="is-flex is-align-items-center" style="gap: 0.45rem;">
             <button
               type="button"
               id="btn-unlock-admin-editor"
@@ -379,8 +386,13 @@
                   id="blog-title"
                   class="input is-medium has-text-weight-bold"
                   type="text"
+                  aria-label="記事タイトル"
                   placeholder="記事タイトルを入力（例：文化祭2026 制作裏話と技術解説）"
                 />
+              </div>
+
+              <div class="notification is-info is-light py-2 px-3 mb-3 is-size-7">
+                <strong>はじめての方：</strong>タイトルと本文を入力し、必要なら見出しや箇条書きを使います。最後に「プレビュー」で確認して「承認申請」を押してください。
               </div>
 
               <div class="is-flex is-align-items-center is-justify-content-space-between mb-2" style="gap: 0.5rem;">
@@ -409,7 +421,7 @@
 
               <!-- 編集ペイン -->
               <div id="blog-editor-pane">
-                <div class="blog-rich-toolbar">
+                <div id="blog-editor-toolbar" class="blog-rich-toolbar" role="toolbar" aria-label="記事本文の書式">
                   <!-- グループ1：見出し -->
                   <div class="blog-toolbar-group">
                     <button type="button" class="button is-small" title="大見出し（H2）" onmousedown="event.preventDefault(); execBlogCmd('formatBlock', 'H2')"><strong>H2</strong></button>
@@ -461,6 +473,7 @@
                     <button type="button" class="button is-small" title="打ち消し線" onmousedown="event.preventDefault(); execBlogCmd('strikeThrough')"><span class="icon is-small"><i class="fa-solid fa-strikethrough"></i></span></button>
                     <button type="button" class="button is-small" title="番号付きリスト" onmousedown="event.preventDefault(); execBlogCmd('insertOrderedList')"><span class="icon is-small"><i class="fa-solid fa-list-ol"></i></span></button>
                     <button type="button" class="button is-small" title="引用ブロック" onmousedown="event.preventDefault(); execBlogCmd('formatBlock', 'BLOCKQUOTE')"><span class="icon is-small"><i class="fa-solid fa-quote-left"></i></span></button>
+                    <button type="button" class="button is-small" title="区切り線" onmousedown="event.preventDefault(); execBlogCmd('insertHorizontalRule')"><span class="icon is-small"><i class="fa-solid fa-minus"></i></span><span>区切り線</span></button>
                     <button type="button" class="button is-small" title="ソースコード挿入" onmousedown="event.preventDefault(); insertBlogCodeBlock()"><span class="icon is-small"><i class="fa-solid fa-terminal"></i></span><span>コード</span></button>
                     <button type="button" class="button is-small is-info is-light" onmousedown="event.preventDefault(); insertBlogTable()"><span class="icon is-small"><i class="fa-solid fa-table"></i></span><span>表</span></button>
                     <button type="button" class="button is-small" onmousedown="event.preventDefault(); addBlogTableRow()"><span>+行</span></button>
@@ -468,6 +481,8 @@
                     <button type="button" class="button is-small is-danger is-light" onmousedown="event.preventDefault(); removeBlogTableRow()"><span>-行</span></button>
                     <button type="button" class="button is-small is-danger is-light" onmousedown="event.preventDefault(); removeBlogTableCol()"><span>-列</span></button>
                     <button type="button" class="button is-small" onmousedown="event.preventDefault(); insertBlogEmbed()"><span class="icon is-small"><i class="fa-solid fa-code"></i></span><span>埋め込み</span></button>
+                    <button type="button" class="button is-small" title="取り消す" onmousedown="event.preventDefault(); execBlogCmd('undo')"><span class="icon is-small"><i class="fa-solid fa-rotate-left"></i></span><span>元に戻す</span></button>
+                    <button type="button" class="button is-small" title="やり直す" onmousedown="event.preventDefault(); execBlogCmd('redo')"><span class="icon is-small"><i class="fa-solid fa-rotate-right"></i></span><span>やり直す</span></button>
                     <button type="button" class="button is-small" title="書式リセット" onmousedown="event.preventDefault(); execBlogCmd('removeFormat')"><span class="icon is-small"><i class="fa-solid fa-eraser"></i></span></button>
                   </div>
                 </div>
@@ -477,6 +492,9 @@
                   id="blog-rich-editor"
                   class="rich-editor work-detail-body blog-writing-surface"
                   contenteditable="true"
+                  role="textbox"
+                  aria-label="記事本文"
+                  aria-multiline="true"
                   oninput="onBlogContentChanged()"
                   data-placeholder="ここから記事本文を執筆してください。見出し（H2/H3）を使うと右側に自動で目次が生成されます。"
                 ></div>
@@ -627,7 +645,7 @@
     <div id="portal-footer-host"></div>
 
     <!-- スマホ専用：下部固定アクションバー（未ログイン時はmain-app-container外） -->
-    <div class="blog-mobile-bottom-bar">
+    <div id="blog-mobile-bottom-bar" class="blog-mobile-bottom-bar">
       <button type="button" class="button is-light" onclick="saveBlogPost('draft')">
         <span class="icon is-small"><i class="fa-solid fa-floppy-disk"></i></span>
         <span>下書き保存</span>

@@ -59,7 +59,17 @@ const ADMIN_TOUR_STEPS = {
       popover: {
         title: '文字装飾ツールバー',
         description:
-          '文字を選択した状態で押すと、<strong>太字・斜体・下線・打ち消し線・箇条書き・文字色（4色）</strong>を適用できます。右端の消しゴムボタンで装飾をリセットできます。',
+          '文字を選択してから押すと、見出し・太字・斜体・リスト・文字色などを設定できます。よく使う機能を先に並べ、引用・画像・表などは「その他の機能」にまとめています。',
+        side: 'bottom',
+      },
+    },
+    {
+      mode: 'detail',
+      element: '#news-form-box button[aria-controls="news-toolbar-advanced"]',
+      popover: {
+        title: 'そのほかの編集機能',
+        description:
+          '引用・区切り線・表・画像・埋め込みに加えて、操作の取り消しや書式クリアもここから使えます。迷ったら本文を書いてから必要な装飾を追加しましょう。',
         side: 'bottom',
       },
     },
@@ -67,9 +77,9 @@ const ADMIN_TOUR_STEPS = {
       mode: 'detail',
       element: 'button[onmousedown="openEmbedCodeModal(event)"]',
       popover: {
-        title: 'リンク挿入＆埋め込みコード',
+        title: '埋め込みコード',
         description:
-          '「リンク挿入」でURLリンクを、「埋め込みコード」でGoogleフォーム・YouTube・Scratchなどの <code>&lt;iframe&gt;</code> タグを本文中に直接埋め込めます。',
+          'Googleフォーム・YouTubeなどの <code>&lt;iframe&gt;</code> 埋め込みコードを本文に追加できます。通常のリンクは「リンク」ボタンから設定してください。',
         side: 'bottom',
       },
     },
