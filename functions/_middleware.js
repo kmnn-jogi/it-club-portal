@@ -87,6 +87,10 @@ export async function onRequest(context) {
         }
       }
 
+      if (!tenantPrefix && (url.pathname === '/' || url.pathname === '/index.html')) {
+        url.pathname = '/clubs.html';
+      }
+
       const rewrittenRequest = new Request(url.toString(), routedRequest);
       const trustedHeaders = new Headers(rewrittenRequest.headers);
       trustedHeaders.set('X-Portal-Tenant', tenantId);

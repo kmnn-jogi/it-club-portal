@@ -279,6 +279,23 @@ export async function onRequest(context) {
     const tenantTables = await ensureTenantDataSchema(runtimeEnv.DB);
     await ensureDefaultTenantPasswords(runtimeEnv.DB, runtimeEnv);
 
+    if (path === '/clubs' && method === 'GET') {
+      const result = await runtimeEnv.DB.prepare(
+        `SELECT t.slug, t.name, s.value AS site_name
+         FROM platform_tenants t
+         LEFT JOIN settings s ON s.tenant_id = t.id AND s.key = 'site_name'
+         WHERE t.is_active = 1
+         ORDER BY CASE WHEN t.id = ? THEN 0 ELSE 1 END,
+                  t.created_at ASC, t.name COLLATE NOCASE ASC`
+      ).bind(DEFAULT_TENANT_ID).all();
+      return json({
+        clubs: (result.results || []).map((club) => ({
+          slug: club.slug,
+          name: club.site_name || club.name,
+        })),
+      });
+    }
+
     if (path.startsWith('/platform/')) {
       const platformResponse = await handlePlatformRequest(
         request,

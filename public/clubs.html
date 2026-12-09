@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="index, follow" />
+  <title>部活サイト一覧</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
+  <link rel="stylesheet" href="/css/common.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body { min-height: 100vh; background: #f3f6fa; }
+    .clubs-shell { max-width: 880px; margin: 0 auto; }
+    .club-card { height: 100%; border-top: 4px solid var(--aqua-primary, #0ea5e9); }
+    .club-card-link { display: block; height: 100%; color: inherit; }
+    .club-card-link:hover .club-card { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(15, 23, 42, .12); }
+    .club-card { transition: transform .18s ease, box-shadow .18s ease; }
+  </style>
+</head>
+<body>
+  <main class="section">
+    <div class="clubs-shell">
+      <header class="has-text-centered mb-6">
+        <p class="has-text-info has-text-weight-semibold is-size-7">CLUB PORTAL</p>
+        <h1 class="title is-2 mt-2">部活サイト一覧</h1>
+        <p class="subtitle is-6">閲覧する部活を選んでください。</p>
+      </header>
+      <div id="clubs-state" class="notification is-light has-text-centered" role="status">
+        部活一覧を読み込んでいます…
+      </div>
+      <div id="clubs-list" class="columns is-multiline is-hidden" aria-live="polite"></div>
+    </div>
+  </main>
+  <script src="/js/clubs.js" defer></script>
+</body>
+</html>

@@ -65,12 +65,8 @@ async function loadTenantOverview() {
 
   list.innerHTML = data.tenants.map((tenant) => {
     const disabled = tenant.is_active !== 1;
-    const displayedPath = tenant.is_default && tenant.slug === 'default'
-      ? '/'
-      : `/${tenant.slug}/`;
-    const openUrl = tenant.is_default && tenant.slug === 'default'
-      ? '/'
-      : `/${encodeURIComponent(tenant.slug)}/`;
+    const displayedPath = `/${tenant.slug}/`;
+    const openUrl = `/${encodeURIComponent(tenant.slug)}/`;
     return `
       <article class="box tenant-card ${disabled ? 'is-disabled' : ''}" data-tenant-id="${platformEscape(tenant.id)}">
         <div class="columns is-vcentered is-multiline mb-1">

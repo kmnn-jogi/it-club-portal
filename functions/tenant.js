@@ -23,6 +23,8 @@ export const PLATFORM_TABLES = [
   'tenant_sessions',
 ];
 
+const PASSWORD_HASH_ITERATIONS = 100000;
+
 let platformSchemaPromise = null;
 let tenantDataSchemaPromise = null;
 
@@ -552,7 +554,7 @@ export async function hashPassword(password) {
     ['deriveBits']
   );
   const hash = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt, iterations: PASSWORD_HASH_ITERATIONS, hash: 'SHA-256' },
     key,
     256
   );
@@ -570,7 +572,7 @@ export async function verifyPassword(password, saltValue, expectedHash) {
     ['deriveBits']
   );
   const hash = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt, iterations: PASSWORD_HASH_ITERATIONS, hash: 'SHA-256' },
     key,
     256
   );
