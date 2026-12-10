@@ -2399,7 +2399,7 @@
 
               <div class="columns">
                 <!-- 左列：詳細設定フォーム -->
-                <div class="column is-7">
+                <div class="column is-7" id="bio-editor-settings-column">
                   <div data-bio-editor-step="basic">
                     <h4 class="title is-5 mb-3">基本プロフィール＆アイコン</h4>
                     <div class="field">
@@ -2776,6 +2776,7 @@
                 <span>プロフィール・デザイン・QR設定を保存する</span>
               </button>
 
+            <div id="bio-links-editor" data-bio-editor-step="links">
             <!-- 3. リンク一覧の追加・編集フォーム -->
             <div class="box mb-5" id="bio-link-form-box" data-bio-editor-step="links">
               <div class="level mb-3">
@@ -2883,6 +2884,7 @@
               <p class="is-size-7 has-text-grey">「↑」「↓」ボタンまたはドラッグ＆ドロップで表示順を変更できます。</p>
             </div>
             <div id="admin-bio-links-list" data-bio-editor-step="links"></div>
+            </div>
             </div>
           </div>
 
@@ -3433,8 +3435,8 @@
                 </div>
                 <div class="column">
                   <label class="label" for="tenant-member-password-new">新しい部員用パスワード</label>
-                  <input id="tenant-member-password-new" class="input" type="password" minlength="8" maxlength="256"
-                    autocomplete="new-password" placeholder="8文字以上（変更するときだけ入力）" />
+                  <input id="tenant-member-password-new" class="input" type="password" minlength="4" maxlength="256"
+                    autocomplete="new-password" placeholder="4文字以上（変更するときだけ入力）" />
                 </div>
               </div>
               <button type="button" class="button is-info" onclick="saveTenantPasswords()">

@@ -443,7 +443,7 @@ async function loadTenantOverview() {
                 </div>
                 <div class="field">
                   <label class="label is-small">新しい部員用パスワード</label>
-                  <input class="input is-small" name="memberPassword" type="password" minlength="8" maxlength="256" autocomplete="new-password" />
+                  <input class="input is-small" name="memberPassword" type="password" minlength="4" maxlength="256" autocomplete="new-password" />
                 </div>
                 <button class="button is-small is-light" type="submit">入力したパスワードを更新</button>
                 <p class="help">空欄のパスワードは変更されません。</p>

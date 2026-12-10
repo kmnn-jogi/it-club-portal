@@ -626,8 +626,8 @@ export async function setTenantPasswords(db, tenantId, body) {
   if (adminPassword !== null && (adminPassword.length < 4 || adminPassword.length > 256)) {
     return { error: '管理者パスワードは4〜256文字で入力してください。' };
   }
-  if (memberPassword !== null && (memberPassword.length < 8 || memberPassword.length > 256)) {
-    return { error: '部員用パスワードは8〜256文字で入力してください。' };
+  if (memberPassword !== null && (memberPassword.length < 4 || memberPassword.length > 256)) {
+    return { error: '部員用パスワードは4〜256文字で入力してください。' };
   }
 
   const tenant = await db.prepare('SELECT id FROM platform_tenants WHERE id = ?')
@@ -989,8 +989,8 @@ function validateTenantInput(name, slug, adminPassword, memberPassword) {
     (adminPassword.length < 4 || adminPassword.length > 256
       ? '管理者パスワードは4〜256文字で入力してください。'
       : '') ||
-    (memberPassword.length < 8 || memberPassword.length > 256
-      ? '部員用パスワードは8〜256文字で入力してください。'
+    (memberPassword.length < 4 || memberPassword.length > 256
+      ? '部員用パスワードは4〜256文字で入力してください。'
       : '');
 }
 

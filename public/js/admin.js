@@ -3585,6 +3585,12 @@ function setBioEditorStep(step) {
   const steps = ['basic', 'design', 'links', 'qr'];
   if (!steps.includes(step)) return;
 
+  const linksEditor = document.getElementById('bio-links-editor');
+  const settingsColumn = document.getElementById('bio-editor-settings-column');
+  if (linksEditor && settingsColumn && linksEditor.parentElement !== settingsColumn) {
+    settingsColumn.appendChild(linksEditor);
+  }
+
   document.querySelectorAll('[data-bio-editor-step]').forEach((section) => {
     section.classList.toggle('hidden', section.dataset.bioEditorStep !== step);
   });
