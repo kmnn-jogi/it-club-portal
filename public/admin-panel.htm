@@ -974,6 +974,35 @@
       padding: 1.75rem 1.5rem 3rem;
     }
 
+    #tab-site-general .column,
+    #tab-site-general .field,
+    #tab-site-general .control,
+    #tab-site-general .select {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .site-font-settings .columns {
+      margin-left: 0;
+      margin-right: 0;
+    }
+
+    .site-font-settings .column {
+      min-width: 0;
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .site-font-settings input,
+    .site-font-settings select,
+    .site-font-settings .select,
+    .site-font-settings .select select {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+
     .admin-sidebar-backdrop {
       display: none;
       position: fixed;
@@ -2746,7 +2775,6 @@
                 <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
                 <span>プロフィール・デザイン・QR設定を保存する</span>
               </button>
-            </div>
 
             <!-- 3. リンク一覧の追加・編集フォーム -->
             <div class="box mb-5" id="bio-link-form-box" data-bio-editor-step="links">
@@ -2855,6 +2883,7 @@
               <p class="is-size-7 has-text-grey">「↑」「↓」ボタンまたはドラッグ＆ドロップで表示順を変更できます。</p>
             </div>
             <div id="admin-bio-links-list" data-bio-editor-step="links"></div>
+            </div>
           </div>
 
           <!-- タブ: アンケート・フォーム管理 -->
@@ -3128,7 +3157,7 @@
                         </div>
                       </div>
                     </div>
-                    <div class="column is-12">
+                    <div class="column is-12 site-font-settings">
                       <div class="field">
                         <label class="label is-small" for="set-site-font-family">サイト全体のフォント</label>
                         <div class="select is-fullwidth">
@@ -3149,7 +3178,7 @@
                         <p class="help">選んだフォントはサイト全体に反映されます。外部フォントを使う場合は下にURLを入力してください。</p>
                       </div>
                       <div class="columns is-multiline">
-                        <div class="column is-4">
+                        <div class="column is-12">
                           <label class="label is-small" for="set-site-font-url-type">URLの種類</label>
                           <div class="select is-fullwidth">
                             <select id="set-site-font-url-type" onchange="updateSiteBrandingPreview()">
@@ -3158,12 +3187,12 @@
                             </select>
                           </div>
                         </div>
-                        <div class="column is-8">
+                        <div class="column is-12">
                           <label class="label is-small" for="set-site-font-url">フォントURL（HTTPS）</label>
                           <input id="set-site-font-url" class="input" type="url" maxlength="2048"
                             placeholder="https://fonts.googleapis.com/css2?family=..." oninput="updateSiteBrandingPreview()" />
                         </div>
-                        <div class="column is-6">
+                        <div class="column is-12">
                           <label class="label is-small" for="set-site-font-file-family">フォントファイルの名前</label>
                           <input id="set-site-font-file-family" class="input" maxlength="80"
                             placeholder="例：My Club Font" oninput="updateSiteBrandingPreview()" />
@@ -3387,6 +3416,32 @@
                 <span>サイト全体設定を保存する</span>
               </button>
             </div>
+
+            <div class="box mb-5">
+              <h3 class="title is-4 mb-2">
+                <span class="icon has-text-info mr-1"><i class="fa-solid fa-key"></i></span>
+                クラブのパスワード変更
+              </h3>
+              <p class="is-size-7 has-text-grey mb-4">
+                管理者用と部員用のパスワードを個別に変更できます。入力したパスワードはハッシュ化して保存されます。管理者用を変更すると、他の管理者セッションは無効になります。
+              </p>
+              <div class="columns">
+                <div class="column">
+                  <label class="label" for="tenant-admin-password-new">新しい管理者パスワード</label>
+                  <input id="tenant-admin-password-new" class="input" type="password" minlength="4" maxlength="256"
+                    autocomplete="new-password" placeholder="4文字以上（変更するときだけ入力）" />
+                </div>
+                <div class="column">
+                  <label class="label" for="tenant-member-password-new">新しい部員用パスワード</label>
+                  <input id="tenant-member-password-new" class="input" type="password" minlength="8" maxlength="256"
+                    autocomplete="new-password" placeholder="8文字以上（変更するときだけ入力）" />
+                </div>
+              </div>
+              <button type="button" class="button is-info" onclick="saveTenantPasswords()">
+                <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
+                <span>パスワードを変更する</span>
+              </button>
+            </div>
           </div>
 
           <!-- タブ: 一般公開・作品展示ギャラリー設定 -->
@@ -3507,31 +3562,6 @@
               <button class="button is-info is-medium mt-3" onclick="saveShowcaseSettings()">
                 <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
                 <span>一般公開・展示設定を保存する</span>
-              </button>
-            </div>
-            <div class="box mb-5">
-              <h3 class="title is-4 mb-2">
-                <span class="icon has-text-info mr-1"><i class="fa-solid fa-key"></i></span>
-                クラブのパスワード変更
-              </h3>
-              <p class="is-size-7 has-text-grey mb-4">
-                管理者用と部員用のパスワードを個別に変更できます。入力したパスワードはハッシュ化して保存されます。変更後は管理者として再ログインしてください。
-              </p>
-              <div class="columns">
-                <div class="column">
-                  <label class="label" for="tenant-admin-password-new">新しい管理者パスワード</label>
-                  <input id="tenant-admin-password-new" class="input" type="password" minlength="4" maxlength="256"
-                    autocomplete="new-password" placeholder="4文字以上（変更するときだけ入力）" />
-                </div>
-                <div class="column">
-                  <label class="label" for="tenant-member-password-new">新しい部員用パスワード</label>
-                  <input id="tenant-member-password-new" class="input" type="password" minlength="8" maxlength="256"
-                    autocomplete="new-password" placeholder="8文字以上（変更するときだけ入力）" />
-                </div>
-              </div>
-              <button type="button" class="button is-info" onclick="saveTenantPasswords()">
-                <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span>
-                <span>パスワードを変更する</span>
               </button>
             </div>
           </div>
