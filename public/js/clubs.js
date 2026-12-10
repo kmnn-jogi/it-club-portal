@@ -29,9 +29,41 @@ function getClubSetting(value, allowed, fallback) {
   return allowed.includes(value) ? value : fallback;
 }
 
+const CLUB_ORBIT_REVOLUTION_MS = 72000;
+let clubOrbitStartTime = 0;
+let clubOrbitFrame = 0;
+
+function positionClubOrbitItems(list, timestamp = performance.now()) {
+  const items = Array.from(list.querySelectorAll('.club-orbit-item'));
+  if (!items.length) return;
+  const orbitSize = Math.min(list.clientWidth || list.parentElement?.clientWidth || window.innerWidth, 760);
+  const itemWidth = window.innerWidth <= 560
+    ? Math.min(148, orbitSize * 0.44)
+    : Math.min(180, Math.max(132, orbitSize * 0.23));
+  const orbitRadius = Math.max(0, Math.min(orbitSize * 0.39, (orbitSize - itemWidth) / 2 - 8));
+  const elapsed = timestamp - clubOrbitStartTime;
+  const rotation = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? 0
+    : (elapsed / CLUB_ORBIT_REVOLUTION_MS) * Math.PI * 2;
+
+  items.forEach((item, index) => {
+    const angle = (-Math.PI / 2) + (2 * Math.PI * index / items.length) + rotation;
+    item.style.setProperty('--orbit-x', `${Math.cos(angle) * orbitRadius}px`);
+    item.style.setProperty('--orbit-y', `${Math.sin(angle) * orbitRadius}px`);
+  });
+}
+
+function animateClubOrbit(timestamp) {
+  const list = document.getElementById('clubs-list');
+  if (!list || list.classList.contains('is-hidden')) return;
+  if (!clubOrbitStartTime) clubOrbitStartTime = timestamp;
+  positionClubOrbitItems(list, timestamp);
+  clubOrbitFrame = requestAnimationFrame(animateClubOrbit);
+}
+
 function setSelectedClub(link) {
   const list = document.getElementById('clubs-list');
-  const current = list.querySelector('.club-gallery-item.is-selected');
+  const current = list.querySelector('.club-orbit-item.is-selected');
   if (current === link) return;
   current?.classList.remove('is-selected');
   if (link) {
@@ -62,7 +94,7 @@ async function loadClubList() {
       return;
     }
 
-    const orbitItems = clubs.map((club, index) => {
+    const orbitItems = clubs.map((club) => {
       const slug = String(club.slug || '');
       const name = String(club.name || slug);
       const color = getClubColor(club.mainColor);
@@ -76,9 +108,9 @@ async function loadClubList() {
         : `<i class="${escapeClubText(logoIcon)}" aria-hidden="true"></i>`;
       const subtitle = String(club.subtitle || '').trim();
       return `
-        <a class="club-gallery-item" href="/${encodeURIComponent(slug)}/"
-           aria-label="${escapeClubText(name)}のサイトを開く" style="--club-color:${color};--card-index:${index}">
-          <span class="club-gallery-glow" aria-hidden="true"></span>
+        <a class="club-orbit-item" href="/${encodeURIComponent(slug)}/"
+           aria-label="${escapeClubText(name)}のサイトを開く" style="--club-color:${color}">
+          <span class="club-orbit-glow" aria-hidden="true"></span>
           <article class="club-card" data-club-theme="${theme}" data-club-font="${font}" data-club-style="${cardStyle}">
             <span class="club-card-logo" aria-hidden="true">${logoMarkup}</span>
             <span class="club-capsule-name">${escapeClubText(name)}</span>
@@ -95,9 +127,12 @@ async function loadClubList() {
         </a>
       `;
     }).join('');
-    list.innerHTML = orbitItems;
+    list.innerHTML = `${orbitItems}<span class="club-orbit-center" aria-hidden="true"><i class="fa-solid fa-people-group"></i></span>`;
     state.hidden = true;
     list.classList.remove('is-hidden');
+    clubOrbitStartTime = performance.now();
+    cancelAnimationFrame(clubOrbitFrame);
+    clubOrbitFrame = requestAnimationFrame(animateClubOrbit);
   } catch (error) {
     state.hidden = false;
     state.classList.remove('is-light');
@@ -125,32 +160,32 @@ async function loadAppVersion() {
   }
 }
 
-const clubGalleryList = document.getElementById('clubs-list');
+const clubOrbitList = document.getElementById('clubs-list');
 
-clubGalleryList.addEventListener('pointerover', (event) => {
+clubOrbitList.addEventListener('pointerover', (event) => {
   if (event.pointerType === 'touch') return;
-  const link = event.target.closest('.club-gallery-item');
+  const link = event.target.closest('.club-orbit-item');
   if (link && !link.contains(event.relatedTarget)) setSelectedClub(link);
 });
 
-clubGalleryList.addEventListener('pointerleave', (event) => {
+clubOrbitList.addEventListener('pointerleave', (event) => {
   if (event.pointerType === 'touch' || window.matchMedia('(hover: none)').matches) return;
   setSelectedClub(null);
 });
 
-clubGalleryList.addEventListener('focusin', (event) => {
-  const link = event.target.closest('.club-gallery-item');
+clubOrbitList.addEventListener('focusin', (event) => {
+  const link = event.target.closest('.club-orbit-item');
   if (link) setSelectedClub(link);
 });
 
-clubGalleryList.addEventListener('focusout', (event) => {
-  if (!event.relatedTarget || !clubGalleryList.contains(event.relatedTarget)) {
+clubOrbitList.addEventListener('focusout', (event) => {
+  if (!event.relatedTarget || !clubOrbitList.contains(event.relatedTarget)) {
     setSelectedClub(null);
   }
 });
 
-clubGalleryList.addEventListener('click', (event) => {
-  const link = event.target.closest('.club-gallery-item');
+clubOrbitList.addEventListener('click', (event) => {
+  const link = event.target.closest('.club-orbit-item');
   if (!link || event.detail === 0 || !window.matchMedia('(hover: none)').matches) return;
   if (link.classList.contains('is-selected')) return;
   event.preventDefault();
@@ -158,13 +193,18 @@ clubGalleryList.addEventListener('click', (event) => {
 });
 
 document.addEventListener('click', (event) => {
-  if (event.target.closest('.club-gallery-item')) return;
+  if (event.target.closest('.club-orbit-item')) return;
   setSelectedClub(null);
 });
 
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
   setSelectedClub(null);
+});
+
+window.addEventListener('resize', () => {
+  const list = document.getElementById('clubs-list');
+  if (list && !list.classList.contains('is-hidden')) positionClubOrbitItems(list);
 });
 
 loadClubList();
