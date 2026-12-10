@@ -1250,7 +1250,7 @@ function renderUnifiedSiteNavbar(s = {}) {
         { href: '/portal/forms/', label: 'アンケート・フォーム', icon: 'fa-solid fa-square-poll-vertical', show: isFeatureEnabled(s, getFeature('portal_show_forms')) },
       ]
     : [
-        { href: '/index.html', label: 'トップページ', icon: 'fa-solid fa-house', show: true },
+        { href: '/', label: 'トップページ', icon: 'fa-solid fa-house', show: true },
         { href: '/showcase.html', label: '作品展示ギャラリー', icon: 'fa-solid fa-photo-film', show: isFeatureEnabled(s, getFeature('index_show_showcase')) },
         { href: '/blog/', label: '活動ブログ', icon: 'fa-solid fa-newspaper', show: isFeatureEnabled(s, getFeature('index_show_blog')) },
         { href: '/links.html', label: 'リンク集', icon: 'fa-solid fa-link', show: isFeatureEnabled(s, getFeature('index_show_sns')) },
@@ -1258,7 +1258,7 @@ function renderUnifiedSiteNavbar(s = {}) {
 
   const secondaryItems = isPortal
     ? [
-        { href: '/index.html', label: '一般公開ホーム', icon: 'fa-solid fa-globe', show: true },
+        { href: '/', label: '一般公開ホーム', icon: 'fa-solid fa-globe', show: true },
         {
           href: '/admin',
           label: typeof adminToken !== 'undefined' && adminToken ? '幹部管理画面へ' : '幹部ログイン',
@@ -1267,11 +1267,12 @@ function renderUnifiedSiteNavbar(s = {}) {
         },
       ]
     : [
+        { href: '/clubs.html', label: '部活一覧', icon: 'fa-solid fa-people-group', show: true },
         { href: '/portal/', label: '部員専用ポータル', icon: 'fa-solid fa-shield-halved', show: isEnabled(s.index_show_portal_link) },
       ];
 
-  // ロゴ・サイト名クリック時の遷移先（ポータルは/portal/、一般公開は/index.html）
-  const brandHref = tenantPath(isPortal ? '/portal/' : '/index.html');
+  // ロゴ・サイト名クリック時の遷移先（ポータルは/portal/、一般公開はクラブ固有のトップ）
+  const brandHref = tenantPath(isPortal ? '/portal/' : '/');
 
   // 右側クイックボタン
   let quickActionHtml = '';
@@ -1284,7 +1285,7 @@ function renderUnifiedSiteNavbar(s = {}) {
   } else if (!isPublicHome) {
     // 一般公開の下層ページ（ブログ・作品展示等）は「ホームに戻る」ボタンを表示
     quickActionHtml = `
-      <a href="${escapeHtml(tenantPath('/index.html'))}" class="button is-small is-info is-light has-text-weight-bold">
+      <a href="${escapeHtml(tenantPath('/'))}" class="button is-small is-info is-light has-text-weight-bold">
         <span class="icon is-small"><i class="fa-solid fa-house"></i></span>
         <span>ホームに戻る</span>
       </a>`;
