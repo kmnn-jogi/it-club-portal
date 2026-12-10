@@ -372,7 +372,16 @@ async function loadHomeSchedule(scheduleDataPromise) {
 
     container.innerHTML = dates
       .map((iso, idx) => {
-        const items = groups.get(iso);
+        const items = [...groups.get(iso)].sort((left, right) => {
+          const leftAllDay = left.isAllDay || String(left.time || '').trim().startsWith('終日');
+          const rightAllDay = right.isAllDay || String(right.time || '').trim().startsWith('終日');
+          if (leftAllDay !== rightAllDay) return leftAllDay ? -1 : 1;
+          const leftTime = parseEventTimeRange(left);
+          const rightTime = parseEventTimeRange(right);
+          if (leftTime.isTimed !== rightTime.isTimed) return leftTime.isTimed ? -1 : 1;
+          if (leftTime.isTimed && rightTime.isTimed) return leftTime.startMin - rightTime.startMin;
+          return 0;
+        });
         const [year, month, day] = iso.split('-').map(Number);
         const date = new Date(year, month - 1, day);
         const dateLabel = `${month}月${day}日（${['日', '月', '火', '水', '木', '金', '土'][date.getDay()]}）`;
@@ -380,10 +389,11 @@ async function loadHomeSchedule(scheduleDataPromise) {
         const previewItems = items.slice(0, 3).map((item) => {
           const extra = (item.extras || []).find((entry) => entry && String(entry.value || '').trim());
           const detail = extra ? `${extra.label}：${extra.value}` : item.title || '';
+          const timeLabel = item.isAllDay ? '終日' : item.time || '時間未定';
           return `
             <span class="portal-schedule-stack-item">
               <span class="icon is-small"><i class="fa-regular fa-clock"></i></span>
-              <span>${escapeHtml(item.time || '時間未定')}${detail ? ` ・ ${escapeHtml(detail)}` : ''}</span>
+              <span>${escapeHtml(timeLabel)}${detail ? ` ・ ${escapeHtml(detail)}` : ''}</span>
             </span>`;
         }).join('');
         const moreCount = items.length - 3;
@@ -957,9 +967,7 @@ function renderScheduleCalendar() {
     const badgesHtml = dayEvents
       .map((ev) => {
         const bgColor = ev.color || '#0ea5e9';
-        const shortLabel = ev.title
-          ? `${ev.time ? ev.time + ' ' : ''}${ev.title}`
-          : ev.time || '活動あり';
+        const shortLabel = ev.title || ev.calendarName || '活動あり';
         return `<span class="schedule-cal-badge" style="background-color: ${escapeHtml(bgColor)};">${escapeHtml(shortLabel)}</span>`;
       })
       .join('');
@@ -1115,7 +1123,7 @@ function renderScheduleWeekGrid() {
           const topPx = ((item.startMin - minHour * 60) / 60) * HOUR_HEIGHT;
           const heightPx = Math.max(24, ((item.endMin - item.startMin) / 60) * HOUR_HEIGHT);
           const bg = item.ev.color || '#0ea5e9';
-          const titleText = item.ev.title || item.ev.calendarName || item.ev.time || '予定';
+          const titleText = item.ev.title || item.ev.calendarName || '予定';
 
           // 同日に複数予定がある場合にわずかに横位置をずらして重なりを視認可能にする
           const overlapCount = items.filter(
@@ -1131,7 +1139,6 @@ function renderScheduleWeekGrid() {
               style="top: ${topPx}px; height: ${heightPx}px; left: ${leftPct + 1}%; width: ${widthPct}%; background-color: ${escapeHtml(bg)};"
               onclick="event.stopPropagation(); openScheduleDayDetail('${wd.iso}')"
             >
-              <div class="has-text-weight-bold" style="font-size: 0.68rem; opacity: 0.95;">${escapeHtml(item.timeLabel)}</div>
               <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(titleText)}</div>
             </div>
           `;
