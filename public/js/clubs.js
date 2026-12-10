@@ -32,17 +32,13 @@ function getClubSetting(value, allowed, fallback) {
 function positionClubOrbitItems(list) {
   const items = Array.from(list.querySelectorAll('.club-orbit-item'));
   if (!items.length) return;
-  const orbitWidth = list.parentElement?.clientWidth || window.innerWidth;
-  const orbitHeight = window.innerWidth <= 560
-    ? 480
-    : Math.min(640, Math.max(440, window.innerWidth * 0.72));
-  const radiusX = Math.min(orbitWidth * 0.39, 370);
-  const radiusY = Math.min(orbitHeight * 0.37, 235);
+  const orbitDiameter = Math.min(list.clientWidth || list.parentElement?.clientWidth || window.innerWidth, 760);
+  const orbitRadius = orbitDiameter * 0.39;
 
   items.forEach((item, index) => {
     const angle = (-Math.PI / 2) + (2 * Math.PI * index / items.length);
-    item.style.setProperty('--orbit-x', `${Math.round(Math.cos(angle) * radiusX)}px`);
-    item.style.setProperty('--orbit-y', `${Math.round(Math.sin(angle) * radiusY)}px`);
+    item.style.setProperty('--orbit-x', `${Math.round(Math.cos(angle) * orbitRadius)}px`);
+    item.style.setProperty('--orbit-y', `${Math.round(Math.sin(angle) * orbitRadius)}px`);
   });
 }
 
@@ -94,9 +90,9 @@ async function loadClubList() {
       `;
     }).join('');
     list.innerHTML = `${orbitItems}<span class="club-orbit-center" aria-hidden="true"><i class="fa-solid fa-people-group"></i></span>`;
-    positionClubOrbitItems(list);
     state.classList.add('is-hidden');
     list.classList.remove('is-hidden');
+    positionClubOrbitItems(list);
   } catch (error) {
     state.classList.remove('is-light');
     state.classList.add('is-danger', 'is-light');
