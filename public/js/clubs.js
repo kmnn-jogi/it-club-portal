@@ -66,9 +66,16 @@ function setSelectedClub(link) {
   const current = list.querySelector('.club-orbit-item.is-selected');
   if (current === link) return;
   current?.classList.remove('is-selected');
+  const currentLabel = current?.querySelector('.club-card-action-label');
+  if (currentLabel) currentLabel.textContent = 'サイトを開く';
   if (link) {
     link.classList.add('is-selected');
+    const actionLabel = link.querySelector('.club-card-action-label');
+    if (actionLabel && window.matchMedia('(hover: none)').matches) {
+      actionLabel.textContent = 'もう一度タップして開く';
+    }
   }
+  list.classList.toggle('has-selection', Boolean(link));
 }
 
 async function loadClubList() {
@@ -119,7 +126,7 @@ async function loadClubList() {
               ${subtitle ? `<p class="club-card-subtitle mb-2">${escapeClubText(subtitle)}</p>` : ''}
               <p class="club-card-path mb-3">/${escapeClubText(slug)}/</p>
               <span class="button is-light is-small club-card-action">
-                サイトを開く
+                <span class="club-card-action-label">サイトを開く</span>
                 <span class="icon"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
               </span>
             </div>

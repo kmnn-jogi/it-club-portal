@@ -19,10 +19,13 @@
     .club-orbit::after { content: ""; position: absolute; inset: 2%; z-index: -1; border-radius: 50%; opacity: .42; background: radial-gradient(1.5px 1.5px at 18% 23%, var(--aqua-light) 98%, transparent), radial-gradient(1px 1px at 75% 19%, var(--aqua-light) 98%, transparent), radial-gradient(1.5px 1.5px at 86% 54%, var(--aqua-light) 98%, transparent), radial-gradient(1px 1px at 68% 84%, var(--aqua-light) 98%, transparent), radial-gradient(1px 1px at 28% 78%, var(--aqua-light) 98%, transparent), radial-gradient(1px 1px at 11% 52%, var(--aqua-light) 98%, transparent); pointer-events: none; }
     .club-orbit-center { position: absolute; inset: 50% auto auto 50%; width: 5rem; height: 5rem; display: grid; place-items: center; transform: translate(-50%, -50%); border: 1px solid color-mix(in srgb, var(--aqua-primary) 24%, var(--site-border)); border-radius: 50%; background: radial-gradient(circle at 32% 25%, color-mix(in srgb, var(--aqua-primary) 24%, var(--site-bg)), var(--site-surface) 72%); color: var(--aqua-primary); box-shadow: 0 0 32px color-mix(in srgb, var(--aqua-primary) 20%, transparent), var(--site-shadow); font-size: 1.55rem; pointer-events: none; }
     .club-orbit-center::after { content: ""; position: absolute; inset: -8px; border: 1px solid color-mix(in srgb, var(--aqua-primary) 12%, transparent); border-radius: 50%; }
-    .club-orbit-item { position: absolute; z-index: 1; left: 50%; top: 50%; display: block; width: clamp(132px, 23vw, 180px); height: 58px; isolation: isolate; transform: translate(calc(-50% + var(--orbit-x, 0px)), calc(-50% + var(--orbit-y, 0px))); color: inherit; text-decoration: none; transition: transform .12s linear; }
+    .club-orbit-item { position: absolute; z-index: 1; left: 50%; top: 50%; display: block; width: clamp(132px, 23vw, 180px); height: 58px; isolation: isolate; transform: translate(calc(-50% + var(--orbit-x, 0px)), calc(-50% + var(--orbit-y, 0px))); color: inherit; text-decoration: none; transition: width .42s cubic-bezier(.2,.8,.2,1), height .42s cubic-bezier(.2,.8,.2,1), transform .42s cubic-bezier(.2,.8,.2,1), opacity .3s ease; }
+    .club-orbit.has-selection .club-orbit-item:not(.is-selected) { opacity: .24; }
+    .club-orbit-item.is-selected { z-index: 10; width: min(360px, calc(100vw - 2.5rem)); height: 236px; transform: translate(-50%, -50%); }
     .club-orbit-glow { position: absolute; z-index: -1; top: 50%; left: 50%; width: clamp(120px, 26vw, 190px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, color-mix(in srgb, var(--club-color, #0ea5e9) 48%, transparent) 0%, color-mix(in srgb, var(--club-color, #0ea5e9) 28%, transparent) 38%, transparent 72%); filter: blur(24px); opacity: .9; pointer-events: none; transition: width .32s ease, opacity .32s ease, filter .32s ease; }
     .club-orbit-item:focus-visible { outline: 3px solid var(--aqua-primary); outline-offset: 4px; border-radius: var(--site-radius); }
     .club-card { --aqua-primary: var(--club-color, #0ea5e9); position: relative; z-index: 1; width: 100%; height: 100%; min-height: 0; display: flex; align-items: center; justify-content: flex-start; gap: .65rem; overflow: hidden; padding: .4rem .8rem; border: 1px solid color-mix(in srgb, var(--club-color, #0ea5e9) 36%, var(--site-border)); border-radius: 999px; background: radial-gradient(circle at 32% 24%, color-mix(in srgb, var(--club-color, #0ea5e9) 36%, var(--club-surface, #fff)), color-mix(in srgb, var(--club-color, #0ea5e9) 15%, var(--club-surface, #fff)) 46%, var(--club-surface, #fff) 100%); color: var(--club-text, var(--site-text)); box-shadow: 0 8px 26px color-mix(in srgb, var(--club-color, #0ea5e9) 18%, transparent), inset 0 1px 0 rgba(255,255,255,.55); transition: border-radius .24s ease, background .24s ease, box-shadow .24s ease, padding .24s ease; }
+    .club-orbit-item.is-selected .club-card { align-items: flex-start; gap: .75rem; padding: 1.15rem; border-radius: calc(var(--site-radius) + 10px); }
     .club-card[data-club-style="standard"] { --club-radius: 8px; --club-shadow: 0 4px 14px rgba(15,23,42,.08); }
     .club-card[data-club-style="sharp"] { --club-radius: 2px; --club-shadow: 0 2px 6px rgba(15,23,42,.10); }
     .club-card[data-club-style="rounded"] { --club-radius: 12px; --club-shadow: 0 8px 24px rgba(15,23,42,.10); }
@@ -34,6 +37,7 @@
     .club-card-logo img { width: 100%; height: 100%; object-fit: cover; }
     .club-capsule-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 .88rem/1.2 var(--club-font, inherit); }
     .club-card-info { display: none; min-width: 0; width: 100%; text-align: left; font-family: var(--club-font, inherit); }
+    .club-orbit-item.is-selected .club-card-info { position: relative; z-index: 1; display: flex; flex: 1; flex-direction: column; align-items: flex-start; align-self: stretch; min-width: 0; }
     .club-card-title { color: inherit; font: 700 1.12rem/1.35 var(--club-font, inherit); overflow-wrap: anywhere; }
     .club-card-subtitle { color: var(--club-muted, var(--site-muted-text)); font-size: .78rem; line-height: 1.4; overflow-wrap: anywhere; }
     .club-card-path { color: var(--club-muted, var(--site-muted-text)); font-size: .72rem; overflow-wrap: anywhere; }
@@ -42,7 +46,7 @@
     .club-card[data-club-font="serif"] { --club-font: "Yu Mincho", "Hiragino Mincho ProN", "Shippori Mincho", serif; }
     .club-card[data-club-font="mono"] { --club-font: "JetBrains Mono", "Yu Gothic Mono", Consolas, monospace; }
     @keyframes club-nebula-drift { from { transform: rotate(-5deg) scale(.96); } to { transform: rotate(5deg) scale(1.04); } }
-    @media (max-width: 560px) { .club-orbit-item { width: min(148px, 44vw); height: 54px; } .club-capsule-name { font-size: .78rem; } }
+    @media (max-width: 560px) { .club-orbit-item { width: min(148px, 44vw); height: 54px; } .club-orbit-item.is-selected { width: min(360px, calc(100vw - 2rem)); height: 224px; } .club-capsule-name { font-size: .78rem; } }
     .club-orbit { background: none; }
     .club-orbit::before { inset: 3%; border: 0; background: none; filter: blur(28px); opacity: 0; animation: none; }
     .club-orbit::after { display: none; }
@@ -54,6 +58,7 @@
     .club-card { overflow: hidden; transition: box-shadow .32s ease, border-color .32s ease, background-color .32s ease; }
     .club-card::after { content: ""; position: absolute; inset: -55% auto -55% -65%; width: 42%; transform: skewX(-22deg); opacity: 0; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, white 75%, var(--club-color, #0ea5e9)), transparent); }
     .club-orbit-item.is-selected .club-card { border-color: color-mix(in srgb, var(--club-color, #0ea5e9) 68%, var(--site-border)); box-shadow: 0 0 28px color-mix(in srgb, var(--club-color, #0ea5e9) 44%, transparent), 0 8px 30px color-mix(in srgb, var(--club-color, #0ea5e9) 28%, transparent), inset 0 1px 0 rgba(255,255,255,.7); }
+    .club-orbit-item.is-selected .club-card-logo { width: 3rem; height: 3rem; border-radius: 1rem; }
     .club-orbit-item.is-selected .club-card::after { animation: club-light-sweep .8s cubic-bezier(.2,.7,.25,1) both; }
     @keyframes club-light-sweep { 0% { left: -65%; opacity: 0; } 18% { opacity: .85; } 100% { left: 135%; opacity: 0; } }
     .club-card[data-club-theme="dark"] { --club-surface: #111827; --club-text: #e5e7eb; }
