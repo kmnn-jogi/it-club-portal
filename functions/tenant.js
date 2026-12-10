@@ -61,6 +61,12 @@ export async function ensurePlatformSchema(db) {
         )`
       ).run();
       await db.prepare(
+        `CREATE TABLE IF NOT EXISTS platform_settings (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL
+        )`
+      ).run();
+      await db.prepare(
         `CREATE TABLE IF NOT EXISTS tenant_sessions (
           token_hash TEXT PRIMARY KEY,
           tenant_id TEXT NOT NULL,

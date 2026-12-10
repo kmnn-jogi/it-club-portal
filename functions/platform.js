@@ -86,6 +86,26 @@ export async function handlePlatformRequest(request, env, db, path, method) {
     });
   }
 
+  if (path === '/platform/settings' && method === 'GET') {
+    const result = await db.prepare(
+      'SELECT key, value FROM platform_settings WHERE key = ?'
+    ).bind('clubs_page_title').first();
+    return json({ clubs_page_title: result?.value || '部活サイト一覧' });
+  }
+
+  if (path === '/platform/settings' && method === 'PUT') {
+    const body = await readJson(request);
+    if (!body) return json({ message: '設定を読み取れません。' }, 400);
+    const title = String(body.clubs_page_title || '').trim();
+    if (!title || title.length > 80) {
+      return json({ message: 'タイトルは1〜80文字で入力してください。' }, 400);
+    }
+    await db.prepare(
+      'INSERT OR REPLACE INTO platform_settings (key, value) VALUES (?, ?)'
+    ).bind('clubs_page_title', title).run();
+    return json({ success: true, clubs_page_title: title });
+  }
+
   const tenantSettingsMatch = path.match(/^\/platform\/tenants\/([a-f0-9-]+|default)\/settings$/i);
   if (tenantSettingsMatch && method === 'GET') {
     const tenant = await db.prepare(
@@ -764,6 +784,7 @@ const PLATFORM_BACKUP_EXCLUDED_TABLES = new Set([
 const PLATFORM_BACKUP_OPTIONAL_TABLES = new Set([
   'platform_message_threads',
   'platform_messages',
+  'platform_settings',
 ]);
 
 async function getPlatformMessageThreads(db, tenantId, viewerRole) {

@@ -304,7 +304,7 @@ export async function onRequest(context) {
     await ensureDefaultTenantPasswords(runtimeEnv.DB, runtimeEnv);
 
     if (path === '/clubs' && method === 'GET') {
-      const [result, settingResult] = await Promise.all([
+      const [result, settingResult, pageTitleSetting] = await Promise.all([
         runtimeEnv.DB.prepare(
           `SELECT t.id, t.slug, t.name
            FROM platform_tenants t
@@ -321,6 +321,9 @@ export async function onRequest(context) {
              'site_font_style', 'site_card_style'
            )`
         ).all(),
+        runtimeEnv.DB.prepare(
+          'SELECT value FROM platform_settings WHERE key = ?'
+        ).bind('clubs_page_title').first(),
       ]);
       const settingsByTenant = new Map();
       for (const setting of settingResult.results || []) {
@@ -329,6 +332,7 @@ export async function onRequest(context) {
         settingsByTenant.set(setting.tenant_id, settings);
       }
       return json({
+        title: pageTitleSetting?.value || '部活サイト一覧',
         clubs: (result.results || []).map((club) => {
           const settings = settingsByTenant.get(club.id) || {};
           return {
@@ -344,6 +348,14 @@ export async function onRequest(context) {
             cardStyle: settings.site_card_style || 'rounded',
           };
         }),
+      });
+    }
+
+    if (path === '/version' && method === 'GET') {
+      const commit = String(runtimeEnv.CF_PAGES_COMMIT_SHA || '');
+      return json({
+        appVersion: APP_VERSION,
+        commit: commit ? commit.slice(0, 7) : 'local',
       });
     }
 

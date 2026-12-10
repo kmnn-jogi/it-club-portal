@@ -61,7 +61,8 @@ function renderPortalShell() {
             <span class="icon gemini-sparkle"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
             <span>Built with Gemini</span>
           </div>
-          <p class="is-size-7 has-text-grey mt-1">&copy; <span data-site-name>情報技術部</span> 部内ポータル</p>
+          <p class="is-size-7 has-text-grey mt-1">&copy; 情報技術部50期部員</p>
+          <p class="is-size-7 has-text-grey mt-1 mb-0" data-app-version>バージョンを読み込み中...</p>
         </div>
       </footer>
     `;

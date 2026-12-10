@@ -1214,9 +1214,9 @@ document.addEventListener('keydown', (e) => {
 });
 
 function renderUnifiedFooter(s = {}) {
+  loadAppVersion();
   if (document.body?.dataset.hideSiteFooter === 'true') return;
 
-  const siteName = (s.site_name || '').trim() || '情報技術部';
   const mode = document.body?.dataset.siteMode || 'public';
   let host = document.getElementById('portal-footer-host');
 
@@ -1237,10 +1237,41 @@ function renderUnifiedFooter(s = {}) {
         ${mode === 'portal'
           ? '<div class="gemini-badge mb-2"><span class="icon gemini-sparkle"><i class="fa-solid fa-wand-magic-sparkles"></i></span><span>Built with Gemini</span></div>'
           : ''}
-        <p class="is-size-7 has-text-grey mb-0">&copy; ${escapeHtml(siteName)} ${mode === 'portal' ? '部内ポータル' : ''}</p>
+        <p class="is-size-7 has-text-grey mb-0">&copy; 情報技術部50期部員</p>
+        <p class="is-size-7 has-text-grey mt-1 mb-0" data-app-version>バージョンを読み込み中...</p>
       </div>
     </footer>
   `;
+}
+
+let appVersionRequest;
+function loadAppVersion() {
+  if (appVersionRequest) return;
+  appVersionRequest = fetch('/api/version', { headers: { Accept: 'application/json' } })
+    .then(async (response) => {
+      const data = await response.json();
+      if (!response.ok || !data.appVersion) {
+        throw new Error(data.message || `バージョンを取得できませんでした（${response.status}）。`);
+      }
+      return `v${data.appVersion} · ${data.commit || 'local'}`;
+    })
+    .then((version) => {
+      document.querySelectorAll('[data-app-version]').forEach((label) => {
+        label.textContent = version;
+      });
+    })
+    .catch((error) => {
+      document.querySelectorAll('[data-app-version]').forEach((label) => {
+        label.textContent = 'バージョンを取得できませんでした';
+        label.title = error.message || 'バージョンを取得できませんでした。';
+      });
+    });
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadAppVersion, { once: true });
+} else {
+    loadAppVersion();
 }
 
 function renderUnifiedSiteNavbar(s = {}) {
@@ -1434,7 +1465,7 @@ function renderUnifiedSiteNavbar(s = {}) {
       </div>
 
       <div class="pt-3" style="border-top: 1px solid rgba(148,163,184,0.25);">
-        <p class="is-size-7 has-text-grey has-text-centered mb-0">&copy; ${escapeHtml(siteName)}</p>
+        <p class="is-size-7 has-text-grey has-text-centered mb-0">&copy; 情報技術部50期部員</p>
       </div>
     </aside>
   `;

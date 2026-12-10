@@ -53,6 +53,21 @@
     .club-orbit.has-expanded .club-orbit-center { opacity: .16; }
     @media (max-width: 560px) { .club-orbit-item { width: min(148px, 44vw); height: 54px; } .club-capsule-name { font-size: .78rem; } .club-orbit-item.is-expanded { width: min(245px, 78vw); height: 218px; } }
     @media (prefers-reduced-motion: reduce) { .club-orbit::before, .club-card, .club-orbit-item { animation: none; transition: none; } }
+    .club-orbit { background: none; }
+    .club-orbit::before { inset: 5%; border: 1px dashed var(--site-border); background: none; filter: none; opacity: .8; animation: none; }
+    .club-orbit::after { display: none; }
+    .club-orbit-center { width: 4.25rem; height: 4.25rem; border-color: var(--site-border); background: var(--site-surface); color: var(--site-muted-text); box-shadow: var(--site-shadow); }
+    .club-orbit-center::after { display: none; }
+    .club-orbit-glow { width: clamp(110px, 24vw, 170px); background: radial-gradient(circle, color-mix(in srgb, var(--club-color, #0ea5e9) 22%, transparent), transparent 72%); filter: blur(30px); opacity: .55; }
+    .club-orbit-item.is-expanded .club-orbit-glow { opacity: .7; filter: blur(34px); }
+    .club-card { border-color: color-mix(in srgb, var(--club-color, #0ea5e9) 28%, var(--site-border)); border-radius: var(--site-radius); background: var(--club-surface, var(--site-surface)); box-shadow: var(--site-shadow); }
+    .club-orbit-item.is-expanded .club-card { border-color: color-mix(in srgb, var(--club-color, #0ea5e9) 35%, var(--site-border)); background: var(--club-surface, var(--site-surface)); box-shadow: var(--site-shadow); }
+    .club-card[data-club-theme="dark"] { --club-surface: #111827; --club-text: #e5e7eb; }
+    .club-card[data-club-theme="light"], .club-card[data-club-theme="system"] { --club-surface: var(--site-surface); --club-text: var(--site-text); }
+    @media (prefers-color-scheme: dark) {
+      .club-card[data-club-theme="system"] { --club-surface: #111827; --club-text: #e5e7eb; }
+    }
+    .clubs-footer { border-top: 1px solid var(--site-border); }
   </style>
 </head>
 <body data-site-mode="public">
@@ -61,7 +76,7 @@
       <header class="clubs-header has-text-centered mb-6">
         <span class="clubs-brand-mark mb-4" aria-hidden="true"><i class="fa-solid fa-people-group"></i></span>
         <p class="has-text-info has-text-weight-semibold is-size-7">CLUB PORTAL</p>
-        <h1 class="title is-2 mt-2 mb-3">部活サイト一覧</h1>
+        <h1 id="clubs-page-title" class="title is-2 mt-2 mb-3">部活サイト一覧</h1>
         <p class="subtitle is-6 mb-0">閲覧する部活を選んでください。</p>
       </header>
       <div id="clubs-state" class="notification is-light has-text-centered" role="status">
@@ -72,6 +87,12 @@
       </div>
     </div>
   </main>
+  <footer class="footer py-5 clubs-footer">
+    <div class="content has-text-centered">
+      <p class="is-size-7 has-text-grey mb-1">&copy; 情報技術部50期部員</p>
+      <p class="is-size-7 has-text-grey mb-0" data-app-version>バージョンを読み込み中...</p>
+    </div>
+  </footer>
   <script src="/js/clubs.js" defer></script>
 </body>
 </html>

@@ -85,6 +85,12 @@ async function loadClubList() {
       throw new Error(data.message || `一覧を取得できませんでした（${response.status}）。`);
     }
 
+    const pageTitle = String(data.title || '部活サイト一覧').trim();
+    if (pageTitle) {
+      document.getElementById('clubs-page-title').textContent = pageTitle;
+      document.title = pageTitle;
+    }
+
     const clubs = Array.isArray(data.clubs) ? data.clubs : [];
     if (clubs.length === 0) {
       state.textContent = '現在、公開中の部活サイトはありません。';
@@ -137,6 +143,25 @@ async function loadClubList() {
   }
 }
 
+async function loadAppVersion() {
+  const labels = document.querySelectorAll('[data-app-version]');
+  try {
+    const response = await fetch('/api/version', { headers: { Accept: 'application/json' } });
+    const data = await response.json();
+    if (!response.ok || !data.appVersion) {
+      throw new Error(data.message || `バージョンを取得できませんでした（${response.status}）。`);
+    }
+    labels.forEach((label) => {
+      label.textContent = `v${data.appVersion} · ${data.commit || 'local'}`;
+    });
+  } catch (error) {
+    labels.forEach((label) => {
+      label.textContent = 'バージョンを取得できませんでした';
+      label.title = error.message || 'バージョンを取得できませんでした。';
+    });
+  }
+}
+
 const clubOrbitList = document.getElementById('clubs-list');
 
 clubOrbitList.addEventListener('pointerover', (event) => {
@@ -185,3 +210,4 @@ window.addEventListener('resize', () => {
 });
 
 loadClubList();
+loadAppVersion();

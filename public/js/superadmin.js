@@ -6,6 +6,7 @@ let currentPlatformPage = 'dashboard';
 const PLATFORM_PAGE_LABELS = {
   dashboard: 'ダッシュボード',
   clubs: 'クラブ管理',
+  settings: 'サイト設定',
   'site-map': 'サイト関係図',
   messages: '管理者メッセージ',
   notices: 'お知らせ配信',
@@ -42,6 +43,9 @@ function setPlatformPage(page) {
   });
   document.getElementById('platform-page-title').textContent = PLATFORM_PAGE_LABELS[page];
   if (page === 'site-map') loadPlatformSiteMap();
+  if (page === 'settings') {
+    loadPlatformSiteSettings().catch((error) => showPlatformError(error.message));
+  }
   if (page === 'messages') loadPlatformMessages(true);
   if (page === 'notices') loadPlatformNotices();
 }
@@ -488,6 +492,12 @@ async function loadPlatformVersion() {
     badge.classList.remove('hidden', 'is-info', 'is-light');
     badge.classList.add('is-warning', 'is-light');
   }
+}
+
+async function loadPlatformSiteSettings() {
+  const data = await platformApi('/api/platform/settings');
+  document.getElementById('platform-clubs-page-title').value =
+    data.clubs_page_title || '部活サイト一覧';
 }
 
 function renderPlatformDashboardViews(tenants) {
@@ -1066,6 +1076,26 @@ document.getElementById('platform-refresh').addEventListener('click', () => {
 
 document.querySelectorAll('[data-platform-nav]').forEach((button) => {
   button.addEventListener('click', () => setPlatformPage(button.dataset.platformNav));
+});
+
+document.getElementById('platform-site-settings-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const status = document.getElementById('platform-site-settings-status');
+  const title = document.getElementById('platform-clubs-page-title').value.trim();
+  status.className = 'notification is-light';
+  status.textContent = '';
+  try {
+    const data = await platformApi('/api/platform/settings', {
+      method: 'PUT',
+      body: JSON.stringify({ clubs_page_title: title }),
+    });
+    document.getElementById('platform-clubs-page-title').value = data.clubs_page_title;
+    status.classList.add('is-success', 'is-light');
+    status.textContent = 'タイトルを保存しました。';
+  } catch (error) {
+    status.classList.add('is-danger', 'is-light');
+    status.textContent = error.message || 'タイトルを保存できませんでした。';
+  }
 });
 
 document.getElementById('platform-logout').addEventListener('click', () => {
