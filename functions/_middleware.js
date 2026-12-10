@@ -261,17 +261,25 @@ export async function onRequest(context) {
           let activeRequests = 0;
           let activeInitializers = 0;
           let pageLoaded = false;
-          let hideTimer;
+          let loaderShown = false;
+          let loaderShowTimer;
+          let loaderRemoveTimer;
+          const isPageReady = () =>
+            pageLoaded && activeRequests === 0 && activeInitializers === 0;
           const hideLoader = () => {
-            if (!pageLoaded || activeRequests > 0 || activeInitializers > 0) return;
-            clearTimeout(hideTimer);
-            hideTimer = setTimeout(() => {
-              const loader = document.getElementById('site-page-loader');
-              if (!loader) return;
-              loader.classList.add('is-hidden');
-              loader.setAttribute('aria-hidden', 'true');
-              setTimeout(() => loader.remove(), 350);
-            }, 800);
+            if (!isPageReady()) return;
+            clearTimeout(loaderShowTimer);
+            const loader = document.getElementById('site-page-loader');
+            if (!loader) return;
+            if (!loaderShown) {
+              loader.remove();
+              return;
+            }
+            loader.classList.remove('is-visible');
+            loader.classList.add('is-hidden');
+            loader.setAttribute('aria-hidden', 'true');
+            clearTimeout(loaderRemoveTimer);
+            loaderRemoveTimer = setTimeout(() => loader.remove(), 350);
           };
           const finishInitializer = () => {
             activeInitializers = Math.max(0, activeInitializers - 1);
@@ -331,6 +339,14 @@ export async function onRequest(context) {
             pageLoaded = true;
             hideLoader();
           }, { once: true });
+          loaderShowTimer = setTimeout(() => {
+            if (isPageReady()) return;
+            const loader = document.getElementById('site-page-loader');
+            if (!loader) return;
+            loaderShown = true;
+            loader.classList.add('is-visible');
+            loader.setAttribute('aria-hidden', 'false');
+          }, 700);
           setTimeout(() => {
             pageLoaded = true;
             activeRequests = 0;
@@ -412,8 +428,10 @@ export async function onRequest(context) {
         #site-page-loader {
           position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center;
           background: var(--site-bg, #fff); color: var(--site-text, #1f2937);
-          opacity: 1; visibility: visible; transition: opacity .28s ease, visibility .28s ease;
+          opacity: 0; visibility: hidden; pointer-events: none;
+          transition: opacity .28s ease, visibility .28s ease;
         }
+        #site-page-loader.is-visible { opacity: 1; visibility: visible; pointer-events: auto; }
         #site-page-loader.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
         #site-page-loader .loader-content { display: grid; justify-items: center; gap: 1rem; }
         #site-page-loader .loader-mark {
