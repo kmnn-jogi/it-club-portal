@@ -73,6 +73,16 @@ function renderPortalShell() {
   }
 }
 
+function revealPortalApp() {
+  const app = document.getElementById('main-app-container');
+  if (!app || !app.classList.contains('hidden')) return;
+  app.classList.add('portal-app-entering');
+  app.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => app.classList.remove('portal-app-entering'));
+  });
+}
+
 // 共通データ取得（ブランディングキャッシュ同期付き）
 async function fetchPortalPublicData() {
   const res = await memberFetch('/api/public-data');
@@ -311,7 +321,7 @@ async function unlockSite() {
 
 async function enterPortalHome() {
   document.getElementById('site-lock-screen')?.classList.add('hidden');
-  document.getElementById('main-app-container')?.classList.remove('hidden');
+  revealPortalApp();
 
   const scheduleDataPromise = memberFetch('/api/schedule?limit=3')
     .then((res) => res.json())
@@ -358,7 +368,7 @@ async function loadHomeSchedule(scheduleDataPromise) {
     if (data.error) throw data.error;
 
     if (!data.schedules || data.schedules.length === 0) {
-      container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（または未設定です）。</div></div>`;
+      await replaceScheduleContent(container, `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（または未設定です）。</div></div>`);
       return;
     }
 
@@ -372,11 +382,11 @@ async function loadHomeSchedule(scheduleDataPromise) {
 
     const dates = Array.from(groups.keys()).sort();
     if (dates.length === 0) {
-      container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（または未設定です）。</div></div>`;
+      await replaceScheduleContent(container, `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（または未設定です）。</div></div>`);
       return;
     }
 
-    container.innerHTML = dates
+    const scheduleMarkup = dates
       .map((iso, idx) => {
         const items = [...groups.get(iso)].sort((left, right) => {
           const leftAllDay = left.isAllDay || String(left.time || '').trim().startsWith('終日');
@@ -423,9 +433,33 @@ async function loadHomeSchedule(scheduleDataPromise) {
           </div>`;
       })
       .join('');
+    await replaceScheduleContent(container, scheduleMarkup);
   } catch (e) {
-    container.innerHTML = `<div class="column is-12"><div class="notification is-danger is-light">予定の読み込みに失敗しました。</div></div>`;
+    await replaceScheduleContent(container, `<div class="column is-12"><div class="notification is-danger is-light">予定の読み込みに失敗しました。</div></div>`);
   }
+}
+
+function replaceScheduleContent(container, markup) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      typeof container.animate !== 'function') {
+    container.innerHTML = markup;
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    const fadeOut = container.animate(
+      [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(5px)' }],
+      { duration: 160, easing: 'ease', fill: 'forwards' }
+    );
+    fadeOut.onfinish = () => {
+      container.innerHTML = markup;
+      fadeOut.cancel();
+      const fadeIn = container.animate(
+        [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }],
+        { duration: 280, easing: 'ease-out' }
+      );
+      fadeIn.onfinish = resolve;
+    };
+  });
 }
 
 function isAnnouncementNew(createdAtStr, newDays) {
@@ -643,7 +677,7 @@ let currentScheduleView = 'calendar'; // 'calendar' | 'week' | 'list'
 document.addEventListener('DOMContentLoaded', async () => {
   if (!document.getElementById('schedule-hero-section')) return;
   if (!(await requirePortalAuth())) return;
-  document.getElementById('main-app-container')?.classList.remove('hidden');
+  revealPortalApp();
 
   ensureScheduleDetailModal();
   const scheduleDataPromise = memberFetch('/api/schedule?all=1')
@@ -1356,7 +1390,7 @@ let pendingWorkRequestsCache = [];
 document.addEventListener('DOMContentLoaded', async () => {
   if (!document.getElementById('works-hero-section')) return;
   if (!(await requirePortalAuth())) return;
-  document.getElementById('main-app-container')?.classList.remove('hidden');
+  revealPortalApp();
 
   renderCustomDropdown(
     'dd-works-sort',
@@ -1909,7 +1943,7 @@ async function submitWorkRequest() {
 document.addEventListener('DOMContentLoaded', async () => {
   if (!document.getElementById('work-detail-hero')) return;
   if (!(await requirePortalAuth())) return;
-  document.getElementById('main-app-container')?.classList.remove('hidden');
+  revealPortalApp();
 
   const params = new URLSearchParams(window.location.search);
   const workId = Number(params.get('id'));
@@ -2006,7 +2040,7 @@ function renderWorkDetail(workId) {
 document.addEventListener('DOMContentLoaded', async () => {
   if (!document.getElementById('forms-hero-section')) return;
   if (!(await requirePortalAuth())) return;
-  document.getElementById('main-app-container')?.classList.remove('hidden');
+  revealPortalApp();
 
   const formsDataPromise = memberFetch('/api/forms')
     .then((res) => res.json())
@@ -2185,7 +2219,7 @@ function showPortalBlogLoadError(error) {
 
 async function initializePortalBlog() {
   if (!(await requirePortalAuth())) return;
-  document.getElementById('main-app-container')?.classList.remove('hidden');
+  revealPortalApp();
   document.getElementById('portal-blog-main')?.classList.remove('hidden');
   document.getElementById('portal-blog-disabled-box')?.classList.add('hidden');
   showPortalBlogLoading();

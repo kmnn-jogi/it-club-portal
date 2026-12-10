@@ -47,7 +47,6 @@ function positionClubOrbitItems(list, timestamp = performance.now()) {
     : (elapsed / CLUB_ORBIT_REVOLUTION_MS) * Math.PI * 2;
 
   items.forEach((item, index) => {
-    if (item.classList.contains('is-expanded')) return;
     const angle = (-Math.PI / 2) + (2 * Math.PI * index / items.length) + rotation;
     item.style.setProperty('--orbit-x', `${Math.cos(angle) * orbitRadius}px`);
     item.style.setProperty('--orbit-y', `${Math.sin(angle) * orbitRadius}px`);
@@ -62,16 +61,13 @@ function animateClubOrbit(timestamp) {
   clubOrbitFrame = requestAnimationFrame(animateClubOrbit);
 }
 
-function setExpandedClub(link) {
+function setSelectedClub(link) {
   const list = document.getElementById('clubs-list');
-  const current = list.querySelector('.club-orbit-item.is-expanded');
+  const current = list.querySelector('.club-orbit-item.is-selected');
   if (current === link) return;
-  current?.classList.remove('is-expanded');
+  current?.classList.remove('is-selected');
   if (link) {
-    link.classList.add('is-expanded');
-    list.classList.add('has-expanded');
-  } else {
-    list.classList.remove('has-expanded');
+    link.classList.add('is-selected');
   }
 }
 
@@ -167,59 +163,41 @@ const clubOrbitList = document.getElementById('clubs-list');
 clubOrbitList.addEventListener('pointerover', (event) => {
   if (event.pointerType === 'touch') return;
   const link = event.target.closest('.club-orbit-item');
-  if (link) setExpandedClub(link);
+  if (link && !link.contains(event.relatedTarget)) setSelectedClub(link);
 });
 
 clubOrbitList.addEventListener('pointerleave', (event) => {
   if (event.pointerType === 'touch' || window.matchMedia('(hover: none)').matches) return;
-  setExpandedClub(null);
+  setSelectedClub(null);
 });
 
 clubOrbitList.addEventListener('focusin', (event) => {
   const link = event.target.closest('.club-orbit-item');
-  if (link) setExpandedClub(link);
+  if (link) setSelectedClub(link);
 });
 
 clubOrbitList.addEventListener('focusout', (event) => {
   if (!event.relatedTarget || !clubOrbitList.contains(event.relatedTarget)) {
-    setExpandedClub(null);
+    setSelectedClub(null);
   }
 });
-
-function showClubSelectionRipple(link, event) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const listRect = clubOrbitList.getBoundingClientRect();
-  const linkRect = link.getBoundingClientRect();
-  const x = event.clientX ? event.clientX - listRect.left : linkRect.left + linkRect.width / 2 - listRect.left;
-  const y = event.clientY ? event.clientY - listRect.top : linkRect.top + linkRect.height / 2 - listRect.top;
-  const ripple = document.createElement('span');
-  ripple.className = 'club-selection-ripple';
-  ripple.setAttribute('aria-hidden', 'true');
-  ripple.style.left = `${x}px`;
-  ripple.style.top = `${y}px`;
-  ripple.style.setProperty('--ripple-size', `${Math.max(listRect.width, listRect.height) * 1.5}px`);
-  ripple.style.setProperty('--ripple-color', link.style.getPropertyValue('--club-color'));
-  clubOrbitList.append(ripple);
-  ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
-}
 
 clubOrbitList.addEventListener('click', (event) => {
   const link = event.target.closest('.club-orbit-item');
   if (!link || event.detail === 0 || !window.matchMedia('(hover: none)').matches) return;
-  if (link.classList.contains('is-expanded')) return;
+  if (link.classList.contains('is-selected')) return;
   event.preventDefault();
-  showClubSelectionRipple(link, event);
-  setExpandedClub(link);
+  setSelectedClub(link);
 });
 
 document.addEventListener('click', (event) => {
   if (event.target.closest('.club-orbit-item')) return;
-  setExpandedClub(null);
+  setSelectedClub(null);
 });
 
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
-  setExpandedClub(null);
+  setSelectedClub(null);
 });
 
 window.addEventListener('resize', () => {
