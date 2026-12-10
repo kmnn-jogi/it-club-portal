@@ -1,4 +1,5 @@
 import {
+  APP_VERSION,
   DEFAULT_TENANT_ID,
   constantTimeEqual,
   createSessionToken,
@@ -78,6 +79,7 @@ export async function handlePlatformRequest(request, env, db, path, method) {
   if (path === '/platform/version' && method === 'GET') {
     const commit = String(env.CF_PAGES_COMMIT_SHA || '');
     return json({
+      semver: APP_VERSION,
       version: commit ? commit.slice(0, 7) : 'local',
       commit,
       branch: env.CF_PAGES_BRANCH || 'unknown',
@@ -154,6 +156,33 @@ export async function handlePlatformRequest(request, env, db, path, method) {
         tenant: tenantById.get(thread.tenant_id) || null,
       })),
     });
+  }
+
+  const platformMessageDeleteMatch = path.match(
+    /^\/platform\/messages\/(\d+)\/messages\/(\d+)$/
+  );
+  if (platformMessageDeleteMatch && method === 'DELETE') {
+    const threadId = Number(platformMessageDeleteMatch[1]);
+    const messageId = Number(platformMessageDeleteMatch[2]);
+    if (!Number.isSafeInteger(threadId) || !Number.isSafeInteger(messageId)) {
+      return json({ message: '削除対象のメッセージが正しくありません。' }, 400);
+    }
+    const result = await db.prepare(
+      `DELETE FROM platform_messages
+       WHERE id = ? AND thread_id = ?`
+    ).bind(messageId, threadId).run();
+    if (!result.meta?.changes) {
+      return json({ message: 'メッセージが見つかりません。' }, 404);
+    }
+    await db.prepare(
+      `UPDATE platform_message_threads
+       SET updated_at = COALESCE(
+         (SELECT MAX(created_at) FROM platform_messages WHERE thread_id = ?),
+         created_at
+       )
+       WHERE id = ?`
+    ).bind(threadId, threadId).run();
+    return json({ success: true, deletedMessageId: messageId });
   }
 
   const platformMessagesMatch = path.match(/^\/platform\/messages\/(\d+)$/);
@@ -603,6 +632,19 @@ async function getTenantOverview(db) {
     ).all(),
     db.prepare('SELECT tenant_id, COUNT(*) AS total FROM works GROUP BY tenant_id').all(),
   ]);
+  const currentJstHour = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  currentJstHour.setUTCMinutes(0, 0, 0);
+  const recentBuckets = Array.from({ length: 24 }, (_, index) => {
+    const bucket = new Date(currentJstHour.getTime() - (23 - index) * 60 * 60 * 1000);
+    return `${bucket.toISOString().slice(0, 10)}:${bucket.getUTCHours()}`;
+  });
+  const recentBucketSet = new Set(recentBuckets);
+  const firstRecentDate = recentBuckets[0].split(':')[0];
+  const lastRecentDate = recentBuckets[recentBuckets.length - 1].split(':')[0];
+  const recentViewRows = await db.prepare(
+    `SELECT tenant_id, view_date, hour, count FROM page_views
+     WHERE view_date BETWEEN ? AND ?`
+  ).bind(firstRecentDate, lastRecentDate).all();
   const settingsByTenant = new Map();
   for (const row of settingRows.results || []) {
     const settings = settingsByTenant.get(row.tenant_id) || {};
@@ -611,6 +653,14 @@ async function getTenantOverview(db) {
   }
   const viewsByTenant = new Map((viewRows.results || []).map((row) => [row.tenant_id, row]));
   const worksByTenant = new Map((workRows.results || []).map((row) => [row.tenant_id, row]));
+  const recentViewsByTenant = new Map();
+  for (const row of recentViewRows.results || []) {
+    if (!recentBucketSet.has(`${row.view_date}:${row.hour}`)) continue;
+    recentViewsByTenant.set(
+      row.tenant_id,
+      (recentViewsByTenant.get(row.tenant_id) || 0) + Number(row.count || 0)
+    );
+  }
   const tenants = (tenantRows.results || []).map((row) => {
     const siteSettings = settingsByTenant.get(row.id) || {};
     const views = viewsByTenant.get(row.id);
@@ -627,6 +677,7 @@ async function getTenantOverview(db) {
       site_subtitle: siteSettings.site_subtitle || '',
       site_main_color: siteSettings.site_main_color || '#0ea5e9',
       total_views: Number(views?.total || 0),
+      recent_views: recentViewsByTenant.get(row.id) || 0,
       last_view: views?.last_view || '',
       works_count: Number(works?.total || 0),
       admin_password_configured: Number(row.admin_password_configured) === 1,
@@ -639,6 +690,7 @@ async function getTenantOverview(db) {
       total: tenants.length,
       active: tenants.filter((tenant) => tenant.is_active === 1).length,
       totalViews: tenants.reduce((sum, tenant) => sum + tenant.total_views, 0),
+      recentViews: tenants.reduce((sum, tenant) => sum + tenant.recent_views, 0),
       totalWorks: tenants.reduce((sum, tenant) => sum + tenant.works_count, 0),
     },
   };

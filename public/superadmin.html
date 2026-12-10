@@ -17,6 +17,12 @@
     .platform-eyebrow { letter-spacing: .12em; }
     .platform-stat-card { height: 100%; padding: 1.25rem; border: 1px solid var(--site-border); border-top: 3px solid var(--aqua-primary); border-radius: var(--site-radius); background: var(--site-bg); box-shadow: var(--site-shadow); }
     .platform-stat-card .title { color: var(--site-text); }
+    .platform-dashboard-panel { border:1px solid var(--site-border); border-radius:var(--site-radius); background:var(--site-bg); box-shadow:var(--site-shadow); padding:1.25rem; }
+    .platform-dashboard-row { display:grid; grid-template-columns:minmax(8rem, 1fr) minmax(8rem, 2fr) 4rem; gap:.75rem; align-items:center; padding:.55rem 0; border-bottom:1px solid var(--site-border); }
+    .platform-dashboard-row:last-child { border-bottom:0; }
+    .platform-dashboard-bar { height:.7rem; overflow:hidden; border-radius:999px; background:color-mix(in srgb, var(--aqua-primary) 12%, var(--site-bg)); }
+    .platform-dashboard-bar > span { display:block; height:100%; border-radius:inherit; background:var(--bar-color, var(--aqua-primary)); }
+    @media (max-width: 560px) { .platform-dashboard-row { grid-template-columns:minmax(6rem, 1fr) minmax(4rem, 1.3fr) 3rem; gap:.5rem; } }
     .tenant-card { --tenant-color: var(--aqua-primary); position: relative; overflow: hidden; border: 1px solid var(--site-border); border-left: 4px solid var(--tenant-color); border-radius: var(--site-radius); background: var(--site-bg); box-shadow: var(--site-shadow); transition: transform .18s ease, box-shadow .18s ease; }
     .tenant-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px color-mix(in srgb, var(--tenant-color) 18%, transparent); }
     .tenant-card .tenant-site-name { color: var(--tenant-color); }
@@ -139,6 +145,19 @@
               <p class="heading">登録作品数</p>
               <p id="summary-works" class="title is-4">-</p>
             </div>
+          </div>
+          <div class="column is-4">
+            <div class="platform-stat-card">
+              <p class="heading">直近24時間の閲覧数</p>
+              <p id="summary-recent-views" class="title is-4">-</p>
+            </div>
+          </div>
+        </section>
+        <section class="platform-dashboard-panel platform-page-section mb-5" data-platform-section="dashboard" aria-labelledby="dashboard-views-title">
+          <h3 id="dashboard-views-title" class="title is-5">クラブ別・直近24時間の閲覧状況</h3>
+          <p class="is-size-7 has-text-grey mb-4">時間単位の閲覧記録を集計しています。</p>
+          <div id="platform-dashboard-views">
+            <p class="has-text-grey">閲覧数を読み込んでいます...</p>
           </div>
         </section>
 

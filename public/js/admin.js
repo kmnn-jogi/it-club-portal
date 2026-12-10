@@ -685,7 +685,13 @@ async function openPlatformMessageThread(threadId) {
           <article class="platform-message-bubble ${message.sender_role === 'admin' ? 'is-own' : ''}">
             <div class="is-flex is-justify-content-space-between is-align-items-center mb-2">
               <strong>${message.sender_role === 'admin' ? '自分（クラブadmin）' : '管理者'}</strong>
-              <time class="is-size-7 has-text-grey">${escapeHtml(message.created_at || '')}</time>
+              <div class="is-flex is-align-items-center" style="gap:.5rem;">
+                <time class="is-size-7 has-text-grey">${escapeHtml(message.created_at || '')}</time>
+                <button type="button" class="button is-small is-danger is-light"
+                  data-delete-message-id="${Number(message.id)}" title="両者の画面からこのメッセージを削除">
+                  <span class="icon is-small"><i class="fa-solid fa-trash"></i></span><span>削除</span>
+                </button>
+              </div>
             </div>
             <div class="content">${window.RichEditorCommon?.sanitizeHtml(message.body_html || '') || ''}</div>
           </article>
@@ -724,6 +730,29 @@ function showPlatformMessageComposer(isNew) {
 document.getElementById('platform-message-list')?.addEventListener('click', (event) => {
   const item = event.target.closest('[data-thread-id]');
   if (item) openPlatformMessageThread(Number(item.dataset.threadId));
+});
+
+document.getElementById('platform-message-conversation')?.addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-delete-message-id]');
+  if (!button || !activePlatformMessageThreadId) return;
+  const messageId = Number(button.dataset.deleteMessageId);
+  if (!Number.isSafeInteger(messageId) || messageId < 1) return;
+  if (!window.confirm('このメッセージを管理者・クラブ幹部の両方の画面から削除します。よろしいですか？')) return;
+
+  button.disabled = true;
+  try {
+    const response = await memberFetch(
+      `/api/admin/platform-messages/${activePlatformMessageThreadId}/messages/${messageId}`,
+      { method: 'DELETE' }
+    );
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || `削除できませんでした（HTTP ${response.status}）。`);
+    showToast('メッセージを削除しました。', 'success');
+    await openPlatformMessageThread(activePlatformMessageThreadId);
+  } catch (error) {
+    showToast(error.message || 'メッセージを削除できませんでした。', 'error');
+    button.disabled = false;
+  }
 });
 
 document.getElementById('platform-message-new')?.addEventListener('click', () => {
@@ -2423,7 +2452,7 @@ async function loadSystemInfo() {
     const shaFull = info.cfPagesCommitShaFull || '';
     const versionBadge = document.getElementById('admin-build-version');
     if (versionBadge) {
-      versionBadge.textContent = `Version ${shaShort}`;
+      versionBadge.textContent = `v${info.appVersion || '1.0.0'} · ${shaShort}`;
       versionBadge.title = `Git commit: ${shaFull || shaShort} / branch: ${info.cfPagesBranch || '不明'}`;
       versionBadge.classList.remove('hidden');
     }

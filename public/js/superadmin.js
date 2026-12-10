@@ -293,7 +293,13 @@ async function openPlatformMessageThread(threadId) {
           <article class="platform-message-bubble ${message.sender_role === 'superadmin' ? 'is-own' : ''}">
             <div class="is-flex is-justify-content-space-between is-align-items-center mb-2">
               <strong>${message.sender_role === 'superadmin' ? '管理者' : 'クラブadmin'}</strong>
-              <time class="is-size-7 has-text-grey">${platformEscape(message.created_at || '')}</time>
+              <div class="is-flex is-align-items-center" style="gap:.5rem;">
+                <time class="is-size-7 has-text-grey">${platformEscape(message.created_at || '')}</time>
+                <button type="button" class="button is-small is-danger is-light"
+                  data-delete-message-id="${Number(message.id)}" title="両者の画面からこのメッセージを削除">
+                  <span class="icon is-small"><i class="fa-solid fa-trash"></i></span><span>削除</span>
+                </button>
+              </div>
             </div>
             <div class="content">${window.RichEditorCommon?.sanitizeHtml(message.body_html || '') || ''}</div>
           </article>
@@ -346,6 +352,9 @@ async function loadTenantOverview() {
     Number(data.summary?.totalViews || 0).toLocaleString('ja-JP');
   document.getElementById('summary-works').textContent =
     Number(data.summary?.totalWorks || 0).toLocaleString('ja-JP');
+  document.getElementById('summary-recent-views').textContent =
+    Number(data.summary?.recentViews || 0).toLocaleString('ja-JP');
+  renderPlatformDashboardViews(platformTenantsCache);
 
   const list = document.getElementById('tenant-list');
   if (!data.tenants?.length) {
@@ -454,7 +463,7 @@ async function loadPlatformVersion() {
   if (!badge) return;
   try {
     const data = await platformApi('/api/platform/version');
-    badge.textContent = `Version ${data.version || 'unknown'}`;
+    badge.textContent = `v${data.semver || '1.0.0'} · ${data.version || 'unknown'}`;
     badge.title = `Git commit: ${data.commit || 'unknown'} / branch: ${data.branch || 'unknown'}`;
     badge.classList.remove('hidden', 'is-warning');
     badge.classList.add('is-info', 'is-light');
@@ -464,6 +473,37 @@ async function loadPlatformVersion() {
     badge.classList.remove('hidden', 'is-info', 'is-light');
     badge.classList.add('is-warning', 'is-light');
   }
+}
+
+function renderPlatformDashboardViews(tenants) {
+  const container = document.getElementById('platform-dashboard-views');
+  if (!container) return;
+  const rankedTenants = [...(tenants || [])]
+    .sort((left, right) => Number(right.recent_views || 0) - Number(left.recent_views || 0));
+  if (!rankedTenants.length) {
+    container.innerHTML = '<p class="has-text-grey">登録されているクラブはありません。</p>';
+    return;
+  }
+  const maxViews = Math.max(1, ...rankedTenants.map((tenant) => Number(tenant.recent_views || 0)));
+  container.innerHTML = `
+    <div role="table" aria-label="クラブ別直近24時間の閲覧数">
+      <div class="platform-dashboard-row has-text-weight-semibold" role="row">
+        <span role="columnheader">クラブ</span><span role="columnheader">閲覧数グラフ</span><span class="has-text-right" role="columnheader">回数</span>
+      </div>
+      ${rankedTenants.map((tenant) => {
+        const views = Number(tenant.recent_views || 0);
+        const width = views ? Math.max(2, (views / maxViews) * 100) : 0;
+        return `
+          <div class="platform-dashboard-row" role="row">
+            <span class="is-size-7" role="cell">${platformEscape(tenant.site_name || tenant.name)}</span>
+            <span class="platform-dashboard-bar" role="img" aria-label="${views}回"
+              style="--bar-color:${platformColor(tenant.site_main_color)}"><span style="width:${width}%"></span></span>
+            <strong class="has-text-right" role="cell">${views.toLocaleString('ja-JP')}</strong>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
 }
 
 async function loadPlatformNotices() {
@@ -765,6 +805,28 @@ document.getElementById('platform-message-new').addEventListener('click', () => 
 document.getElementById('platform-message-list').addEventListener('click', (event) => {
   const item = event.target.closest('[data-thread-id]');
   if (item) openPlatformMessageThread(Number(item.dataset.threadId));
+});
+
+document.getElementById('platform-message-conversation').addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-delete-message-id]');
+  if (!button || !activePlatformMessageThreadId) return;
+  const messageId = Number(button.dataset.deleteMessageId);
+  if (!Number.isSafeInteger(messageId) || messageId < 1) return;
+  if (!window.confirm('このメッセージを管理者・クラブ幹部の両方の画面から削除します。よろしいですか？')) return;
+
+  const threadId = activePlatformMessageThreadId;
+  button.disabled = true;
+  try {
+    await platformApi(
+      `/api/platform/messages/${threadId}/messages/${messageId}`,
+      { method: 'DELETE' }
+    );
+    clearPlatformError();
+    await openPlatformMessageThread(threadId);
+  } catch (error) {
+    showPlatformError(error.message || 'メッセージを削除できませんでした。');
+    button.disabled = false;
+  }
 });
 
 document.getElementById('platform-message-cancel').addEventListener('click', () => {

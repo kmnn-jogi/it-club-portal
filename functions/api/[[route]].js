@@ -1,4 +1,5 @@
 import {
+  APP_VERSION,
   DEFAULT_TENANT_ID,
   createTenantDatabase,
   ensurePlatformSchema,
@@ -893,6 +894,34 @@ export async function onRequest(context) {
           preview: messageHtmlToText(thread.last_body_html || '').slice(0, 180),
         })),
       });
+    }
+
+    const adminMessageDeleteMatch = path.match(
+      /^\/admin\/platform-messages\/(\d+)\/messages\/(\d+)$/
+    );
+    if (adminMessageDeleteMatch && method === 'DELETE') {
+      if (!isAdminAuthorized()) return json({ message: '管理者権限が必要です。' }, 403);
+      const threadId = Number(adminMessageDeleteMatch[1]);
+      const messageId = Number(adminMessageDeleteMatch[2]);
+      if (!Number.isSafeInteger(threadId) || !Number.isSafeInteger(messageId)) {
+        return json({ message: '削除対象のメッセージが正しくありません。' }, 400);
+      }
+      const result = await runtimeEnv.DB.prepare(
+        `DELETE FROM platform_messages
+         WHERE id = ? AND thread_id = ? AND tenant_id = ?`
+      ).bind(messageId, threadId, tenantId).run();
+      if (!result.meta?.changes) {
+        return json({ message: 'メッセージが見つかりません。' }, 404);
+      }
+      await runtimeEnv.DB.prepare(
+        `UPDATE platform_message_threads
+         SET updated_at = COALESCE(
+           (SELECT MAX(created_at) FROM platform_messages WHERE thread_id = ? AND tenant_id = ?),
+           created_at
+         )
+         WHERE id = ? AND tenant_id = ?`
+      ).bind(threadId, tenantId, threadId, tenantId).run();
+      return json({ success: true, deletedMessageId: messageId });
     }
 
     const adminMessageMatch = path.match(/^\/admin\/platform-messages\/(\d+)$/);
@@ -2798,6 +2827,7 @@ export async function onRequest(context) {
         }
 
         return json({
+          appVersion: APP_VERSION,
           cfPagesBranch: branch,
           cfPagesCommitSha: shortSha,
           cfPagesCommitShaFull: fullSha,

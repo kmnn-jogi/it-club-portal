@@ -1,4 +1,5 @@
 export const DEFAULT_TENANT_ID = 'default';
+export const APP_VERSION = '1.0.0';
 
 export const TENANT_DATA_TABLES = [
   'settings',

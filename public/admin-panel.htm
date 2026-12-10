@@ -1000,7 +1000,14 @@
         left: 0;
         bottom: 0;
         height: 100vh;
-        overflow-y: auto;
+        height: 100dvh;
+        max-height: 100vh;
+        max-height: 100dvh;
+        overflow-x: hidden;
+        overflow-y: scroll;
+        overscroll-behavior-y: contain;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
         transform: translateX(-100%);
         margin-left: 0 !important;
         box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
