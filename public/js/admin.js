@@ -641,15 +641,22 @@ async function loadPlatformMessages(openFirst = true) {
     }
 
     list.innerHTML = platformMessageThreads.map((thread) => `
-      <button type="button" class="platform-message-item ${Number(thread.id) === activePlatformMessageThreadId ? 'is-selected' : ''}"
-        data-thread-id="${Number(thread.id)}">
-        <span class="is-flex is-justify-content-space-between is-align-items-center">
-          <strong>${escapeHtml(thread.subject || '（件名なし）')}</strong>
-          ${Number(thread.unread_count) ? `<span class="tag is-danger is-rounded is-small">${Number(thread.unread_count)}</span>` : ''}
-        </span>
-        <span class="is-size-7 has-text-grey">${escapeHtml(thread.preview || '本文なし')}</span>
-        <span class="is-size-7 has-text-grey">${escapeHtml(thread.last_message_at || '')}</span>
-      </button>
+      <div class="platform-message-row">
+        <button type="button" class="platform-message-item ${Number(thread.id) === activePlatformMessageThreadId ? 'is-selected' : ''}"
+          data-thread-id="${Number(thread.id)}">
+          <span class="is-flex is-justify-content-space-between is-align-items-center">
+            <strong>${escapeHtml(thread.subject || '（件名なし）')}</strong>
+            ${Number(thread.unread_count) ? `<span class="tag is-danger is-rounded is-small">${Number(thread.unread_count)}</span>` : ''}
+          </span>
+          <span class="is-size-7 has-text-grey">${escapeHtml(thread.preview || '本文なし')}</span>
+          <span class="is-size-7 has-text-grey">${escapeHtml(thread.last_message_at || '')}</span>
+        </button>
+        <button type="button" class="button is-small is-danger is-light platform-thread-delete"
+          data-delete-thread-id="${Number(thread.id)}" data-thread-subject="${escapeHtml(thread.subject || '（件名なし）')}"
+          aria-label="件名「${escapeHtml(thread.subject || '（件名なし）')}」を削除">
+          <span class="icon is-small"><i class="fa-solid fa-trash"></i></span>
+        </button>
+      </div>
     `).join('');
 
     if (openFirst) {
@@ -687,10 +694,6 @@ async function openPlatformMessageThread(threadId) {
               <strong>${message.sender_role === 'admin' ? '自分（クラブadmin）' : '管理者'}</strong>
               <div class="is-flex is-align-items-center" style="gap:.5rem;">
                 <time class="is-size-7 has-text-grey">${escapeHtml(message.created_at || '')}</time>
-                <button type="button" class="button is-small is-danger is-light"
-                  data-delete-message-id="${Number(message.id)}" title="両者の画面からこのメッセージを削除">
-                  <span class="icon is-small"><i class="fa-solid fa-trash"></i></span><span>削除</span>
-                </button>
               </div>
             </div>
             <div class="content">${window.RichEditorCommon?.sanitizeHtml(message.body_html || '') || ''}</div>
@@ -727,32 +730,38 @@ function showPlatformMessageComposer(isNew) {
   editor.focus();
 }
 
-document.getElementById('platform-message-list')?.addEventListener('click', (event) => {
+document.getElementById('platform-message-list')?.addEventListener('click', async (event) => {
+  const deleteButton = event.target.closest('[data-delete-thread-id]');
+  if (deleteButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    const threadId = Number(deleteButton.dataset.deleteThreadId);
+    const subject = deleteButton.dataset.threadSubject || '（件名なし）';
+    if (!Number.isSafeInteger(threadId) || !window.confirm(`件名「${subject}」のスレッドと全メッセージを削除します。元に戻せません。よろしいですか？`)) return;
+    deleteButton.disabled = true;
+    try {
+      const response = await memberFetch(
+        `/api/admin/platform-messages/${threadId}`,
+        { method: 'DELETE' }
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || `削除できませんでした（HTTP ${response.status}）。`);
+      if (activePlatformMessageThreadId === threadId) {
+        activePlatformMessageThreadId = null;
+        document.getElementById('platform-message-form').classList.add('hidden');
+        document.getElementById('platform-message-conversation').innerHTML =
+          '<div class="notification is-light">メッセージを選択するか、新しいメッセージを作成してください。</div>';
+      }
+      showToast('件名とメッセージを削除しました。', 'success');
+      await loadPlatformMessages(true);
+    } catch (error) {
+      showToast(error.message || '件名を削除できませんでした。', 'error');
+      deleteButton.disabled = false;
+    }
+    return;
+  }
   const item = event.target.closest('[data-thread-id]');
   if (item) openPlatformMessageThread(Number(item.dataset.threadId));
-});
-
-document.getElementById('platform-message-conversation')?.addEventListener('click', async (event) => {
-  const button = event.target.closest('[data-delete-message-id]');
-  if (!button || !activePlatformMessageThreadId) return;
-  const messageId = Number(button.dataset.deleteMessageId);
-  if (!Number.isSafeInteger(messageId) || messageId < 1) return;
-  if (!window.confirm('このメッセージを管理者・クラブ幹部の両方の画面から削除します。よろしいですか？')) return;
-
-  button.disabled = true;
-  try {
-    const response = await memberFetch(
-      `/api/admin/platform-messages/${activePlatformMessageThreadId}/messages/${messageId}`,
-      { method: 'DELETE' }
-    );
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.message || `削除できませんでした（HTTP ${response.status}）。`);
-    showToast('メッセージを削除しました。', 'success');
-    await openPlatformMessageThread(activePlatformMessageThreadId);
-  } catch (error) {
-    showToast(error.message || 'メッセージを削除できませんでした。', 'error');
-    button.disabled = false;
-  }
 });
 
 document.getElementById('platform-message-new')?.addEventListener('click', () => {

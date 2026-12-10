@@ -106,8 +106,9 @@ async function loadClubList() {
       const subtitle = String(club.subtitle || '').trim();
       return `
         <a class="club-orbit-item" href="/${encodeURIComponent(slug)}/"
-           aria-label="${escapeClubText(name)}のサイトを開く">
-          <article class="club-card" data-club-theme="${theme}" data-club-font="${font}" data-club-style="${cardStyle}" style="--club-color:${color}">
+           aria-label="${escapeClubText(name)}のサイトを開く" style="--club-color:${color}">
+          <span class="club-orbit-glow" aria-hidden="true"></span>
+          <article class="club-card" data-club-theme="${theme}" data-club-font="${font}" data-club-style="${cardStyle}">
             <span class="club-card-logo" aria-hidden="true">${logoMarkup}</span>
             <span class="club-capsule-name">${escapeClubText(name)}</span>
             <div class="club-card-info">

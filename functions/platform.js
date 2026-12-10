@@ -185,6 +185,23 @@ export async function handlePlatformRequest(request, env, db, path, method) {
     return json({ success: true, deletedMessageId: messageId });
   }
 
+  const platformThreadDeleteMatch = path.match(/^\/platform\/messages\/(\d+)$/);
+  if (platformThreadDeleteMatch && method === 'DELETE') {
+    const threadId = Number(platformThreadDeleteMatch[1]);
+    if (!Number.isSafeInteger(threadId)) {
+      return json({ message: '削除対象の件名が正しくありません。' }, 400);
+    }
+    const thread = await db.prepare(
+      'SELECT id FROM platform_message_threads WHERE id = ?'
+    ).bind(threadId).first();
+    if (!thread) return json({ message: 'メッセージスレッドが見つかりません。' }, 404);
+    await db.batch([
+      db.prepare('DELETE FROM platform_messages WHERE thread_id = ?').bind(threadId),
+      db.prepare('DELETE FROM platform_message_threads WHERE id = ?').bind(threadId),
+    ]);
+    return json({ success: true, deletedThreadId: threadId });
+  }
+
   const platformMessagesMatch = path.match(/^\/platform\/messages\/(\d+)$/);
   if (platformMessagesMatch && method === 'GET') {
     const threadId = Number(platformMessagesMatch[1]);
@@ -638,7 +655,6 @@ async function getTenantOverview(db) {
     const bucket = new Date(currentJstHour.getTime() - (23 - index) * 60 * 60 * 1000);
     return `${bucket.toISOString().slice(0, 10)}:${bucket.getUTCHours()}`;
   });
-  const recentBucketSet = new Set(recentBuckets);
   const firstRecentDate = recentBuckets[0].split(':')[0];
   const lastRecentDate = recentBuckets[recentBuckets.length - 1].split(':')[0];
   const recentViewRows = await db.prepare(
@@ -654,12 +670,17 @@ async function getTenantOverview(db) {
   const viewsByTenant = new Map((viewRows.results || []).map((row) => [row.tenant_id, row]));
   const worksByTenant = new Map((workRows.results || []).map((row) => [row.tenant_id, row]));
   const recentViewsByTenant = new Map();
+  const recentHourlyByTenant = new Map();
   for (const row of recentViewRows.results || []) {
-    if (!recentBucketSet.has(`${row.view_date}:${row.hour}`)) continue;
+    const bucketIndex = recentBuckets.indexOf(`${row.view_date}:${row.hour}`);
+    if (bucketIndex < 0) continue;
     recentViewsByTenant.set(
       row.tenant_id,
       (recentViewsByTenant.get(row.tenant_id) || 0) + Number(row.count || 0)
     );
+    const hourly = recentHourlyByTenant.get(row.tenant_id) || Array(24).fill(0);
+    hourly[bucketIndex] = Number(row.count || 0);
+    recentHourlyByTenant.set(row.tenant_id, hourly);
   }
   const tenants = (tenantRows.results || []).map((row) => {
     const siteSettings = settingsByTenant.get(row.id) || {};
@@ -678,6 +699,8 @@ async function getTenantOverview(db) {
       site_main_color: siteSettings.site_main_color || '#0ea5e9',
       total_views: Number(views?.total || 0),
       recent_views: recentViewsByTenant.get(row.id) || 0,
+      recent_hourly: recentHourlyByTenant.get(row.id) || Array(24).fill(0),
+      recent_hour_labels: recentBuckets.map((bucket) => Number(bucket.split(':')[1])),
       last_view: views?.last_view || '',
       works_count: Number(works?.total || 0),
       admin_password_configured: Number(row.admin_password_configured) === 1,

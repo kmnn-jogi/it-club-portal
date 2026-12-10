@@ -850,10 +850,18 @@
       overflow-y: auto;
     }
 
+    .platform-message-row {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
     .platform-message-item {
       display: flex;
+      flex: 1;
       flex-direction: column;
       gap: 0.3rem;
+      min-width: 0;
       width: 100%;
       padding: 0.8rem;
       border: 1px solid var(--site-border);
@@ -862,6 +870,10 @@
       color: var(--site-text);
       text-align: left;
       cursor: pointer;
+    }
+
+    .platform-thread-delete {
+      flex: 0 0 auto;
     }
 
     .platform-message-item:hover,

@@ -924,6 +924,28 @@ export async function onRequest(context) {
       return json({ success: true, deletedMessageId: messageId });
     }
 
+    const adminThreadDeleteMatch = path.match(/^\/admin\/platform-messages\/(\d+)$/);
+    if (adminThreadDeleteMatch && method === 'DELETE') {
+      if (!isAdminAuthorized()) return json({ message: '管理者権限が必要です。' }, 403);
+      const threadId = Number(adminThreadDeleteMatch[1]);
+      if (!Number.isSafeInteger(threadId)) {
+        return json({ message: '削除対象の件名が正しくありません。' }, 400);
+      }
+      const thread = await runtimeEnv.DB.prepare(
+        'SELECT id FROM platform_message_threads WHERE id = ? AND tenant_id = ?'
+      ).bind(threadId, tenantId).first();
+      if (!thread) return json({ message: 'メッセージスレッドが見つかりません。' }, 404);
+      await runtimeEnv.DB.batch([
+        runtimeEnv.DB.prepare(
+          'DELETE FROM platform_messages WHERE thread_id = ? AND tenant_id = ?'
+        ).bind(threadId, tenantId),
+        runtimeEnv.DB.prepare(
+          'DELETE FROM platform_message_threads WHERE id = ? AND tenant_id = ?'
+        ).bind(threadId, tenantId),
+      ]);
+      return json({ success: true, deletedThreadId: threadId });
+    }
+
     const adminMessageMatch = path.match(/^\/admin\/platform-messages\/(\d+)$/);
     if (adminMessageMatch && method === 'GET') {
       if (!isAdminAuthorized()) return json({ message: '管理者権限が必要です。' }, 403);

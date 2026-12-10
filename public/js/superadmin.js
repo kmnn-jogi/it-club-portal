@@ -253,15 +253,22 @@ async function loadPlatformMessages(openFirst = true) {
       return;
     }
     list.innerHTML = platformMessageThreads.map((thread) => `
-      <button type="button" class="platform-message-item ${Number(thread.id) === activePlatformMessageThreadId ? 'is-selected' : ''}"
-        data-thread-id="${Number(thread.id)}">
-        <span class="is-flex is-justify-content-space-between is-align-items-center">
-          <strong>${platformEscape(thread.subject || '（件名なし）')}</strong>
-          ${Number(thread.unread_count) ? `<span class="tag is-danger is-rounded is-small">${Number(thread.unread_count)}</span>` : ''}
-        </span>
-        <span class="is-size-7 has-text-grey">${platformEscape(thread.preview || '本文なし')}</span>
-        <span class="is-size-7 has-text-grey">${platformEscape(thread.last_message_at || '')}</span>
-      </button>
+      <div class="platform-message-row">
+        <button type="button" class="platform-message-item ${Number(thread.id) === activePlatformMessageThreadId ? 'is-selected' : ''}"
+          data-thread-id="${Number(thread.id)}">
+          <span class="is-flex is-justify-content-space-between is-align-items-center">
+            <strong>${platformEscape(thread.subject || '（件名なし）')}</strong>
+            ${Number(thread.unread_count) ? `<span class="tag is-danger is-rounded is-small">${Number(thread.unread_count)}</span>` : ''}
+          </span>
+          <span class="is-size-7 has-text-grey">${platformEscape(thread.preview || '本文なし')}</span>
+          <span class="is-size-7 has-text-grey">${platformEscape(thread.last_message_at || '')}</span>
+        </button>
+        <button type="button" class="button is-small is-danger is-light platform-thread-delete"
+          data-delete-thread-id="${Number(thread.id)}" data-thread-subject="${platformEscape(thread.subject || '（件名なし）')}"
+          aria-label="件名「${platformEscape(thread.subject || '（件名なし）')}」を削除">
+          <span class="icon is-small"><i class="fa-solid fa-trash"></i></span>
+        </button>
+      </div>
     `).join('');
     if (openFirst) {
       const selected = platformMessageThreads.find(
@@ -295,10 +302,6 @@ async function openPlatformMessageThread(threadId) {
               <strong>${message.sender_role === 'superadmin' ? '管理者' : 'クラブadmin'}</strong>
               <div class="is-flex is-align-items-center" style="gap:.5rem;">
                 <time class="is-size-7 has-text-grey">${platformEscape(message.created_at || '')}</time>
-                <button type="button" class="button is-small is-danger is-light"
-                  data-delete-message-id="${Number(message.id)}" title="両者の画面からこのメッセージを削除">
-                  <span class="icon is-small"><i class="fa-solid fa-trash"></i></span><span>削除</span>
-                </button>
               </div>
             </div>
             <div class="content">${window.RichEditorCommon?.sanitizeHtml(message.body_html || '') || ''}</div>
@@ -484,25 +487,57 @@ function renderPlatformDashboardViews(tenants) {
     container.innerHTML = '<p class="has-text-grey">登録されているクラブはありません。</p>';
     return;
   }
-  const maxViews = Math.max(1, ...rankedTenants.map((tenant) => Number(tenant.recent_views || 0)));
+  const maxValue = Math.max(
+    1,
+    ...rankedTenants.flatMap((tenant) => tenant.recent_hourly || [])
+      .map((value) => Number(value) || 0)
+  );
+  const magnitude = 10 ** Math.floor(Math.log10(maxValue));
+  const normalizedMax = maxValue / magnitude;
+  const axisMax = (normalizedMax <= 1 ? 1 : normalizedMax <= 2 ? 2 : normalizedMax <= 5 ? 5 : 10) * magnitude;
+  const chartWidth = 760;
+  const chartHeight = 300;
+  const plot = { left: 48, right: 16, top: 16, bottom: 38 };
+  const plotWidth = chartWidth - plot.left - plot.right;
+  const plotHeight = chartHeight - plot.top - plot.bottom;
+  const pointX = (index) => plot.left + (index / 23) * plotWidth;
+  const pointY = (value) => plot.top + plotHeight - ((Number(value) || 0) / axisMax) * plotHeight;
+  const gridLines = Array.from({ length: 5 }, (_, index) => {
+    const value = axisMax * (4 - index) / 4;
+    const y = pointY(value);
+    return `<g><line x1="${plot.left}" y1="${y}" x2="${chartWidth - plot.right}" y2="${y}" stroke="currentColor" opacity=".14" />
+      <text x="${plot.left - 8}" y="${y + 4}" text-anchor="end" fill="currentColor" opacity=".72" font-size="11">${Math.round(value).toLocaleString('ja-JP')}</text></g>`;
+  }).join('');
+  const series = rankedTenants.map((tenant) => {
+    const values = Array.isArray(tenant.recent_hourly) ? tenant.recent_hourly : Array(24).fill(0);
+    const points = values.map((value, index) => `${pointX(index)},${pointY(value)}`).join(' ');
+    const color = platformColor(tenant.site_main_color);
+    const circles = values.map((value, index) => `
+      <circle cx="${pointX(index)}" cy="${pointY(value)}" r="2.5" fill="${color}">
+        <title>${platformEscape(tenant.site_name || tenant.name)}・${Number(value || 0)}回</title>
+      </circle>
+    `).join('');
+    return `<g><polyline points="${points}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />${circles}</g>`;
+  }).join('');
+  const timeLabels = [0, 6, 12, 18, 23].map((index) => {
+    const hour = rankedTenants[0].recent_hour_labels?.[index];
+    return `<text x="${pointX(index)}" y="${chartHeight - 10}" text-anchor="middle" fill="currentColor" opacity=".72" font-size="11">${hour === undefined ? `${index}h` : `${hour}時`}</text>`;
+  }).join('');
   container.innerHTML = `
-    <div role="table" aria-label="クラブ別直近24時間の閲覧数">
-      <div class="platform-dashboard-row has-text-weight-semibold" role="row">
-        <span role="columnheader">クラブ</span><span role="columnheader">閲覧数グラフ</span><span class="has-text-right" role="columnheader">回数</span>
-      </div>
-      ${rankedTenants.map((tenant) => {
-        const views = Number(tenant.recent_views || 0);
-        const width = views ? Math.max(2, (views / maxViews) * 100) : 0;
-        return `
-          <div class="platform-dashboard-row" role="row">
-            <span class="is-size-7" role="cell">${platformEscape(tenant.site_name || tenant.name)}</span>
-            <span class="platform-dashboard-bar" role="img" aria-label="${views}回"
-              style="--bar-color:${platformColor(tenant.site_main_color)}"><span style="width:${width}%"></span></span>
-            <strong class="has-text-right" role="cell">${views.toLocaleString('ja-JP')}</strong>
-          </div>
-        `;
-      }).join('')}
+    <div class="platform-dashboard-chart-scroll">
+      <svg class="platform-dashboard-chart" viewBox="0 0 ${chartWidth} ${chartHeight}" role="img"
+        aria-label="直近24時間のクラブ別閲覧数を示す折れ線グラフ">
+        ${gridLines}${series}${timeLabels}
+      </svg>
     </div>
+    <ul class="platform-dashboard-legend" aria-label="グラフの凡例">
+      ${rankedTenants.map((tenant) => `
+        <li><span class="platform-dashboard-legend-swatch" style="--legend-color:${platformColor(tenant.site_main_color)}"></span>
+          <span>${platformEscape(tenant.site_name || tenant.name)}</span>
+          <strong>${Number(tenant.recent_views || 0).toLocaleString('ja-JP')}回</strong>
+        </li>
+      `).join('')}
+    </ul>
   `;
 }
 
@@ -803,30 +838,33 @@ document.getElementById('platform-message-new').addEventListener('click', () => 
 });
 
 document.getElementById('platform-message-list').addEventListener('click', (event) => {
+  const deleteButton = event.target.closest('[data-delete-thread-id]');
+  if (deleteButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    const threadId = Number(deleteButton.dataset.deleteThreadId);
+    const subject = deleteButton.dataset.threadSubject || '（件名なし）';
+    if (!Number.isSafeInteger(threadId) || !window.confirm(`件名「${subject}」のスレッドと全メッセージを削除します。元に戻せません。よろしいですか？`)) return;
+    deleteButton.disabled = true;
+    platformApi(`/api/platform/messages/${threadId}`, { method: 'DELETE' })
+      .then(async () => {
+        if (activePlatformMessageThreadId === threadId) {
+          activePlatformMessageThreadId = null;
+          document.getElementById('platform-message-form').classList.add('hidden');
+          document.getElementById('platform-message-conversation').innerHTML =
+            '<div class="notification is-light">メッセージを選択するか、新しいメッセージを作成してください。</div>';
+        }
+        clearPlatformError();
+        await loadPlatformMessages(true);
+      })
+      .catch((error) => {
+        showPlatformError(error.message || '件名を削除できませんでした。');
+        deleteButton.disabled = false;
+      });
+    return;
+  }
   const item = event.target.closest('[data-thread-id]');
   if (item) openPlatformMessageThread(Number(item.dataset.threadId));
-});
-
-document.getElementById('platform-message-conversation').addEventListener('click', async (event) => {
-  const button = event.target.closest('[data-delete-message-id]');
-  if (!button || !activePlatformMessageThreadId) return;
-  const messageId = Number(button.dataset.deleteMessageId);
-  if (!Number.isSafeInteger(messageId) || messageId < 1) return;
-  if (!window.confirm('このメッセージを管理者・クラブ幹部の両方の画面から削除します。よろしいですか？')) return;
-
-  const threadId = activePlatformMessageThreadId;
-  button.disabled = true;
-  try {
-    await platformApi(
-      `/api/platform/messages/${threadId}/messages/${messageId}`,
-      { method: 'DELETE' }
-    );
-    clearPlatformError();
-    await openPlatformMessageThread(threadId);
-  } catch (error) {
-    showPlatformError(error.message || 'メッセージを削除できませんでした。');
-    button.disabled = false;
-  }
 });
 
 document.getElementById('platform-message-cancel').addEventListener('click', () => {
