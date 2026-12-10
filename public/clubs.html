@@ -54,14 +54,14 @@
     @media (max-width: 560px) { .club-orbit-item { width: min(148px, 44vw); height: 54px; } .club-capsule-name { font-size: .78rem; } .club-orbit-item.is-expanded { width: min(245px, 78vw); height: 218px; } }
     @media (prefers-reduced-motion: reduce) { .club-orbit::before, .club-card, .club-orbit-item { animation: none; transition: none; } }
     .club-orbit { background: none; }
-    .club-orbit::before { inset: 3%; border: 0; background: radial-gradient(ellipse at 24% 31%, color-mix(in srgb, var(--aqua-primary) 22%, transparent), transparent 40%), radial-gradient(ellipse at 77% 67%, color-mix(in srgb, #a78bfa 16%, transparent), transparent 42%), radial-gradient(ellipse at 65% 18%, color-mix(in srgb, #38bdf8 14%, transparent), transparent 38%); filter: blur(28px); opacity: .72; animation: club-nebula-drift 18s ease-in-out infinite alternate; }
+    .club-orbit::before { inset: 3%; border: 0; background: none; filter: blur(28px); opacity: 0; animation: none; }
     .club-orbit::after { display: none; }
     .club-orbit-center { width: 4.25rem; height: 4.25rem; border-color: var(--site-border); background: var(--site-surface); color: var(--site-muted-text); box-shadow: var(--site-shadow); }
     .club-orbit-center::after { display: none; }
-    .club-orbit-glow { width: clamp(110px, 24vw, 170px); background: radial-gradient(circle, color-mix(in srgb, var(--club-color, #0ea5e9) 22%, transparent), transparent 72%); filter: blur(30px); opacity: .55; }
-    .club-orbit-item.is-expanded .club-orbit-glow { opacity: .7; filter: blur(34px); }
-    .club-card { border-color: color-mix(in srgb, var(--club-color, #0ea5e9) 28%, var(--site-border)); border-radius: var(--site-radius); background: var(--club-surface, var(--site-surface)); box-shadow: var(--site-shadow); }
-    .club-orbit-item.is-expanded .club-card { border-color: color-mix(in srgb, var(--club-color, #0ea5e9) 35%, var(--site-border)); background: var(--club-surface, var(--site-surface)); box-shadow: var(--site-shadow); }
+    .club-orbit-glow { width: clamp(220px, 44vw, 330px); background: radial-gradient(circle, color-mix(in srgb, var(--club-color, #0ea5e9) 42%, transparent), color-mix(in srgb, var(--club-color, #0ea5e9) 20%, transparent) 38%, transparent 72%); filter: blur(38px); opacity: .78; }
+    .club-orbit-item.is-expanded .club-orbit-glow { width: min(390px, 105vw); opacity: .88; filter: blur(42px); }
+    .club-card { border-color: color-mix(in srgb, var(--club-color, #0ea5e9) 42%, var(--site-border)); border-radius: var(--site-radius); background: radial-gradient(circle at 32% 24%, color-mix(in srgb, var(--club-color, #0ea5e9) 38%, var(--club-surface, #fff)), color-mix(in srgb, var(--club-color, #0ea5e9) 20%, var(--club-surface, #fff)) 48%, var(--club-surface, #fff)); box-shadow: 0 0 22px color-mix(in srgb, var(--club-color, #0ea5e9) 30%, transparent), 0 8px 26px color-mix(in srgb, var(--club-color, #0ea5e9) 22%, transparent), inset 0 1px 0 rgba(255,255,255,.62); }
+    .club-orbit-item.is-expanded .club-card { border-color: color-mix(in srgb, var(--club-color, #0ea5e9) 48%, var(--site-border)); background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--club-color, #0ea5e9) 28%, var(--club-surface, #fff)), transparent 62%), var(--club-surface, var(--site-surface)); box-shadow: 0 0 38px color-mix(in srgb, var(--club-color, #0ea5e9) 34%, transparent), 0 18px 48px color-mix(in srgb, var(--club-color, #0ea5e9) 26%, transparent), var(--site-shadow); }
     .club-card[data-club-theme="dark"] { --club-surface: #111827; --club-text: #e5e7eb; }
     .club-card[data-club-theme="light"], .club-card[data-club-theme="system"] { --club-surface: var(--site-surface); --club-text: var(--site-text); }
     @media (prefers-color-scheme: dark) {
