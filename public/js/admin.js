@@ -790,8 +790,12 @@ document.getElementById('platform-message-form')?.addEventListener('submit', asy
         bodyHtml,
       }),
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.message || 'メッセージを送信できませんでした。');
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(
+        data.message || data.error || `メッセージを送信できませんでした（HTTP ${response.status}）。`
+      );
+    }
     showToast('メッセージを送信しました。', 'success');
     await loadPlatformMessages(false);
     await openPlatformMessageThread(Number(data.threadId));
