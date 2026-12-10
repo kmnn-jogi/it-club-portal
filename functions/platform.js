@@ -203,9 +203,9 @@ export async function handlePlatformRequest(request, env, db, path, method) {
         return json({ message: '件名は1〜160文字で入力してください。' }, 400);
       }
       const result = await db.prepare(
-        'INSERT INTO platform_message_threads (tenant_id, subject) VALUES (?, ?)'
-      ).bind(tenantId, subject).run();
-      threadId = Number(result.meta?.last_row_id);
+        'INSERT INTO platform_message_threads (tenant_id, subject) VALUES (?, ?) RETURNING id'
+      ).bind(tenantId, subject).first();
+      threadId = Number(result?.id);
       if (!Number.isSafeInteger(threadId) || threadId < 1) {
         throw new Error('メッセージスレッドを作成できませんでした。');
       }
@@ -213,9 +213,9 @@ export async function handlePlatformRequest(request, env, db, path, method) {
 
     const message = await db.prepare(
       `INSERT INTO platform_messages (thread_id, tenant_id, sender_role, body_html)
-       VALUES (?, ?, 'superadmin', ?)`
-    ).bind(threadId, tenantId, bodyHtml).run();
-    const messageId = Number(message.meta?.last_row_id);
+       VALUES (?, ?, 'superadmin', ?) RETURNING id`
+    ).bind(threadId, tenantId, bodyHtml).first();
+    const messageId = Number(message?.id);
     if (!Number.isSafeInteger(messageId) || messageId < 1) {
       throw new Error('メッセージを保存できませんでした。');
     }

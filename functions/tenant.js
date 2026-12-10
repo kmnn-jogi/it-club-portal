@@ -102,6 +102,14 @@ export async function ensurePlatformSchema(db) {
           created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )`
       ).run();
+      await ensurePlatformTableColumns(db, 'platform_message_threads', {
+        tenant_id: "TEXT NOT NULL DEFAULT 'default'",
+        admin_last_read_message_id: 'INTEGER NOT NULL DEFAULT 0',
+        superadmin_last_read_message_id: 'INTEGER NOT NULL DEFAULT 0',
+      });
+      await ensurePlatformTableColumns(db, 'platform_messages', {
+        tenant_id: "TEXT NOT NULL DEFAULT 'default'",
+      });
       await db.prepare(
         `CREATE INDEX IF NOT EXISTS idx_platform_message_threads_tenant_updated
          ON platform_message_threads (tenant_id, updated_at DESC)`
@@ -122,6 +130,16 @@ export async function ensurePlatformSchema(db) {
   } catch (error) {
     platformSchemaPromise = null;
     throw error;
+  }
+}
+
+async function ensurePlatformTableColumns(db, table, definitions) {
+  const columns = await db.prepare(`PRAGMA table_info("${table}")`).all();
+  const existing = new Set((columns.results || []).map((column) => column.name));
+  for (const [name, definition] of Object.entries(definitions)) {
+    if (!existing.has(name)) {
+      await db.prepare(`ALTER TABLE "${table}" ADD COLUMN "${name}" ${definition}`).run();
+    }
   }
 }
 
