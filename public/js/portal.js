@@ -78,6 +78,7 @@ function revealPortalApp() {
   if (!app || !app.classList.contains('hidden')) return;
   app.classList.add('portal-app-entering');
   app.classList.remove('hidden');
+  app.setAttribute('aria-busy', 'false');
   requestAnimationFrame(() => {
     requestAnimationFrame(() => app.classList.remove('portal-app-entering'));
   });
@@ -245,9 +246,16 @@ function formatRichContent(rawHtml) {
 document.addEventListener('DOMContentLoaded', async () => {
   if (!document.getElementById('site-lock-screen') ||
       !document.getElementById('main-app-container')) return;
-  const ok = await requirePortalAuth({ inlineLock: true });
-  if (ok) {
-    await enterPortalHome();
+  try {
+    const ok = await requirePortalAuth({ inlineLock: true });
+    if (ok) {
+      await enterPortalHome();
+    } else {
+      finishPortalLoading();
+    }
+  } catch (error) {
+    finishPortalLoading();
+    showToast(error.message || 'ポータルを読み込めませんでした。', 'error');
   }
 });
 
@@ -306,6 +314,7 @@ async function unlockSite() {
       }
     }
 
+    startPortalLoading();
     renderPortalShell();
     await enterPortalHome();
     showToast('ポータルに入室しました', 'success', 2500);
@@ -320,14 +329,23 @@ async function unlockSite() {
 }
 
 async function enterPortalHome() {
-  document.getElementById('site-lock-screen')?.classList.add('hidden');
-  revealPortalApp();
-
   const scheduleDataPromise = memberFetch('/api/schedule?limit=3')
     .then((res) => res.json())
     .catch((error) => ({ error }));
-  const publicData = await fetchPortalPublicData();
-  if (!publicData) return;
+  let publicData;
+  try {
+    publicData = await fetchPortalPublicData();
+    if (!publicData) throw new Error('ポータルのデータを取得できませんでした。再読み込みしてください。');
+  } catch (error) {
+    const loadError = document.getElementById('portal-load-error');
+    if (loadError) {
+      loadError.textContent = error.message || 'ポータルのデータを取得できませんでした。';
+      loadError.classList.remove('hidden');
+    }
+    revealPortalApp();
+    finishPortalLoading();
+    return;
+  }
   const s = appData.settings || {};
   document.getElementById('card-drive-link').href = s.drive_url || '#';
   document.getElementById('works-count-badge').textContent = (appData.works || []).length;
@@ -345,6 +363,24 @@ async function enterPortalHome() {
   if (targetNewsId) {
     focusAnnouncementCard(targetNewsId);
   }
+
+  document.getElementById('site-lock-screen')?.classList.add('hidden');
+  revealPortalApp();
+  finishPortalLoading();
+}
+
+function startPortalLoading() {
+  const progress = document.getElementById('portal-loading-progress');
+  progress?.classList.remove('hidden', 'is-complete');
+}
+
+function finishPortalLoading() {
+  const progress = document.getElementById('portal-loading-progress');
+  if (!progress || progress.classList.contains('is-complete')) return;
+  progress.classList.add('is-complete');
+  const hideProgress = () => progress.classList.add('hidden');
+  progress.addEventListener('transitionend', hideProgress, { once: true });
+  window.setTimeout(hideProgress, 300);
 }
 
 function focusAnnouncementCard(newsId) {
@@ -368,7 +404,7 @@ async function loadHomeSchedule(scheduleDataPromise) {
     if (data.error) throw data.error;
 
     if (!data.schedules || data.schedules.length === 0) {
-      await replaceScheduleContent(container, `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（または未設定です）。</div></div>`);
+      container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（または未設定です）。</div></div>`;
       return;
     }
 
@@ -382,7 +418,7 @@ async function loadHomeSchedule(scheduleDataPromise) {
 
     const dates = Array.from(groups.keys()).sort();
     if (dates.length === 0) {
-      await replaceScheduleContent(container, `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（または未設定です）。</div></div>`);
+      container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（または未設定です）。</div></div>`;
       return;
     }
 
@@ -433,33 +469,10 @@ async function loadHomeSchedule(scheduleDataPromise) {
           </div>`;
       })
       .join('');
-    await replaceScheduleContent(container, scheduleMarkup);
+    container.innerHTML = scheduleMarkup;
   } catch (e) {
-    await replaceScheduleContent(container, `<div class="column is-12"><div class="notification is-danger is-light">予定の読み込みに失敗しました。</div></div>`);
+    container.innerHTML = `<div class="column is-12"><div class="notification is-danger is-light">予定の読み込みに失敗しました。</div></div>`;
   }
-}
-
-function replaceScheduleContent(container, markup) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      typeof container.animate !== 'function') {
-    container.innerHTML = markup;
-    return Promise.resolve();
-  }
-  return new Promise((resolve) => {
-    const fadeOut = container.animate(
-      [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(5px)' }],
-      { duration: 160, easing: 'ease', fill: 'forwards' }
-    );
-    fadeOut.onfinish = () => {
-      container.innerHTML = markup;
-      fadeOut.cancel();
-      const fadeIn = container.animate(
-        [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }],
-        { duration: 280, easing: 'ease-out' }
-      );
-      fadeIn.onfinish = resolve;
-    };
-  });
 }
 
 function isAnnouncementNew(createdAtStr, newDays) {
