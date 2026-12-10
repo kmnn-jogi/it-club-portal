@@ -307,7 +307,11 @@ async function enterPortalHome() {
   document.getElementById('site-lock-screen')?.classList.add('hidden');
   document.getElementById('main-app-container')?.classList.remove('hidden');
 
-  await fetchPortalPublicData();
+  const scheduleDataPromise = memberFetch('/api/schedule?limit=3')
+    .then((res) => res.json())
+    .catch((error) => ({ error }));
+  const publicData = await fetchPortalPublicData();
+  if (!publicData) return;
   const s = appData.settings || {};
   document.getElementById('card-drive-link').href = s.drive_url || '#';
   document.getElementById('works-count-badge').textContent = (appData.works || []).length;
@@ -315,7 +319,7 @@ async function enterPortalHome() {
   applyHeroDesign(s);
   renderAnnouncements();
   renderSnsLinks();
-  await loadHomeSchedule();
+  await loadHomeSchedule(scheduleDataPromise);
 
   // お知らせ共有URL（?news=ID または #news/ID）でのアクセス時は該当カードを自動展開＆スクロール
   const params = new URLSearchParams(window.location.search);
@@ -339,12 +343,13 @@ function focusAnnouncementCard(newsId) {
   }, 4000);
 }
 
-async function loadHomeSchedule() {
+async function loadHomeSchedule(scheduleDataPromise) {
   const container = document.getElementById('schedule-list');
   if (!container) return;
   try {
-    const res = await memberFetch('/api/schedule?limit=3');
-    const data = await res.json();
+    const data = await (scheduleDataPromise ||
+      memberFetch('/api/schedule?limit=3').then((res) => res.json()));
+    if (data.error) throw data.error;
 
     if (!data.schedules || data.schedules.length === 0) {
       container.innerHTML = `<div class="column is-12"><div class="notification is-info is-light">現在予定されている活動日程はありません（または未設定です）。</div></div>`;
@@ -625,13 +630,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('main-app-container')?.classList.remove('hidden');
 
   ensureScheduleDetailModal();
-  await fetchPortalPublicData();
+  const scheduleDataPromise = memberFetch('/api/schedule?all=1')
+    .then((res) => res.json())
+    .catch((error) => ({ error }));
+  const publicData = await fetchPortalPublicData();
+  if (!publicData) return;
   if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_schedule'))) {
     window.location.replace(window.tenantPath('/portal/'));
     return;
   }
   applyHeroDesign(appData.settings || {}, 'schedule-hero-section');
-  await loadFullSchedule();
+  await loadFullSchedule(scheduleDataPromise);
   openScheduleDateFromQuery();
 });
 
@@ -789,13 +798,14 @@ function ensureScheduleDetailModal() {
   document.body.insertAdjacentHTML('beforeend', modalHtml);
 }
 
-async function loadFullSchedule() {
+async function loadFullSchedule(scheduleDataPromise) {
   const calContainer = document.getElementById('schedule-calendar-view');
   const listContainer = document.getElementById('schedule-page-list');
 
   try {
-    const res = await memberFetch('/api/schedule?all=1');
-    const data = await res.json();
+    const data = await (scheduleDataPromise ||
+      memberFetch('/api/schedule?all=1').then((res) => res.json()));
+    if (data.error) throw data.error;
     allSchedules = Array.isArray(data.schedules) ? data.schedules : [];
 
     const now = new Date();
@@ -1985,13 +1995,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!(await requirePortalAuth())) return;
   document.getElementById('main-app-container')?.classList.remove('hidden');
 
-  await fetchPortalPublicData();
+  const formsDataPromise = memberFetch('/api/forms')
+    .then((res) => res.json())
+    .catch((error) => ({ error }));
+  const publicData = await fetchPortalPublicData();
+  if (!publicData) return;
   if (!isFeatureEnabled(appData.settings || {}, SITE_FEATURES.find((feature) => feature.id === 'portal_show_forms'))) {
     window.location.replace(window.tenantPath('/portal/'));
     return;
   }
   applyHeroDesign(appData.settings || {}, 'forms-hero-section');
-  await loadPortalForms();
+  await loadPortalForms(formsDataPromise);
 });
 
 function normalizeGoogleFormEmbedUrl(rawUrl) {
@@ -2005,13 +2019,14 @@ function normalizeGoogleFormEmbedUrl(rawUrl) {
   return safe;
 }
 
-async function loadPortalForms() {
+async function loadPortalForms(formsDataPromise) {
   const container = document.getElementById('forms-list-container');
   if (!container) return;
 
   try {
-    const res = await memberFetch('/api/forms');
-    const data = await res.json();
+    const data = await (formsDataPromise ||
+      memberFetch('/api/forms').then((res) => res.json()));
+    if (data.error) throw data.error;
     const forms = data.forms || [];
 
     if (forms.length === 0) {
@@ -2163,6 +2178,8 @@ async function initializePortalBlog() {
   showPortalBlogLoading();
 
   try {
+    const blogDataPromise = fetchPortalBlogJson('/api/portal/blog')
+      .catch((error) => ({ error }));
     const publicData = await fetchPortalBlogJson('/api/public-data');
     if (!publicData.response.ok) {
       throw new Error(`公開データの取得に失敗しました (${publicData.response.status})`);
@@ -2180,7 +2197,7 @@ async function initializePortalBlog() {
       return;
     }
     populatePortalBlogAttributes();
-    await loadPortalBlogData();
+    await loadPortalBlogData(blogDataPromise);
   } catch (error) {
     console.error('ブログページの初期化に失敗しました', error);
     showPortalBlogLoadError(error);
@@ -2196,8 +2213,10 @@ function populatePortalBlogAttributes() {
     attrs.map((a) => `<option value="${escapeHtml(String(a.id))}">${escapeHtml(a.name)}</option>`).join('');
 }
 
-async function loadPortalBlogData() {
-  const { response: res, data } = await fetchPortalBlogJson('/api/portal/blog');
+async function loadPortalBlogData(blogDataPromise) {
+  const result = await (blogDataPromise || fetchPortalBlogJson('/api/portal/blog'));
+  if (result.error) throw result.error;
+  const { response: res, data } = result;
   if (res.status === 403) {
     document.getElementById('portal-blog-main')?.classList.add('hidden');
     document.getElementById('portal-blog-disabled-box')?.classList.remove('hidden');

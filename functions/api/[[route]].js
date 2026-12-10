@@ -105,7 +105,25 @@ function formatJstTimeLabel(dt) {
 }
 
 // 必要なテーブル・カラムを自動補完
+let schemaPromise = null;
+
 async function ensureSchema(db) {
+  if (!schemaPromise) {
+    schemaPromise = initializeSchema(db);
+    schemaPromise.catch(() => {
+      schemaPromise = null;
+    });
+  }
+
+  try {
+    await schemaPromise;
+  } catch (error) {
+    schemaPromise = null;
+    throw error;
+  }
+}
+
+async function initializeSchema(db) {
   await db.prepare(
     `CREATE TABLE IF NOT EXISTS page_views (
       view_date TEXT NOT NULL,
@@ -113,13 +131,13 @@ async function ensureSchema(db) {
       count INTEGER DEFAULT 0,
       PRIMARY KEY (view_date, hour)
     )`
-  ).run();
+      ).run();
 
-  await db.prepare(
+      await db.prepare(
     "CREATE TABLE IF NOT EXISTS work_attributes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, color TEXT DEFAULT '#0ea5e9')"
-  ).run();
+      ).run();
 
-  await db.prepare(
+      await db.prepare(
     `CREATE TABLE IF NOT EXISTS work_requests (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
@@ -134,9 +152,9 @@ async function ensureSchema(db) {
       status TEXT DEFAULT '未承認',
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`
-  ).run();
+      ).run();
 
-  await db.prepare(
+      await db.prepare(
     `CREATE TABLE IF NOT EXISTS sns_links (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -144,9 +162,9 @@ async function ensureSchema(db) {
       sort_order INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`
-  ).run();
+      ).run();
 
-  await db.prepare(
+      await db.prepare(
     `CREATE TABLE IF NOT EXISTS bio_links (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
@@ -159,7 +177,7 @@ async function ensureSchema(db) {
       sort_order INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`
-  ).run();
+      ).run();
 
   const alterQueries = [
     'ALTER TABLE announcements ADD COLUMN is_pinned INTEGER DEFAULT 0',
@@ -183,7 +201,7 @@ async function ensureSchema(db) {
     "ALTER TABLE bio_links ADD COLUMN badge_text TEXT DEFAULT ''",
   ];
 
-  await db.prepare(
+      await db.prepare(
     `CREATE TABLE IF NOT EXISTS calendar_sources (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -200,9 +218,9 @@ async function ensureSchema(db) {
       sort_order INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`
-  ).run();
+      ).run();
 
-  await db.prepare(
+      await db.prepare(
     `CREATE TABLE IF NOT EXISTS surveys (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
@@ -215,9 +233,9 @@ async function ensureSchema(db) {
       sort_order INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`
-  ).run();
+      ).run();
 
-  await db.prepare(
+      await db.prepare(
     `CREATE TABLE IF NOT EXISTS blog_media (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       mime_type TEXT NOT NULL,
@@ -225,9 +243,9 @@ async function ensureSchema(db) {
       resize_mode TEXT DEFAULT 'light',
       created_at TEXT DEFAULT ''
     )`
-  ).run();
+      ).run();
 
-  await db.prepare(
+      await db.prepare(
     `CREATE TABLE IF NOT EXISTS blog_posts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
@@ -245,15 +263,15 @@ async function ensureSchema(db) {
       updated_at TEXT DEFAULT '',
       published_at TEXT DEFAULT ''
     )`
-  ).run();
+      ).run();
 
-  for (const q of alterQueries) {
-    try {
-      await db.prepare(q).run();
-    } catch (_) {
-      // 既にカラムが存在する場合は無視
-    }
-  }
+      for (const q of alterQueries) {
+        try {
+          await db.prepare(q).run();
+        } catch (_) {
+          // 既にカラムが存在する場合は無視
+        }
+      }
 }
 
 export async function onRequest(context) {

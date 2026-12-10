@@ -1033,17 +1033,25 @@ function applySiteBrandingAndTheme(s = {}) {
     '#38bdf8': `hsl(${h}, ${sat}%, ${Math.min(92, l + 12)}%)`,
     '#0284c7': `hsl(${h}, ${sat}%, ${Math.max(18, l - 12)}%)`,
   };
-  document.querySelectorAll('[style]').forEach((el) => {
-    let inline = el.getAttribute('style') || '';
-    Object.entries(colorDefaults).forEach(([oldColor, newColor]) => {
-      inline = inline.replaceAll(oldColor, newColor);
+  const colorSelectors = Object.entries(colorDefaults)
+    .filter(([oldColor, newColor]) => oldColor !== newColor)
+    .map(([oldColor]) => `[style*="${oldColor}"]`);
+  if (mainColor !== '#0ea5e9') {
+    colorSelectors.push('[style*="rgba(14, 165, 233,"]');
+  }
+  if (colorSelectors.length > 0) {
+    document.querySelectorAll(colorSelectors.join(',')).forEach((el) => {
+      let inline = el.getAttribute('style') || '';
+      Object.entries(colorDefaults).forEach(([oldColor, newColor]) => {
+        inline = inline.replaceAll(oldColor, newColor);
+      });
+      inline = inline.replaceAll(
+        'rgba(14, 165, 233,',
+        `rgba(${r}, ${g}, ${b},`
+      );
+      el.setAttribute('style', inline);
     });
-    inline = inline.replaceAll(
-      'rgba(14, 165, 233,',
-      `rgba(${r}, ${g}, ${b},`
-    );
-    el.setAttribute('style', inline);
-  });
+  }
 
   // 2. サイト名・サブタイトルの反映
   const siteName = (s.site_name || '').trim() || '情報技術部';
@@ -1083,8 +1091,9 @@ function applySiteBrandingAndTheme(s = {}) {
     forms: isFeatureEnabled(s, getFeature('portal_show_forms')),
     sns: isFeatureEnabled(s, getFeature('portal_show_sns')),
   };
-  Object.entries(portalSectionMap).forEach(([key, show]) => {
-    document.querySelectorAll(`[data-portal-section="${key}"]`).forEach((el) => el.classList.toggle('hidden', !show));
+  document.querySelectorAll('[data-portal-section]').forEach((el) => {
+    const show = portalSectionMap[el.dataset.portalSection];
+    if (show !== undefined) el.classList.toggle('hidden', !show);
   });
 
   const indexSectionMap = {
@@ -1094,8 +1103,9 @@ function applySiteBrandingAndTheme(s = {}) {
     sns: isFeatureEnabled(s, getFeature('index_show_sns')),
     portal: isFeatureEnabled(s, getFeature('index_show_portal_link')),
   };
-  Object.entries(indexSectionMap).forEach(([key, show]) => {
-    document.querySelectorAll(`[data-index-section="${key}"]`).forEach((el) => el.classList.toggle('hidden', !show));
+  document.querySelectorAll('[data-index-section]').forEach((el) => {
+    const show = indexSectionMap[el.dataset.indexSection];
+    if (show !== undefined) el.classList.toggle('hidden', !show);
   });
 
   // 5. 全ページ共通ナビゲーションバー＆ハンバーガーメニューの描画
@@ -1371,6 +1381,8 @@ function renderUnifiedSiteNavbar(s = {}) {
 
   document.addEventListener('DOMContentLoaded', async () => {
     applyMergedBranding();
+    if (window.__SITE_BRANDING__) return;
+
     try {
       const res = await fetch('/api/site-branding');
       if (res.ok) {
@@ -1392,9 +1404,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (blogLinks.length === 0) return;
 
   try {
-    const res = await fetch('/api/site-branding');
-    if (!res.ok) return;
-    const { branding } = await res.json();
+    let branding = window.__SITE_BRANDING__;
+    if (!branding) {
+      const res = await fetch('/api/site-branding');
+      if (!res.ok) return;
+      ({ branding } = await res.json());
+    }
     const isBlogEnabled = branding?.blog_enabled === '1' || branding?.blog_enabled === 'true';
 
     blogLinks.forEach((el) => {

@@ -173,7 +173,9 @@ export async function onRequest(context) {
             'site_theme_mode', 'site_font_style', 'site_card_style',
             'site_density', 'site_nav_style',
             'index_show_about', 'index_show_showcase', 'index_show_sns', 'index_show_portal_link',
-            'portal_show_schedule', 'portal_show_news', 'portal_show_works', 'portal_show_drive', 'portal_show_sns'
+            'portal_show_schedule', 'portal_show_news', 'portal_show_works', 'portal_show_drive',
+            'portal_show_sns', 'portal_show_forms', 'portal_show_blog',
+            'blog_enabled', 'blog_allow_member_post'
           )`
         ).bind(tenantId).all();
         for (const row of rows.results || []) {
@@ -246,6 +248,10 @@ export async function onRequest(context) {
       portal_show_works: s.portal_show_works,
       portal_show_drive: s.portal_show_drive,
       portal_show_sns: s.portal_show_sns,
+      portal_show_forms: s.portal_show_forms,
+      portal_show_blog: s.portal_show_blog,
+      blog_enabled: s.blog_enabled,
+      blog_allow_member_post: s.blog_allow_member_post,
     }).replace(/</g, '\\u003c');
 
     const injectedHeadHtml = `

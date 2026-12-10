@@ -599,9 +599,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function loadPublicSiteBranding() {
   try {
-    const res = await fetch('/api/site-branding');
-    if (!res.ok) return;
-    const { branding } = await res.json();
+    let branding = window.__SITE_BRANDING__;
+    if (!branding) {
+      const res = await fetch('/api/site-branding');
+      if (!res.ok) return;
+      ({ branding } = await res.json());
+    }
     if (!branding) return;
 
     if (branding.site_name) {
@@ -829,9 +832,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function loadPostPageBranding() {
   try {
-    const { response: res, data } = await fetchBlogPostJson('/api/site-branding');
-    if (!res.ok) return;
-    const { branding } = data;
+    let branding = window.__SITE_BRANDING__;
+    if (!branding) {
+      const { response: res, data } = await fetchBlogPostJson('/api/site-branding');
+      if (!res.ok) return;
+      ({ branding } = data);
+    }
     if (!branding) return;
 
     if (branding.site_name) {
