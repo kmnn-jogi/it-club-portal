@@ -115,10 +115,7 @@
   <section class="section pt-5 pb-6">
     <div class="container">
       <div class="article-container">
-        <!-- 読み込み中 -->
-        <div id="post-loading-box" class="box has-text-centered py-6">
-          <p class="has-text-grey"><i class="fa-solid fa-spinner fa-spin mr-2"></i>記事を読み込み中...</p>
-        </div>
+        <div id="post-loading-box" class="hidden"></div>
 
         <!-- 部員限定記事のパスワードロック画面 -->
         <div id="post-member-lock-box" class="box p-6 has-text-centered hidden" style="max-width: 520px; margin: 2rem auto;">
@@ -224,5 +221,6 @@
 
   <script defer src="/js/core.js"></script>
   <script defer src="/js/public.js"></script>
+  <script defer src="/js/loading-progress.js"></script>
 </body>
 </html>

@@ -925,7 +925,7 @@ window.logoutPortal = logoutPortal;
     } else if (ogpCache.has(rawUrl)) {
       applyOgpData(pop, ogpCache.get(rawUrl), initialTitle, hostname, customThumb);
     } else {
-      renderFallbackMedia(mediaWrap, hostname, customThumb, 'プレビュー情報を取得中...');
+      renderFallbackMedia(mediaWrap, hostname, customThumb);
     }
 
     pop.classList.add('is-open');
@@ -1238,7 +1238,7 @@ function renderUnifiedFooter(s = {}) {
           ? '<div class="gemini-badge mb-2"><span class="icon gemini-sparkle"><i class="fa-solid fa-wand-magic-sparkles"></i></span><span>Built with Gemini</span></div>'
           : ''}
         <p class="is-size-7 has-text-grey mb-0">&copy; 情報技術部50期部員</p>
-        <p class="is-size-7 has-text-grey mt-1 mb-0" data-app-version>バージョンを読み込み中...</p>
+        <p class="is-size-7 has-text-grey mt-1 mb-0" data-app-version></p>
       </div>
     </footer>
   `;
@@ -3139,12 +3139,7 @@ async function renderCurrentMediaItem() {
   }
 
   if (stage) {
-    stage.innerHTML = `
-      <div class="has-text-centered py-6">
-        <span class="icon is-large has-text-info"><i class="fa-solid fa-spinner fa-spin fa-2x"></i></span>
-        <p class="mt-3 has-text-grey-light">メディアを読み込んでいます...</p>
-      </div>
-    `;
+    stage.replaceChildren();
     if (plugin) {
       await plugin.render(file, stage, {
         registerObjectUrl: (u) => MediaPlayerRegistry.activeObjectUrls.push(u),
@@ -3193,10 +3188,7 @@ registerMediaPlugin({
 
     container.innerHTML = `
       <div id="mp-video-wrapper" class="mp-video-wrapper">
-        <div id="mp-video-loading-overlay" style="position: absolute; inset: 0; background: rgba(2, 6, 23, 0.82); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; padding: 1.5rem; text-align: center;">
-          <span class="icon is-large has-text-info"><i class="fa-solid fa-spinner fa-spin fa-2x"></i></span>
-          <p id="mp-video-loading-text" class="mt-3 has-text-grey-light is-size-6">動画データを読み込んでいます...</p>
-        </div>
+        <div id="mp-video-loading-overlay" aria-hidden="true" style="position: absolute; inset: 0; background: rgba(2, 6, 23, 0.82); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; padding: 1.5rem; text-align: center;"></div>
 
         <video
           id="mp-video-el"
@@ -3238,7 +3230,6 @@ registerMediaPlugin({
     const wrapperEl = document.getElementById('mp-video-wrapper');
     const videoEl = document.getElementById('mp-video-el');
     const loadingOverlay = document.getElementById('mp-video-loading-overlay');
-    const loadingText = document.getElementById('mp-video-loading-text');
     const playBtn = document.getElementById('mp-video-play-btn');
     const muteBtn = document.getElementById('mp-video-mute-btn');
     const volSlider = document.getElementById('mp-video-vol');
@@ -3252,16 +3243,25 @@ registerMediaPlugin({
     // 読み込み中止用 AbortController（モーダルを閉じたり別動画へ移った時に通信を中断）
     const abortController = new AbortController();
     let isDisposed = false;
+    let progressActive = Boolean(window.siteLoadingProgress);
+    if (progressActive) window.siteLoadingProgress.start();
+    const finishProgress = () => {
+      if (!progressActive) return;
+      progressActive = false;
+      window.siteLoadingProgress.finish();
+    };
     ctxHelper.registerCleanup(() => {
       isDisposed = true;
       abortController.abort();
       videoEl.pause();
       videoEl.removeAttribute('src');
       videoEl.load();
+      finishProgress();
     });
 
     const hideLoading = () => {
       if (loadingOverlay) loadingOverlay.classList.add('hidden');
+      finishProgress();
     };
 
     const showVideoError = (statusMsg, detailReason = '') => {
@@ -3286,9 +3286,11 @@ registerMediaPlugin({
             ></iframe>
           </div>
         `;
+        wrapperEl.querySelector('iframe')?.addEventListener('load', finishProgress, { once: true });
         return;
       }
 
+      finishProgress();
       loadingOverlay.classList.remove('hidden');
       loadingOverlay.innerHTML = `
         <span class="icon is-large has-text-warning mb-2"><i class="fa-solid fa-triangle-exclamation fa-2x"></i></span>
@@ -3454,7 +3456,6 @@ registerMediaPlugin({
     // 方法1：Google Driveから1回だけ一括取得（Blob URL）して再生
     const loadViaDriveBlob = async () => {
       if (isDisposed) return;
-      if (loadingText) loadingText.textContent = '動画データを一括読み込みしています...';
       try {
         const res = await fetch(file.streamUrl, { signal: abortController.signal });
         if (!res.ok) {
@@ -3486,7 +3487,6 @@ registerMediaPlugin({
 
     // 方法2：Cloudflare R2 直接配信（R2に無い動画は自動で方法1にフォールバック）
     if (videoMode === 'r2' && r2BaseUrl) {
-      if (loadingText) loadingText.textContent = 'Cloudflare R2 から動画を読み込んでいます...';
       const r2Url = `${r2BaseUrl}/${encodeURIComponent(file.name)}`;
 
       videoEl.onloadeddata = () => {
@@ -3557,6 +3557,17 @@ registerMediaPlugin({
     const audioEl = document.getElementById('mp-audio-el');
     const canvas = document.getElementById('mp-audio-visualizer');
     if (!audioEl || !canvas) return;
+
+    let progressActive = Boolean(window.siteLoadingProgress);
+    if (progressActive) window.siteLoadingProgress.start();
+    const finishProgress = () => {
+      if (!progressActive) return;
+      progressActive = false;
+      window.siteLoadingProgress.finish();
+    };
+    audioEl.addEventListener('loadeddata', finishProgress, { once: true });
+    audioEl.addEventListener('error', finishProgress, { once: true });
+    ctxHelper.registerCleanup(finishProgress);
 
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;

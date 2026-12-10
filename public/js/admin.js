@@ -2895,7 +2895,7 @@ async function openDeployDetailModal() {
   if (!bodyEl) return;
 
   openModal('deploy-detail-modal');
-  bodyEl.innerHTML = '<p class="has-text-grey"><i class="fa-solid fa-spinner fa-spin mr-2"></i>GitHubから変更コード差分を取得中...</p>';
+  bodyEl.replaceChildren();
 
   try {
     const res = await memberFetch('/api/admin/deploy-detail');

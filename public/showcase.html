@@ -308,11 +308,7 @@
   <!-- 全ページ共通ナビゲーション（一般公開用） -->
   <header id="site-navbar-host" data-nav-mode="public"></header>
 
-  <!-- 読み込み中 -->
-  <div id="showcase-loading-screen" class="section has-text-centered py-6">
-    <progress class="progress is-small is-info" style="max-width: 320px; margin: 0 auto;" max="100"></progress>
-    <p class="mt-3 has-text-grey">展示ギャラリーを読み込んでいます...</p>
-  </div>
+  <div id="showcase-loading-screen" class="hidden"></div>
 
   <!-- 非公開期間中の画面 -->
   <div id="showcase-closed-screen" class="section hidden">
@@ -461,5 +457,6 @@
 
   <script defer src="/js/core.js"></script>
   <script defer src="/js/public.js"></script>
+  <script defer src="/js/loading-progress.js"></script>
 </body>
 </html>

@@ -1660,7 +1660,6 @@
                   </button>
                 </div>
                 <div id="tenant-access-history">
-                  <p class="has-text-grey">入退室記録を読み込み中...</p>
                 </div>
               </section>
               <hr />
@@ -1682,7 +1681,6 @@
               <div class="columns">
                 <div class="column is-4">
                   <div id="platform-message-list" class="platform-message-list" aria-label="メッセージ一覧">
-                    <p class="has-text-grey">メッセージを読み込み中...</p>
                   </div>
                 </div>
                 <div class="column is-8">
@@ -2212,7 +2210,6 @@
                 部員が作品一覧ページから申請した内容を確認し、「承認して作品一覧に追加」を押すと公開ページへ登録されます。不要な申請は「削除」でリストから消去できます。
               </p>
               <div id="admin-work-requests-list">
-                <p class="has-text-grey">読み込み中...</p>
               </div>
             </div>
           </div>
@@ -3027,7 +3024,6 @@
               </div>
 
               <div id="admin-blog-list-container">
-                <p class="has-text-grey">読み込み中...</p>
               </div>
             </div>
           </div>
@@ -3761,7 +3757,7 @@
                       <span class="icon has-text-info mr-2"><i class="fa-solid fa-chart-column"></i></span>
                       本日の閲覧数（時間帯ごと / JST）
                     </h3>
-                    <p class="is-size-7 has-text-grey" id="hourly-views-summary">読み込み中...</p>
+                    <p class="is-size-7 has-text-grey" id="hourly-views-summary"></p>
                   </div>
                 </div>
                 <div class="level-right">
@@ -3772,7 +3768,6 @@
                 </div>
               </div>
               <div id="hourly-views-container">
-                <p class="has-text-grey">閲覧データを読み込み中...</p>
               </div>
             </div>
 
@@ -3784,7 +3779,7 @@
                       <span class="icon has-text-info mr-2"><i class="fa-solid fa-chart-line"></i></span>
                       直近24時間の閲覧数（時間帯ごと / JST）
                     </h3>
-                    <p class="is-size-7 has-text-grey" id="rolling-24-hour-views-summary">読み込み中...</p>
+                    <p class="is-size-7 has-text-grey" id="rolling-24-hour-views-summary"></p>
                   </div>
                 </div>
                 <div class="level-right">
@@ -3795,7 +3790,6 @@
                 </div>
               </div>
               <div id="rolling-24-hour-views-container">
-                <p class="has-text-grey">閲覧データを読み込み中...</p>
               </div>
             </div>
 
@@ -3819,7 +3813,7 @@
                 <table class="table is-fullwidth is-bordered">
                   <tbody id="system-info-tbody">
                     <tr>
-                      <td class="has-text-grey">デプロイ情報を読み込み中...</td>
+                      <td class="has-text-grey"></td>
                     </tr>
                   </tbody>
                 </table>
@@ -3844,7 +3838,6 @@
                 </div>
 
                 <div id="d1-usage-container">
-                  <p class="has-text-grey">データベース情報を読み込み中...</p>
                 </div>
               </div>
             </div>
@@ -3866,7 +3859,6 @@
             <button class="delete" aria-label="close" onclick="closeModal('deploy-detail-modal')"></button>
           </header>
           <section class="modal-card-body" id="deploy-detail-modal-body">
-            <p class="has-text-grey">変更履歴を読み込み中...</p>
           </section>
           <footer class="modal-card-foot is-justify-content-flex-end">
             <button class="button" onclick="closeModal('deploy-detail-modal')">閉じる</button>
@@ -3883,7 +3875,7 @@
           <span>Built with Gemini</span>
         </div>
         <p class="is-size-7 has-text-grey mt-1">&copy; 情報技術部50期部員</p>
-        <p class="is-size-7 has-text-grey mt-1 mb-0" data-app-version>バージョンを読み込み中...</p>
+        <p class="is-size-7 has-text-grey mt-1 mb-0" data-app-version></p>
       </div>
     </footer>
     <!-- 右下フローティング操作ガイドボタン -->
@@ -3977,6 +3969,7 @@
 
   <script defer src="/js/core.js"></script>
   <script defer src="/js/admin.js"></script>
+  <script defer src="/js/loading-progress.js"></script>
 </body>
 
 </html>

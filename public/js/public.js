@@ -246,16 +246,6 @@ async function initShowcase() {
 }
 
 async function openShowcaseFolder(folderId, folderName, breadcrumbIndex = -1) {
-  const listArea = document.getElementById('showcase-content-area');
-  if (listArea) {
-    listArea.innerHTML = `
-      <div class="has-text-centered py-6">
-        <progress class="progress is-small is-info" style="max-width: 280px; margin: 0 auto;" max="100"></progress>
-        <p class="is-size-7 has-text-grey mt-2">フォルダを開いています...</p>
-      </div>
-    `;
-  }
-
   try {
     const res = await fetch(`/api/showcase/browse?folderId=${encodeURIComponent(folderId)}`);
     const data = await res.json();

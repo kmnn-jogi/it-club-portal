@@ -62,7 +62,7 @@ function renderPortalShell() {
             <span>Built with Gemini</span>
           </div>
           <p class="is-size-7 has-text-grey mt-1">&copy; 情報技術部50期部員</p>
-          <p class="is-size-7 has-text-grey mt-1 mb-0" data-app-version>バージョンを読み込み中...</p>
+          <p class="is-size-7 has-text-grey mt-1 mb-0" data-app-version></p>
         </div>
       </footer>
     `;
@@ -246,6 +246,7 @@ function formatRichContent(rawHtml) {
 document.addEventListener('DOMContentLoaded', async () => {
   if (!document.getElementById('site-lock-screen') ||
       !document.getElementById('main-app-container')) return;
+  startPortalLoading();
   try {
     const ok = await requirePortalAuth({ inlineLock: true });
     if (ok) {
@@ -370,17 +371,11 @@ async function enterPortalHome() {
 }
 
 function startPortalLoading() {
-  const progress = document.getElementById('portal-loading-progress');
-  progress?.classList.remove('hidden', 'is-complete');
+  window.siteLoadingProgress?.start();
 }
 
 function finishPortalLoading() {
-  const progress = document.getElementById('portal-loading-progress');
-  if (!progress || progress.classList.contains('is-complete')) return;
-  progress.classList.add('is-complete');
-  const hideProgress = () => progress.classList.add('hidden');
-  progress.addEventListener('transitionend', hideProgress, { once: true });
-  window.setTimeout(hideProgress, 300);
+  window.siteLoadingProgress?.finish();
 }
 
 function focusAnnouncementCard(newsId) {
@@ -2204,11 +2199,7 @@ async function fetchPortalBlogJson(url) {
 function showPortalBlogLoading() {
   const grid = document.getElementById('portal-blog-published-grid');
   if (!grid) return;
-  grid.innerHTML = `
-    <div class="column is-12 has-text-centered py-6">
-      <p class="has-text-grey"><i class="fa-solid fa-spinner fa-spin mr-2"></i>記事を読み込み中...</p>
-    </div>
-  `;
+  grid.replaceChildren();
 }
 
 function showPortalBlogLoadError(error) {

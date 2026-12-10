@@ -1094,7 +1094,7 @@ function startCurrentTabTour(isManual = false) {
   const driverFactory = window.driver?.js?.driver;
   if (!driverFactory) {
     if (typeof showToast === 'function') {
-      showToast('ガイド機能の読み込み中です。少し待ってから再度お試しください。', 'info');
+      showToast('ガイド機能はまだ利用できません。少し待ってから再度お試しください。', 'info');
     }
     return;
   }

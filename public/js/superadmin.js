@@ -68,7 +68,7 @@ async function loadPlatformSiteMap() {
     container.innerHTML = '<p class="has-text-grey">登録されているクラブはありません。</p>';
     return;
   }
-  container.innerHTML = '<p class="has-text-grey"><span class="icon"><i class="fa-solid fa-spinner fa-spin"></i></span> クラブ設定を読み込んでいます...</p>';
+  container.replaceChildren();
   try {
     const tenantSettings = [];
     for (let offset = 0; offset < platformTenantsCache.length; offset += 8) {

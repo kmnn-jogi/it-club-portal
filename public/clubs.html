@@ -76,9 +76,7 @@
         <h1 id="clubs-page-title" class="title is-2 mt-2 mb-3">部活サイト一覧</h1>
         <p class="subtitle is-6 mb-0">閲覧する部活を選んでください。</p>
       </header>
-      <div id="clubs-state" class="notification is-light has-text-centered" role="status">
-        部活一覧を読み込んでいます…
-      </div>
+      <div id="clubs-state" class="notification is-light has-text-centered" role="status" hidden></div>
       <div id="clubs-list" class="club-orbit is-hidden" aria-live="polite">
         <span class="club-orbit-center" aria-hidden="true"><i class="fa-solid fa-people-group"></i></span>
       </div>
@@ -87,9 +85,10 @@
   <footer class="footer py-5 clubs-footer">
     <div class="content has-text-centered">
       <p class="is-size-7 has-text-grey mb-1">&copy; 情報技術部50期部員</p>
-      <p class="is-size-7 has-text-grey mb-0" data-app-version>バージョンを読み込み中...</p>
+      <p class="is-size-7 has-text-grey mb-0" data-app-version></p>
     </div>
   </footer>
   <script src="/js/clubs.js" defer></script>
+  <script src="/js/loading-progress.js" defer></script>
 </body>
 </html>

@@ -89,6 +89,7 @@ async function loadClubList() {
 
     const clubs = Array.isArray(data.clubs) ? data.clubs : [];
     if (clubs.length === 0) {
+      state.hidden = false;
       state.textContent = '現在、公開中の部活サイトはありません。';
       return;
     }
@@ -127,12 +128,13 @@ async function loadClubList() {
       `;
     }).join('');
     list.innerHTML = `${orbitItems}<span class="club-orbit-center" aria-hidden="true"><i class="fa-solid fa-people-group"></i></span>`;
-    state.classList.add('is-hidden');
+    state.hidden = true;
     list.classList.remove('is-hidden');
     clubOrbitStartTime = performance.now();
     cancelAnimationFrame(clubOrbitFrame);
     clubOrbitFrame = requestAnimationFrame(animateClubOrbit);
   } catch (error) {
+    state.hidden = false;
     state.classList.remove('is-light');
     state.classList.add('is-danger', 'is-light');
     state.textContent = error.message || '部活一覧の読み込みに失敗しました。';
