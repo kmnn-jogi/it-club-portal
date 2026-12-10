@@ -920,8 +920,15 @@ export async function onRequest(context) {
 
     if (path === '/admin/platform-messages' && method === 'POST') {
       if (!isAdminAuthorized()) return json({ message: '管理者権限が必要です。' }, 403);
-      const body = await readJson(request);
-      if (!body) return json({ message: 'メッセージを読み取れません。' }, 400);
+      let body;
+      try {
+        body = await request.json();
+      } catch (_) {
+        return json({ message: 'メッセージを読み取れません。' }, 400);
+      }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return json({ message: 'メッセージを読み取れません。' }, 400);
+      }
       const rawBodyHtml = String(body.bodyHtml || '');
       if (!rawBodyHtml.trim() || rawBodyHtml.length > 30000) {
         return json({ message: '本文を入力してください（30,000文字以内）。' }, 400);
