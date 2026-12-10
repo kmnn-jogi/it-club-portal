@@ -1,9 +1,11 @@
 import {
   APP_VERSION,
   DEFAULT_TENANT_ID,
+  createSessionToken,
   createTenantDatabase,
   ensurePlatformSchema,
   ensureTenantDataSchema,
+  hashSessionToken,
 } from '../tenant.js';
 import {
   createTenantSession,
@@ -365,11 +367,91 @@ export async function onRequest(context) {
     env = { ...runtimeEnv, DB: createTenantDatabase(runtimeEnv.DB, tenantId, tenantTables) };
     authState = await authenticateTenantRequest(runtimeEnv.DB, request, tenantId);
 
+    if (path === '/tenant-access/exchange' && method === 'POST') {
+      let body;
+      try {
+        body = await request.json();
+      } catch (_) {
+        return json({ message: 'アクセス情報を読み取れません。' }, 400);
+      }
+      const ticket = String(body?.ticket || '');
+      if (!ticket || ticket.length > 256) {
+        return json({ message: 'アクセス情報が正しくありません。' }, 400);
+      }
+      const now = new Date().toISOString();
+      const ticketResult = await runtimeEnv.DB.prepare(
+        `UPDATE platform_access_tickets
+         SET consumed_at = ?
+         WHERE token_hash = ? AND tenant_id = ? AND consumed_at IS NULL AND expires_at > ?
+         RETURNING target`
+      ).bind(now, await hashSessionToken(ticket), tenantId, now).first();
+      if (!ticketResult) {
+        return json({ message: 'アクセスリンクの有効期限が切れているか、すでに使用されています。' }, 401);
+      }
+      const sessionToken = createSessionToken();
+      const tokenHash = await hashSessionToken(sessionToken);
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+      await runtimeEnv.DB.batch([
+        runtimeEnv.DB.prepare(
+          `INSERT INTO tenant_sessions (token_hash, tenant_id, role, expires_at)
+           VALUES (?, ?, 'admin', ?)`
+        ).bind(tokenHash, tenantId, expiresAt),
+        runtimeEnv.DB.prepare(
+          `INSERT INTO platform_access_sessions (token_hash, tenant_id, target, expires_at)
+           VALUES (?, ?, ?, ?)`
+        ).bind(tokenHash, tenantId, ticketResult.target, expiresAt),
+        runtimeEnv.DB.prepare(
+          `INSERT INTO tenant_access_logs (tenant_id, actor, action, target)
+           VALUES (?, 'platform-admin', 'login', ?)`
+        ).bind(tenantId, ticketResult.target),
+      ]);
+      return json({ success: true, token: sessionToken, expiresAt });
+    }
+
+    if (path === '/logout' && method === 'POST') {
+      const bearer = (request.headers.get('Authorization') || '').match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+      const siteToken = (request.headers.get('X-Site-Token') || '').trim();
+      const tokens = [...new Set([bearer, siteToken].filter(Boolean))];
+      for (const token of tokens) {
+        const tokenHash = await hashSessionToken(token);
+        const session = await runtimeEnv.DB.prepare(
+          'SELECT role FROM tenant_sessions WHERE token_hash = ? AND tenant_id = ?'
+        ).bind(tokenHash, tenantId).first();
+        const platformSession = await runtimeEnv.DB.prepare(
+          'SELECT target FROM platform_access_sessions WHERE token_hash = ? AND tenant_id = ?'
+        ).bind(tokenHash, tenantId).first();
+        if (session) {
+          await runtimeEnv.DB.batch([
+            runtimeEnv.DB.prepare(
+              'DELETE FROM tenant_sessions WHERE token_hash = ? AND tenant_id = ?'
+            ).bind(tokenHash, tenantId),
+            runtimeEnv.DB.prepare(
+              'DELETE FROM platform_access_sessions WHERE token_hash = ? AND tenant_id = ?'
+            ).bind(tokenHash, tenantId),
+            runtimeEnv.DB.prepare(
+              `INSERT INTO tenant_access_logs (tenant_id, actor, action, target)
+               VALUES (?, ?, 'logout', ?)`
+            ).bind(
+              tenantId,
+              platformSession ? 'platform-admin' : session.role,
+              platformSession?.target || (session.role === 'member' ? 'portal' : 'admin')
+            ),
+          ]);
+        }
+      }
+      return json({ success: true });
+    }
+
     // 0-0. 一般公開トップページ用データ（パスワード不要・公開情報のみ）
     if (path === '/landing-info' && method === 'GET') {
       const settingsRes = await env.DB.prepare(
         `SELECT key, value FROM settings
-         WHERE key IN ('showcase_enabled', 'showcase_drive_url', 'showcase_title', 'showcase_description', 'showcase_allow_download', 'showcase_video_mode', 'showcase_r2_base_url')`
+         WHERE key IN (
+           'showcase_enabled', 'showcase_drive_url', 'showcase_title', 'showcase_description',
+           'showcase_allow_download', 'showcase_video_mode', 'showcase_r2_base_url',
+           'hero_bg_mode', 'hero_bg_color', 'hero_bg_color2', 'hero_bg_angle',
+           'hero_bg_image', 'site_main_color'
+         )`
       ).all();
       const settings = {};
       settingsRes.results.forEach((row) => (settings[row.key] = row.value));
@@ -619,6 +701,10 @@ export async function onRequest(context) {
       const { password, rememberMode } = await request.json();
       const session = await createTenantSession(runtimeEnv.DB, tenantId, 'member', password);
       if (session) {
+        await runtimeEnv.DB.prepare(
+          `INSERT INTO tenant_access_logs (tenant_id, actor, action, target)
+           VALUES (?, ?, 'login', 'portal')`
+        ).bind(tenantId, session.role).run();
         return json({
           success: true,
           token: session.token,
@@ -633,6 +719,10 @@ export async function onRequest(context) {
       const { password } = await request.json();
       const session = await createTenantSession(runtimeEnv.DB, tenantId, 'admin', password);
       if (session) {
+        await runtimeEnv.DB.prepare(
+          `INSERT INTO tenant_access_logs (tenant_id, actor, action, target)
+           VALUES (?, 'admin', 'login', 'admin')`
+        ).bind(tenantId).run();
         return json({ success: true, token: session.token });
       }
       return json({ success: false, message: '幹部パスワードが違います' }, 401);
@@ -729,8 +819,17 @@ export async function onRequest(context) {
         'site_logo_icon',
         'site_logo_image',
         'site_main_color',
+        'hero_bg_mode',
+        'hero_bg_color',
+        'hero_bg_color2',
+        'hero_bg_angle',
+        'hero_bg_image',
         'site_theme_mode',
         'site_font_style',
+        'site_font_family',
+        'site_font_url',
+        'site_font_url_type',
+        'site_font_file_family',
         'site_card_style',
         'site_density',
         'site_nav_style',
@@ -849,6 +948,18 @@ export async function onRequest(context) {
     // ================= ここから下はサイト閲覧権限必須 =================
     if (!(await isMemberAuthorized())) {
       return json({ error: 'Unauthorized' }, 401);
+    }
+
+    if (path === '/admin/access-history' && method === 'GET') {
+      if (!isAdminAuthorized()) return json({ message: '管理者権限が必要です。' }, 403);
+      const result = await runtimeEnv.DB.prepare(
+        `SELECT id, actor, action, target, created_at
+         FROM tenant_access_logs
+         WHERE tenant_id = ?
+         ORDER BY id DESC
+         LIMIT 100`
+      ).bind(tenantId).all();
+      return json({ records: result.results || [] });
     }
 
     if (path === '/admin/platform-notices' && method === 'GET') {
@@ -2449,6 +2560,36 @@ export async function onRequest(context) {
     // 5. サイト設定の更新
     if (path === '/admin/settings' && method === 'POST') {
       const body = await request.json();
+      const fontUrl = String(body.site_font_url || '').trim();
+      const fontUrlType = body.site_font_url_type === 'file' ? 'file' : 'google';
+      const fontFamily = String(body.site_font_family || '').trim();
+      const fontFileFamily = String(body.site_font_file_family || '').trim();
+      const safeFontFamily = /^[\w \-\u3040-\u30ff\u3400-\u9fff]{1,80}$/u;
+      if ((fontFamily && !safeFontFamily.test(fontFamily)) ||
+          (fontFileFamily && !safeFontFamily.test(fontFileFamily))) {
+        return json({ message: 'フォント名に使用できない文字が含まれています。' }, 400);
+      }
+      if (fontUrl) {
+        let parsedFontUrl;
+        try {
+          parsedFontUrl = new URL(fontUrl);
+        } catch (_) {
+          return json({ message: 'フォントURLの形式が正しくありません。' }, 400);
+        }
+        if (parsedFontUrl.protocol !== 'https:') {
+          return json({ message: 'フォントURLにはHTTPSを指定してください。' }, 400);
+        }
+        if (fontUrlType === 'google') {
+          if (parsedFontUrl.hostname !== 'fonts.googleapis.com' ||
+              !parsedFontUrl.pathname.startsWith('/css') ||
+              !parsedFontUrl.searchParams.has('family')) {
+            return json({ message: 'Google Fonts CSSのURL（fonts.googleapis.com）を指定してください。' }, 400);
+          }
+        } else if (!/\.(woff2?|ttf|otf)$/i.test(parsedFontUrl.pathname) ||
+                   !fontFileFamily || !safeFontFamily.test(fontFileFamily)) {
+          return json({ message: 'HTTPSのwoff / woff2 / ttf / otf URLとフォント名を指定してください。' }, 400);
+        }
+      }
       const keys = [
         'drive_url',
         'sheet_url',
@@ -2460,6 +2601,8 @@ export async function onRequest(context) {
         'sheet_filter_keywords',
         'hero_bg_mode',
         'hero_bg_color',
+        'hero_bg_color2',
+        'hero_bg_angle',
         'hero_bg_image',
         'showcase_enabled',
         'showcase_drive_url',
@@ -2501,6 +2644,10 @@ export async function onRequest(context) {
         'site_main_color',
         'site_theme_mode',
         'site_font_style',
+        'site_font_family',
+        'site_font_url',
+        'site_font_url_type',
+        'site_font_file_family',
         'site_card_style',
         'site_density',
         'site_nav_style',

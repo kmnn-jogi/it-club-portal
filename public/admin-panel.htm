@@ -1619,6 +1619,21 @@
                   <div id="platform-admin-notices-dismissed-list" class="mt-3"></div>
                 </details>
               </section>
+              <section class="mb-5" aria-labelledby="tenant-access-history-title">
+                <div class="is-flex is-justify-content-space-between is-align-items-center mb-3"
+                  style="gap: .75rem; flex-wrap: wrap;">
+                  <div>
+                    <h3 id="tenant-access-history-title" class="title is-5 mb-1">ポータル・管理画面の入退室記録</h3>
+                    <p class="is-size-7 has-text-grey">直近100件のログイン・ログアウト履歴です。</p>
+                  </div>
+                  <button type="button" id="tenant-access-history-refresh" class="button is-small is-light">
+                    <span class="icon"><i class="fa-solid fa-rotate"></i></span><span>記録を更新</span>
+                  </button>
+                </div>
+                <div id="tenant-access-history">
+                  <p class="has-text-grey">入退室記録を読み込み中...</p>
+                </div>
+              </section>
               <hr />
               <div class="is-flex is-justify-content-space-between is-align-items-center mb-4"
                 style="gap: .75rem; flex-wrap: wrap;">
@@ -3113,6 +3128,50 @@
                         </div>
                       </div>
                     </div>
+                    <div class="column is-12">
+                      <div class="field">
+                        <label class="label is-small" for="set-site-font-family">サイト全体のフォント</label>
+                        <div class="select is-fullwidth">
+                          <select id="set-site-font-family" onchange="updateSiteBrandingPreview()">
+                            <option value="">上のフォントスタイルを使用</option>
+                            <option value="Noto Sans JP">Noto Sans JP（読みやすい標準）</option>
+                            <option value="M PLUS Rounded 1c">M PLUS Rounded 1c（丸ゴシック）</option>
+                            <option value="Zen Maru Gothic">Zen Maru Gothic（やわらかい丸ゴシック）</option>
+                            <option value="Shippori Mincho">Shippori Mincho（上品な明朝体）</option>
+                            <option value="Zen Old Mincho">Zen Old Mincho（伝統的な明朝体）</option>
+                            <option value="Kiwi Maru">Kiwi Maru（やさしい丸文字）</option>
+                            <option value="DotGothic16">DotGothic16（ドット風）</option>
+                            <option value="Dela Gothic One">Dela Gothic One（極太）</option>
+                            <option value="Orbitron">Orbitron（SF風）</option>
+                            <option value="Bebas Neue">Bebas Neue（英字見出し）</option>
+                          </select>
+                        </div>
+                        <p class="help">選んだフォントはサイト全体に反映されます。外部フォントを使う場合は下にURLを入力してください。</p>
+                      </div>
+                      <div class="columns is-multiline">
+                        <div class="column is-4">
+                          <label class="label is-small" for="set-site-font-url-type">URLの種類</label>
+                          <div class="select is-fullwidth">
+                            <select id="set-site-font-url-type" onchange="updateSiteBrandingPreview()">
+                              <option value="google">Google Fonts CSS</option>
+                              <option value="file">フォントファイル（woff2等）</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div class="column is-8">
+                          <label class="label is-small" for="set-site-font-url">フォントURL（HTTPS）</label>
+                          <input id="set-site-font-url" class="input" type="url" maxlength="2048"
+                            placeholder="https://fonts.googleapis.com/css2?family=..." oninput="updateSiteBrandingPreview()" />
+                        </div>
+                        <div class="column is-6">
+                          <label class="label is-small" for="set-site-font-file-family">フォントファイルの名前</label>
+                          <input id="set-site-font-file-family" class="input" maxlength="80"
+                            placeholder="例：My Club Font" oninput="updateSiteBrandingPreview()" />
+                          <p class="help">フォントファイルURLを使う場合に入力します。</p>
+                        </div>
+                      </div>
+                      <p class="help">Google Fontsは fonts.googleapis.com のCSS URLのみ、フォントファイルはHTTPSのwoff / woff2 / ttf / otfのみ利用できます。外部サービスのURLは閲覧者のブラウザーから読み込まれます。</p>
+                    </div>
                     <div class="column is-6">
                       <div class="field">
                         <label class="label is-small">カード・角のデザイン</label>
@@ -3196,7 +3255,7 @@
                   </div>
 
                   <div id="hero-color-picker-field" class="field hidden">
-                    <label class="label">背景カラー</label>
+                    <label class="label">背景カラー（単色／グラデーション1色目）</label>
                     <div class="field has-addons">
                       <div class="control">
                         <input id="set-hero-bg-color" class="input" type="color" value="#0ea5e9"
@@ -3205,6 +3264,37 @@
                       <div class="control is-expanded">
                         <input id="set-hero-bg-color-text" class="input" type="text" value="#0ea5e9"
                           oninput="syncHeroColorFromText(this.value)" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="hero-gradient-picker-field" class="field hidden">
+                    <div class="field">
+                      <label class="label">グラデーション2色目</label>
+                      <div class="field has-addons">
+                        <div class="control">
+                          <input id="set-hero-bg-color2" class="input" type="color" value="#2563eb"
+                            oninput="updateHeroPreview()" style="width: 70px; height: 40px; padding: 4px;" />
+                        </div>
+                        <div class="control is-expanded">
+                          <input id="set-hero-bg-color2-text" class="input" type="text" value="#2563eb"
+                            oninput="syncHeroColor2FromText(this.value)" />
+                        </div>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label class="label" for="set-hero-bg-angle">グラデーションの角度</label>
+                      <div class="select is-fullwidth">
+                        <select id="set-hero-bg-angle" onchange="updateHeroPreview()">
+                          <option value="0">0°（上向き）</option>
+                          <option value="45">45°</option>
+                          <option value="90">90°（右向き）</option>
+                          <option value="135" selected>135°（斜め）</option>
+                          <option value="180">180°（下向き）</option>
+                          <option value="225">225°</option>
+                          <option value="270">270°（左向き）</option>
+                          <option value="315">315°</option>
+                        </select>
                       </div>
                     </div>
                   </div>
@@ -3430,8 +3520,8 @@
               <div class="columns">
                 <div class="column">
                   <label class="label" for="tenant-admin-password-new">新しい管理者パスワード</label>
-                  <input id="tenant-admin-password-new" class="input" type="password" minlength="8" maxlength="256"
-                    autocomplete="new-password" placeholder="8文字以上（変更するときだけ入力）" />
+                  <input id="tenant-admin-password-new" class="input" type="password" minlength="4" maxlength="256"
+                    autocomplete="new-password" placeholder="4文字以上（変更するときだけ入力）" />
                 </div>
                 <div class="column">
                   <label class="label" for="tenant-member-password-new">新しい部員用パスワード</label>

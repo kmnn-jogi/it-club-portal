@@ -399,6 +399,18 @@ async function loadTenantOverview() {
             <p class="is-size-7 has-text-grey mt-2">最終閲覧: ${platformEscape(tenant.last_view || '記録なし')}</p>
           </div>
         </div>
+        <div class="buttons are-small mt-2 mb-1">
+          ${disabled ? '' : `
+            <button type="button" class="button is-info is-light tenant-access-button"
+              data-id="${platformEscape(tenant.id)}" data-target="portal">
+              <span class="icon"><i class="fa-solid fa-door-open"></i></span><span>ポータルを管理者として開く</span>
+            </button>
+            <button type="button" class="button is-link is-light tenant-access-button"
+              data-id="${platformEscape(tenant.id)}" data-target="admin">
+              <span class="icon"><i class="fa-solid fa-user-shield"></i></span><span>幹部ダッシュボードを開く</span>
+            </button>
+          `}
+        </div>
         <details class="mt-3">
           <summary class="is-size-7 has-text-link" style="cursor:pointer;">クラブ情報・パスワードを管理</summary>
           <div class="columns is-multiline mt-2">
@@ -427,7 +439,7 @@ async function loadTenantOverview() {
                 <h3 class="label">パスワードを再設定</h3>
                 <div class="field">
                   <label class="label is-small">新しい管理者パスワード</label>
-                  <input class="input is-small" name="adminPassword" type="password" minlength="8" maxlength="256" autocomplete="new-password" />
+                  <input class="input is-small" name="adminPassword" type="password" minlength="4" maxlength="256" autocomplete="new-password" />
                 </div>
                 <div class="field">
                   <label class="label is-small">新しい部員用パスワード</label>
@@ -665,6 +677,42 @@ document.getElementById('tenant-list').addEventListener('submit', async (event) 
 });
 
 document.getElementById('tenant-list').addEventListener('click', async (event) => {
+  const accessButton = event.target.closest('.tenant-access-button');
+  if (accessButton) {
+    const tenant = platformTenantsCache.find((item) => item.id === accessButton.dataset.id);
+    if (!tenant) {
+      showPlatformError('クラブ情報を確認できません。画面を更新してください。');
+      return;
+    }
+    const target = accessButton.dataset.target;
+    const accessWindow = window.open('about:blank', '_blank');
+    if (!accessWindow) {
+      showPlatformError('新しいタブを開けませんでした。ポップアップを許可してください。');
+      return;
+    }
+    accessWindow.opener = null;
+    accessWindow.document.title = '管理者アクセスを準備中';
+    accessWindow.document.body.textContent = '安全なアクセスリンクを準備しています…';
+    accessButton.disabled = true;
+    try {
+      const data = await platformApi(
+        `/api/platform/tenants/${encodeURIComponent(tenant.id)}/access-ticket`,
+        { method: 'POST', body: JSON.stringify({ target }) }
+      );
+      const path = target === 'portal' ? 'portal/' : 'admin';
+      accessWindow.location.replace(
+        `${window.location.origin}/${encodeURIComponent(data.slug)}/${path}#platform-access=${encodeURIComponent(data.ticket)}`
+      );
+      clearPlatformError();
+    } catch (error) {
+      accessWindow.close();
+      showPlatformError(error.message || '一時アクセスを開始できませんでした。');
+    } finally {
+      accessButton.disabled = false;
+    }
+    return;
+  }
+
   const settingsButton = event.target.closest('.tenant-settings-button');
   if (settingsButton) {
     const result = Array.from(document.querySelectorAll('.tenant-settings-result'))

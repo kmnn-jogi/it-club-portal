@@ -22,6 +22,9 @@ export const PLATFORM_TABLES = [
   'platform_tenants',
   'platform_sessions',
   'tenant_sessions',
+  'platform_access_tickets',
+  'platform_access_sessions',
+  'tenant_access_logs',
   'platform_admin_notices',
   'platform_notice_targets',
   'platform_message_threads',
@@ -65,6 +68,38 @@ export async function ensurePlatformSchema(db) {
           expires_at TEXT NOT NULL,
           created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )`
+      ).run();
+      await db.prepare(
+        `CREATE TABLE IF NOT EXISTS platform_access_tickets (
+          token_hash TEXT PRIMARY KEY,
+          tenant_id TEXT NOT NULL,
+          target TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          consumed_at TEXT DEFAULT NULL,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )`
+      ).run();
+      await db.prepare(
+        `CREATE TABLE IF NOT EXISTS platform_access_sessions (
+          token_hash TEXT PRIMARY KEY,
+          tenant_id TEXT NOT NULL,
+          target TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )`
+      ).run();
+      await db.prepare(
+        `CREATE TABLE IF NOT EXISTS tenant_access_logs (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          tenant_id TEXT NOT NULL,
+          actor TEXT NOT NULL,
+          action TEXT NOT NULL,
+          target TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )`
+      ).run();
+      await db.prepare(
+        'CREATE INDEX IF NOT EXISTS idx_tenant_access_logs_tenant_created ON tenant_access_logs (tenant_id, id DESC)'
       ).run();
       await db.prepare(
         `CREATE TABLE IF NOT EXISTS platform_admin_notices (

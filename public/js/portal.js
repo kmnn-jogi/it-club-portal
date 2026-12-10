@@ -8,7 +8,9 @@
  * @param {boolean} options.inlineLock trueなら同一ページ内のロック画面を表示、falseなら/portalへリダイレクト
  */
 async function requirePortalAuth(options = { inlineLock: false }) {
+  const hasPlatformAccessTicket = new URLSearchParams(window.location.hash.slice(1)).has('platform-access');
   try {
+    await window.exchangePlatformAccessTicket?.();
     const res = await memberFetch('/api/site-status');
     const status = await res.json();
     if (status.authorized) {
@@ -19,7 +21,11 @@ async function requirePortalAuth(options = { inlineLock: false }) {
       renderPortalShell();
       return true;
     }
-  } catch (_) {}
+  } catch (error) {
+    if (hasPlatformAccessTicket) {
+      showToast(error.message || '管理者アクセスを開始できませんでした。', 'error');
+    }
+  }
 
   if (options.inlineLock) {
     document.getElementById('site-lock-screen')?.classList.remove('hidden');
@@ -89,7 +95,6 @@ function applyHeroDesign(settings = {}, elementId = 'main-hero-section') {
   const mode = settings.hero_bg_mode || 'default';
   const color = settings.hero_bg_color || '#0ea5e9';
   const image = settings.hero_bg_image || '';
-  const mainColor = settings.site_main_color || '#0ea5e9';
 
   hero.classList.remove('is-default-theme', 'has-bg-image');
   hero.style.background = '';
@@ -101,7 +106,7 @@ function applyHeroDesign(settings = {}, elementId = 'main-hero-section') {
     hero.classList.add('has-bg-image');
     hero.style.backgroundImage = `url("${image.replace(/"/g, '%22')}")`;
   } else {
-    hero.style.background = getHeroBackgroundStyle(mode, mainColor);
+    hero.style.background = getConfiguredHeroBackgroundStyle(settings);
   }
 }
 

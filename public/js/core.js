@@ -136,6 +136,22 @@ function getHeroBackgroundStyle(mode, mainColor = '#0ea5e9') {
   return `linear-gradient(135deg, color-mix(in srgb, ${mainColor} 45%, white) 0%, ${mainColor} 55%, color-mix(in srgb, ${mainColor} 70%, black) 100%)`;
 }
 
+function getConfiguredHeroBackgroundStyle(settings = {}) {
+  const mode = settings.hero_bg_mode || 'default';
+  const color1 = /^#[0-9a-f]{6}$/i.test(String(settings.hero_bg_color || ''))
+    ? settings.hero_bg_color
+    : settings.site_main_color || '#0ea5e9';
+  const color2 = /^#[0-9a-f]{6}$/i.test(String(settings.hero_bg_color2 || ''))
+    ? settings.hero_bg_color2
+    : '';
+  const angleValue = Number.parseInt(settings.hero_bg_angle, 10);
+  const angle = Number.isFinite(angleValue) ? Math.min(360, Math.max(0, angleValue)) : 135;
+  if (color2 && ['default', 'gradient-sunset', 'gradient-ocean', 'gradient-forest', 'gradient-aurora'].includes(mode)) {
+    return `linear-gradient(${angle}deg, ${color1}, ${color2})`;
+  }
+  return getHeroBackgroundStyle(mode, settings.site_main_color || '#0ea5e9');
+}
+
 function isFeatureEnabled(settings, feature) {
   if (!feature) return true;
   if (feature.masterKey) {
@@ -613,6 +629,54 @@ function memberFetch(url, options = {}) {
   return fetch(url, Object.assign({}, options, { headers }));
 }
 
+async function exchangePlatformAccessTicket() {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const ticket = params.get('platform-access');
+  if (!ticket) return false;
+  const cleanUrl = `${window.location.pathname}${window.location.search}`;
+  window.history.replaceState(null, '', cleanUrl);
+  const response = await fetch('/api/tenant-access/exchange', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ticket }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.success || !data.token) {
+    throw new Error(data.message || `管理者アクセスを開始できませんでした（HTTP ${response.status}）。`);
+  }
+  adminToken = data.token;
+  sessionStorage.setItem(tenantStorageKey('it_club_token'), adminToken);
+  return true;
+}
+window.exchangePlatformAccessTicket = exchangePlatformAccessTicket;
+
+async function logoutPortal() {
+  let logoutError = null;
+  const token = adminToken || siteToken;
+  try {
+    if (token) {
+      const response = await memberFetch('/api/logout', { method: 'POST' });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.message || 'ログアウト記録を保存できませんでした。');
+      }
+    }
+  } catch (error) {
+    logoutError = error;
+  }
+  adminToken = '';
+  siteToken = '';
+  sessionStorage.removeItem(tenantStorageKey('it_club_token'));
+  sessionStorage.removeItem(tenantStorageKey('it_club_site_token'));
+  localStorage.removeItem(tenantStorageKey('it_club_site_token'));
+  if (logoutError) {
+    showToast(logoutError.message || 'ログアウト記録を保存できませんでした。', 'error');
+    await new Promise((resolve) => setTimeout(resolve, 2200));
+  }
+  window.location.replace(tenantPath('/portal/'));
+}
+window.logoutPortal = logoutPortal;
+
 // =============================================================
 // 外部リンク小窓プレビュー（PC: ホバー / スマホ: 1回目タップで小窓・2回目で遷移）
 // =============================================================
@@ -1024,6 +1088,9 @@ function applySiteBrandingAndTheme(s = {}) {
   root.dataset.siteCardStyle = cardStyle;
   root.dataset.siteDensity = density;
   root.dataset.siteNavStyle = navStyle;
+  const customFontCss = getSiteFontCss(s);
+  if (customFontCss) root.style.setProperty('--site-font-family', customFontCss);
+  else root.style.removeProperty('--site-font-family');
   root.style.setProperty('--site-primary', mainColor);
   root.style.setProperty('--site-primary-light', `hsl(${h}, ${sat}%, ${Math.min(92, l + 12)}%)`);
   root.style.setProperty('--site-primary-dark', `hsl(${h}, ${sat}%, ${Math.max(18, l - 12)}%)`);
@@ -1350,7 +1417,18 @@ function renderUnifiedSiteNavbar(s = {}) {
             ? `<p class="portal-drawer-group-title">${isPortal ? 'その他・管理' : '部員向け'}</p>
                <ul class="portal-drawer-list">
                  ${renderDrawerItems(secondaryItems)}
-               </ul>`
+               ${isPortal && (siteToken || adminToken) ? `
+                 <li>
+                   <button type="button" class="portal-drawer-link" onclick="logoutPortal()">
+                     <span class="portal-drawer-link-left">
+                       <span class="icon is-small has-text-danger"><i class="fa-solid fa-right-from-bracket"></i></span>
+                       <span>ポータルからログアウト</span>
+                     </span>
+                     <span class="icon is-small has-text-grey-light"><i class="fa-solid fa-chevron-right"></i></span>
+                   </button>
+                 </li>
+               ` : ''}
+             </ul>`
             : ''
         }
       </div>
@@ -1605,6 +1683,50 @@ function loadGoogleFontDynamically(rawFontName) {
     document.head.appendChild(link);
   }
   return `"${fontName.replace(/"/g, '')}", "Noto Sans JP", sans-serif`;
+}
+
+function getSiteFontCss(settings = {}) {
+  const fontUrl = String(settings.site_font_url || '').trim();
+  const urlType = settings.site_font_url_type === 'file' ? 'file' : 'google';
+  let family = String(
+    urlType === 'file' ? settings.site_font_file_family || '' : settings.site_font_family || ''
+  ).trim();
+  const familyIsSafe = (value) => /^[\w \-\u3040-\u30ff\u3400-\u9fff]{1,80}$/u.test(value);
+
+  if (fontUrl) {
+    let url;
+    try {
+      url = new URL(fontUrl);
+    } catch (_) {
+      return '';
+    }
+    if (url.protocol !== 'https:') return '';
+
+    if (urlType === 'google') {
+      if (url.hostname !== 'fonts.googleapis.com' || !url.pathname.startsWith('/css')) return '';
+      family = (url.searchParams.get('family') || '').split(':')[0].replace(/\+/g, ' ').trim();
+      const link = document.getElementById('site-font-custom-google') || document.createElement('link');
+      link.id = 'site-font-custom-google';
+      link.rel = 'stylesheet';
+      link.href = url.href;
+      if (!link.isConnected) document.head.appendChild(link);
+    } else {
+      const extension = url.pathname.match(/\.(woff2?|ttf|otf)$/i)?.[1]?.toLowerCase();
+      if (!extension || !family || !familyIsSafe(family)) return '';
+      const style = document.getElementById('site-font-custom-file') || document.createElement('style');
+      style.id = 'site-font-custom-file';
+      style.textContent = `@font-face{font-family:${JSON.stringify(family)};src:url(${JSON.stringify(url.href)}) format("${extension}");font-display:swap}`;
+      if (!style.isConnected) document.head.appendChild(style);
+    }
+  } else {
+    document.getElementById('site-font-custom-google')?.remove();
+    document.getElementById('site-font-custom-file')?.remove();
+    if (family) loadGoogleFontDynamically(family);
+  }
+
+  return family && familyIsSafe(family)
+    ? `${JSON.stringify(family)}, var(--site-font-fallback)`
+    : '';
 }
 
 // 16種類の背景スタイル適用関数（公開ページ・プレビュー共通）

@@ -515,6 +515,11 @@ function updateSiteLogoModeInputs() {
 }
 
 async function initAdminPage() {
+  try {
+    await window.exchangePlatformAccessTicket?.();
+  } catch (error) {
+    showToast(error.message || '管理者アクセスを開始できませんでした。', 'error');
+  }
   if (adminToken) {
     // トークン有効性確認のため管理APIを試行
     const testRes = await memberFetch('/api/admin/system-info');
@@ -590,12 +595,27 @@ async function saveTenantPasswords() {
   }
 }
 
-function logoutAdmin() {
+async function logoutAdmin() {
+  let logoutError = null;
+  if (adminToken) {
+    try {
+      const response = await fetch('/api/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.message || 'ログアウト記録を保存できませんでした。');
+      }
+    } catch (error) {
+      logoutError = error;
+    }
+  }
   adminToken = '';
   sessionStorage.removeItem(window.tenantStorageKey('it_club_token'));
   document.getElementById('main-app-container').classList.add('hidden');
   document.getElementById('admin-login-screen').classList.remove('hidden');
-  showToast('ログアウトしました', 'info');
+  showToast(logoutError ? logoutError.message : 'ログアウトしました', logoutError ? 'error' : 'info');
 }
 
 async function enterAdminDashboard() {
@@ -615,6 +635,54 @@ async function enterAdminDashboard() {
 
 let activePlatformMessageThreadId = null;
 let platformMessageThreads = [];
+
+async function loadTenantAccessHistory() {
+  const container = document.getElementById('tenant-access-history');
+  if (!container) return;
+  try {
+    const response = await memberFetch('/api/admin/access-history');
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || '入退室記録を取得できませんでした。');
+    const records = Array.isArray(data.records) ? data.records : [];
+    if (!records.length) {
+      container.innerHTML = '<p class="has-text-grey">入退室記録はまだありません。</p>';
+      return;
+    }
+    const actorLabels = {
+      admin: 'クラブ管理者',
+      member: '部員',
+      'platform-admin': '管理者（代理アクセス）',
+    };
+    container.innerHTML = `
+      <div class="table-container">
+        <table class="table is-fullwidth is-striped is-hoverable is-narrow">
+          <thead><tr><th>日時（JST）</th><th>利用者</th><th>アクセス先</th><th>記録</th></tr></thead>
+          <tbody>${records.map((record) => `
+            <tr>
+              <td>${escapeHtml(formatAccessLogTimestamp(record.created_at))}</td>
+              <td>${escapeHtml(actorLabels[record.actor] || record.actor || '不明')}</td>
+              <td>${record.target === 'portal' ? '部員ポータル' : '幹部ダッシュボード'}</td>
+              <td><span class="tag ${record.action === 'login' ? 'is-success is-light' : 'is-light'}">${record.action === 'login' ? 'ログイン' : 'ログアウト'}</span></td>
+            </tr>
+          `).join('')}</tbody>
+        </table>
+      </div>
+    `;
+  } catch (error) {
+    container.innerHTML = `<p class="has-text-danger">${escapeHtml(error.message || '入退室記録を読み込めませんでした。')}</p>`;
+  }
+}
+
+function formatAccessLogTimestamp(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '日時不明';
+  const normalized = raw.includes('T') ? raw : raw.replace(' ', 'T');
+  const utcValue = /(?:Z|[+-]\d{2}:\d{2})$/i.test(normalized) ? normalized : `${normalized}Z`;
+  const date = new Date(utcValue);
+  return Number.isNaN(date.getTime())
+    ? '日時不明'
+    : date.toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' });
+}
 
 async function loadPlatformMessages(openFirst = true) {
   const list = document.getElementById('platform-message-list');
@@ -770,6 +838,10 @@ document.getElementById('platform-message-new')?.addEventListener('click', () =>
 
 document.getElementById('platform-message-refresh')?.addEventListener('click', () => {
   loadPlatformMessages(true);
+});
+
+document.getElementById('tenant-access-history-refresh')?.addEventListener('click', () => {
+  loadTenantAccessHistory();
 });
 
 document.getElementById('platform-message-cancel')?.addEventListener('click', () => {
@@ -1177,6 +1249,7 @@ function switchAdminTab(tabId) {
   } else if (tabId === 'tab-platform-messages') {
     loadPlatformAdminNotices();
     loadPlatformMessages(true);
+    loadTenantAccessHistory();
   }
 }
 
@@ -1393,8 +1466,12 @@ function renderAdminLists() {
 
   // デザイン設定フォーム
   setCustomDropdownValue('dd-hero-bg-mode', s.hero_bg_mode || 'default');
-  setValIfExists('set-hero-bg-color', s.hero_bg_color || '#0ea5e9');
-  setValIfExists('set-hero-bg-color-text', s.hero_bg_color || '#0ea5e9');
+  const gradientDefaults = HERO_GRADIENT_COLOR_DEFAULTS[s.hero_bg_mode || 'default'];
+  setValIfExists('set-hero-bg-color', s.hero_bg_color || gradientDefaults?.[0] || '#0ea5e9');
+  setValIfExists('set-hero-bg-color-text', s.hero_bg_color || gradientDefaults?.[0] || '#0ea5e9');
+  setValIfExists('set-hero-bg-color2', s.hero_bg_color2 || gradientDefaults?.[1] || '#2563eb');
+  setValIfExists('set-hero-bg-color2-text', s.hero_bg_color2 || gradientDefaults?.[1] || '#2563eb');
+  setValIfExists('set-hero-bg-angle', s.hero_bg_angle || '135');
   setValIfExists('set-hero-bg-image', s.hero_bg_image || '');
   updateHeroDesignInputs();
 
@@ -2049,9 +2126,21 @@ async function deleteDriveRequest(id) {
 }
 
 // ================= サイトデザイン設定プレビュー＆ファイル圧縮 =================
+const HERO_GRADIENT_COLOR_DEFAULTS = {
+  default: ['#38bdf8', '#0284c7'],
+  'gradient-sunset': ['#c2410c', '#be185d'],
+  'gradient-ocean': ['#0e7490', '#1d4ed8'],
+  'gradient-forest': ['#15803d', '#0f766e'],
+  'gradient-aurora': ['#0f766e', '#4338ca'],
+};
+
 function updateHeroDesignInputs() {
   const mode = getCustomDropdownValue('dd-hero-bg-mode') || 'default';
-  document.getElementById('hero-color-picker-field').classList.toggle('hidden', mode !== 'color');
+  const isGradient = Object.prototype.hasOwnProperty.call(HERO_GRADIENT_COLOR_DEFAULTS, mode);
+  document.getElementById('hero-color-picker-field').classList.toggle('hidden', mode !== 'color' && !isGradient);
+  document.getElementById('hero-gradient-picker-field').classList.toggle('hidden', !isGradient);
+  const colorLabel = document.querySelector('#hero-color-picker-field .label');
+  if (colorLabel) colorLabel.textContent = isGradient ? 'グラデーション1色目' : '背景カラー';
   document.getElementById('hero-image-picker-field').classList.toggle('hidden', mode !== 'image');
   updateHeroPreview();
 }
@@ -2063,14 +2152,24 @@ function syncHeroColorFromText(val) {
   }
 }
 
+function syncHeroColor2FromText(val) {
+  if (/^#[0-9A-Fa-f]{6}$/.test(val.trim())) {
+    document.getElementById('set-hero-bg-color2').value = val.trim();
+    updateHeroPreview();
+  }
+}
+
 function updateHeroPreview() {
   const preview = document.getElementById('hero-design-preview');
   const mode = getCustomDropdownValue('dd-hero-bg-mode') || 'default';
   const color = document.getElementById('set-hero-bg-color').value;
+  const color2 = document.getElementById('set-hero-bg-color2').value;
+  const angle = document.getElementById('set-hero-bg-angle').value;
   const image = document.getElementById('set-hero-bg-image').value.trim();
   const mainColor = document.getElementById('set-site-main-color')?.value || '#0ea5e9';
 
   document.getElementById('set-hero-bg-color-text').value = color;
+  document.getElementById('set-hero-bg-color2-text').value = color2;
   preview.classList.remove('has-img');
   preview.style.background = '';
   preview.style.backgroundImage = '';
@@ -2081,7 +2180,13 @@ function updateHeroPreview() {
     preview.classList.add('has-img');
     preview.style.backgroundImage = `url("${image.replace(/"/g, '%22')}")`;
   } else {
-    preview.style.background = getHeroBackgroundStyle(mode, mainColor);
+    preview.style.background = getConfiguredHeroBackgroundStyle({
+      hero_bg_mode: mode,
+      hero_bg_color: color,
+      hero_bg_color2: color2,
+      hero_bg_angle: angle,
+      site_main_color: mainColor,
+    });
   }
 }
 
@@ -4302,11 +4407,23 @@ function updateSiteBrandingPreview() {
   const prevBannerSub = document.getElementById('preview-site-banner-sub');
   const prevLogo = document.getElementById('preview-site-logo');
   const prevBanner = document.getElementById('preview-site-banner');
+  const fontSettings = {
+    site_font_family: document.getElementById('set-site-font-family')?.value || '',
+    site_font_url: document.getElementById('set-site-font-url')?.value.trim() || '',
+    site_font_url_type: document.getElementById('set-site-font-url-type')?.value || 'google',
+    site_font_file_family: document.getElementById('set-site-font-file-family')?.value.trim() || '',
+  };
+  const fontCss = getSiteFontCss(fontSettings);
 
   if (prevName) prevName.textContent = name;
   if (prevBannerTitle) prevBannerTitle.textContent = name;
   if (prevBannerSub) prevBannerSub.textContent = sub;
   if (prevBanner) prevBanner.style.background = color;
+  [prevName, prevBannerTitle, prevBannerSub].forEach((element) => {
+    if (!element) return;
+    if (fontCss) element.style.fontFamily = fontCss;
+    else element.style.removeProperty('font-family');
+  });
 
   if (prevLogo) {
     prevLogo.style.color = color;
@@ -4346,11 +4463,16 @@ const elDirectPortal = document.getElementById('set-direct-portal-mode');
   document.getElementById('set-site-main-color-text').value = mainColor;
   const themeMode = document.getElementById('set-site-theme-mode');
   const fontStyle = document.getElementById('set-site-font-style');
+  const fontFamily = document.getElementById('set-site-font-family');
   const cardStyle = document.getElementById('set-site-card-style');
   const density = document.getElementById('set-site-density');
   const navStyle = document.getElementById('set-site-nav-style');
   if (themeMode) themeMode.value = s.site_theme_mode || 'system';
   if (fontStyle) fontStyle.value = s.site_font_style || 'sans';
+  if (fontFamily) fontFamily.value = s.site_font_family || '';
+  document.getElementById('set-site-font-url-type').value = s.site_font_url_type || 'google';
+  document.getElementById('set-site-font-url').value = s.site_font_url || '';
+  document.getElementById('set-site-font-file-family').value = s.site_font_file_family || '';
   if (cardStyle) cardStyle.value = s.site_card_style || 'rounded';
   if (density) density.value = s.site_density || 'comfortable';
   if (navStyle) navStyle.value = s.site_nav_style || 'glass';
@@ -4388,11 +4510,17 @@ async function saveSiteGeneralSettings() {
     site_main_color: document.getElementById('set-site-main-color').value || '#0ea5e9',
     site_theme_mode: document.getElementById('set-site-theme-mode')?.value || 'system',
     site_font_style: document.getElementById('set-site-font-style')?.value || 'sans',
+    site_font_family: document.getElementById('set-site-font-family')?.value || '',
+    site_font_url: document.getElementById('set-site-font-url')?.value.trim() || '',
+    site_font_url_type: document.getElementById('set-site-font-url-type')?.value || 'google',
+    site_font_file_family: document.getElementById('set-site-font-file-family')?.value.trim() || '',
     site_card_style: document.getElementById('set-site-card-style')?.value || 'rounded',
     site_density: document.getElementById('set-site-density')?.value || 'comfortable',
     site_nav_style: document.getElementById('set-site-nav-style')?.value || 'glass',
     hero_bg_mode: getCustomDropdownValue('dd-hero-bg-mode') || 'default',
     hero_bg_color: document.getElementById('set-hero-bg-color')?.value || '#0ea5e9',
+    hero_bg_color2: document.getElementById('set-hero-bg-color2')?.value || '#2563eb',
+    hero_bg_angle: document.getElementById('set-hero-bg-angle')?.value || '135',
     hero_bg_image: document.getElementById('set-hero-bg-image')?.value.trim() || '',
   };
   if (typeof SITE_FEATURES !== 'undefined') {
@@ -4400,6 +4528,25 @@ async function saveSiteGeneralSettings() {
       const input = document.getElementById(`set-${feature.id}`);
       payload[feature.id] = input?.checked ? '1' : '0';
     });
+  }
+
+  const fontUrl = payload.site_font_url;
+  if (fontUrl) {
+    let parsedFontUrl;
+    try {
+      parsedFontUrl = new URL(fontUrl);
+    } catch (_) {
+      showToast('フォントURLの形式が正しくありません。', 'error');
+      return;
+    }
+    if (parsedFontUrl.protocol !== 'https:' ||
+        (payload.site_font_url_type === 'google' &&
+          (parsedFontUrl.hostname !== 'fonts.googleapis.com' || !parsedFontUrl.pathname.startsWith('/css'))) ||
+        (payload.site_font_url_type === 'file' &&
+          (!/\.(woff2?|ttf|otf)$/i.test(parsedFontUrl.pathname) || !payload.site_font_file_family))) {
+      showToast('フォントURLと種類・フォント名を確認してください。', 'error');
+      return;
+    }
   }
 
   const res = await memberFetch('/api/admin/settings', {
@@ -4432,7 +4579,8 @@ async function saveSiteGeneralSettings() {
     renderAdminLists();
     showToast('サイト全体設定を保存しました', 'success');
   } else {
-    showToast('設定の保存に失敗しました', 'error');
+    const result = await res.json().catch(() => ({}));
+    showToast(result.message || '設定の保存に失敗しました', 'error');
   }
 }
 

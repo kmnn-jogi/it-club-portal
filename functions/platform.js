@@ -101,6 +101,40 @@ export async function handlePlatformRequest(request, env, db, path, method) {
     });
   }
 
+  const tenantAccessMatch = path.match(/^\/platform\/tenants\/([a-f0-9-]+|default)\/access-ticket$/i);
+  if (tenantAccessMatch && method === 'POST') {
+    const body = await readJson(request);
+    if (!body) return json({ message: 'アクセス先を読み取れません。' }, 400);
+    const target = String(body.target || '');
+    if (!['portal', 'admin'].includes(target)) {
+      return json({ message: 'アクセス先が正しくありません。' }, 400);
+    }
+    const tenant = await db.prepare(
+      'SELECT id, slug FROM platform_tenants WHERE id = ? AND is_active = 1'
+    ).bind(tenantAccessMatch[1]).first();
+    if (!tenant) return json({ message: '稼働中のクラブが見つかりません。' }, 404);
+    const ticket = createSessionToken();
+    const expiresAt = new Date(Date.now() + 2 * 60 * 1000).toISOString();
+    await Promise.all([
+      db.prepare(
+        `DELETE FROM platform_access_tickets
+         WHERE expires_at <= ? OR (consumed_at IS NOT NULL AND created_at < datetime('now', '-1 day'))`
+      ).bind(new Date().toISOString()).run(),
+      db.prepare('DELETE FROM platform_access_sessions WHERE expires_at <= ?')
+        .bind(new Date().toISOString()).run(),
+    ]);
+    await db.prepare(
+      `INSERT INTO platform_access_tickets (token_hash, tenant_id, target, expires_at)
+       VALUES (?, ?, ?, ?)`
+    ).bind(await hashSessionToken(ticket), tenant.id, target, expiresAt).run();
+    return json({
+      ticket,
+      slug: tenant.slug,
+      expiresAt,
+      target,
+    });
+  }
+
   if (path === '/platform/notices' && method === 'GET') {
     const [notices, targets] = await Promise.all([
       db.prepare(
@@ -589,10 +623,11 @@ export async function setTenantPasswords(db, tenantId, body) {
   if (adminPassword === null && memberPassword === null) {
     return { error: '変更するパスワードを入力してください。' };
   }
-  for (const password of [adminPassword, memberPassword]) {
-    if (password !== null && (password.length < 8 || password.length > 256)) {
-      return { error: 'パスワードは8〜256文字で入力してください。' };
-    }
+  if (adminPassword !== null && (adminPassword.length < 4 || adminPassword.length > 256)) {
+    return { error: '管理者パスワードは4〜256文字で入力してください。' };
+  }
+  if (memberPassword !== null && (memberPassword.length < 8 || memberPassword.length > 256)) {
+    return { error: '部員用パスワードは8〜256文字で入力してください。' };
   }
 
   const tenant = await db.prepare('SELECT id FROM platform_tenants WHERE id = ?')
@@ -951,8 +986,8 @@ function cleanSlug(value) {
 
 function validateTenantInput(name, slug, adminPassword, memberPassword) {
   return validateNameAndSlug(name, slug) ||
-    (adminPassword.length < 8 || adminPassword.length > 256
-      ? '管理者パスワードは8〜256文字で入力してください。'
+    (adminPassword.length < 4 || adminPassword.length > 256
+      ? '管理者パスワードは4〜256文字で入力してください。'
       : '') ||
     (memberPassword.length < 8 || memberPassword.length > 256
       ? '部員用パスワードは8〜256文字で入力してください。'
