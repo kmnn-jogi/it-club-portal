@@ -253,10 +253,11 @@ export async function onRequest(context) {
       <script>
         (() => {
           let activeRequests = 0;
+          let activeInitializers = 0;
           let pageLoaded = false;
           let hideTimer;
           const hideLoader = () => {
-            if (!pageLoaded || activeRequests > 0) return;
+            if (!pageLoaded || activeRequests > 0 || activeInitializers > 0) return;
             clearTimeout(hideTimer);
             hideTimer = setTimeout(() => {
               const loader = document.getElementById('site-page-loader');
@@ -264,14 +265,60 @@ export async function onRequest(context) {
               loader.classList.add('is-hidden');
               loader.setAttribute('aria-hidden', 'true');
               setTimeout(() => loader.remove(), 350);
-            }, 350);
+            }, 800);
+          };
+          const finishInitializer = () => {
+            activeInitializers = Math.max(0, activeInitializers - 1);
+            hideLoader();
+          };
+          const addEventListener = document.addEventListener.bind(document);
+          document.addEventListener = (type, listener, options) => {
+            if (type !== 'DOMContentLoaded' || typeof listener !== 'function') {
+              return addEventListener(type, listener, options);
+            }
+            return addEventListener(type, function (event) {
+              activeInitializers++;
+              let result;
+              try {
+                result = listener.call(this, event);
+              } catch (error) {
+                finishInitializer();
+                throw error;
+              }
+              if (result && typeof result.then === 'function') {
+                result.then(finishInitializer, (error) => {
+                  finishInitializer();
+                  console.error('ページの初期化に失敗しました', error);
+                });
+              } else {
+                finishInitializer();
+              }
+            }, options);
+          };
+          const trackResponseBody = (response) => {
+            for (const method of ['arrayBuffer', 'blob', 'formData', 'json', 'text']) {
+              const readBody = response[method].bind(response);
+              response[method] = (...args) => {
+                activeRequests++;
+                return readBody(...args).finally(() => {
+                  activeRequests = Math.max(0, activeRequests - 1);
+                  hideLoader();
+                });
+              };
+            }
+            return response;
           };
           const nativeFetch = window.fetch.bind(window);
           window.fetch = (...args) => {
             activeRequests++;
-            return nativeFetch(...args).finally(() => {
+            return nativeFetch(...args).then((response) => {
               activeRequests = Math.max(0, activeRequests - 1);
               hideLoader();
+              return trackResponseBody(response);
+            }, (error) => {
+              activeRequests = Math.max(0, activeRequests - 1);
+              hideLoader();
+              throw error;
             });
           };
           window.addEventListener('load', () => {
@@ -281,6 +328,7 @@ export async function onRequest(context) {
           setTimeout(() => {
             pageLoaded = true;
             activeRequests = 0;
+            activeInitializers = 0;
             hideLoader();
           }, 15000);
         })();
