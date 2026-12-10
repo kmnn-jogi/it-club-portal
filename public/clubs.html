@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja" data-site-theme="light">
+<html lang="ja" data-site-theme="system">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -11,29 +11,42 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <style>
     body { min-height: 100vh; }
-    .clubs-shell { max-width: 1040px; margin: 0 auto; }
+    .clubs-shell { max-width: 1080px; margin: 0 auto; }
     .clubs-header { padding: clamp(1.5rem, 5vw, 3rem); border: 1px solid var(--site-border); border-radius: var(--site-radius); background: var(--site-surface); box-shadow: var(--site-shadow); }
     .clubs-brand-mark { width: 3rem; height: 3rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 1rem; color: white; background: var(--aqua-primary); }
-    .club-card-link { display: block; height: 100%; color: inherit; }
-    .club-card { --aqua-primary: var(--club-color, #0ea5e9); height: 100%; min-height: 220px; display: flex; flex-direction: column; align-items: flex-start; border: 1px solid color-mix(in srgb, var(--club-color, #0ea5e9) 26%, var(--site-border)); border-top: 4px solid var(--club-color, #0ea5e9); background: var(--club-surface, var(--site-bg)); color: var(--club-text, var(--site-text)); border-radius: var(--club-radius, var(--site-radius)); box-shadow: var(--club-shadow, var(--site-shadow)); transition: transform .18s ease, box-shadow .18s ease; }
-    .club-card-link:hover .club-card, .club-card-link:focus-visible .club-card { transform: translateY(-3px); box-shadow: 0 12px 28px color-mix(in srgb, var(--club-color, #0ea5e9) 22%, transparent); }
-    .club-card-logo { width: 3.25rem; height: 3.25rem; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; border-radius: 1rem; background: color-mix(in srgb, var(--club-color, #0ea5e9) 12%, transparent); color: var(--club-color, #0ea5e9); font-size: 1.35rem; }
-    .club-card-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
-    .club-card-title { color: inherit; font-family: var(--club-font, inherit); }
-    .club-card-subtitle { color: var(--club-muted, var(--site-muted-text)); font-family: var(--club-font, inherit); }
-    .club-card-path { margin-top: auto; color: var(--club-muted, var(--site-muted-text)); overflow-wrap: anywhere; }
-    .club-card-action { border-color: color-mix(in srgb, var(--club-color, #0ea5e9) 35%, transparent); color: var(--club-color, #0ea5e9); }
+    .club-orbit { position: relative; width: min(100%, 900px); height: clamp(440px, 72vw, 640px); margin: 0 auto; isolation: isolate; }
+    .club-orbit::before, .club-orbit::after { content: ""; position: absolute; inset: 12%; border: 1px solid color-mix(in srgb, var(--aqua-primary) 16%, transparent); border-radius: 50%; pointer-events: none; }
+    .club-orbit::after { inset: 25%; border-style: dashed; opacity: .65; }
+    .club-orbit-center { position: absolute; inset: 50% auto auto 50%; width: 4.5rem; height: 4.5rem; display: grid; place-items: center; transform: translate(-50%, -50%); border: 1px solid color-mix(in srgb, var(--aqua-primary) 30%, var(--site-border)); border-radius: 50%; background: var(--site-surface); color: var(--aqua-primary); box-shadow: var(--site-shadow); font-size: 1.4rem; pointer-events: none; }
+    .club-orbit-item { position: absolute; z-index: 1; left: 50%; top: 50%; display: block; width: 76px; height: 76px; transform: translate(calc(-50% + var(--orbit-x)), calc(-50% + var(--orbit-y))); color: inherit; text-decoration: none; transition: width .22s ease, height .22s ease, z-index .01s linear .2s; }
+    .club-orbit-item:focus-visible { outline: 3px solid var(--aqua-primary); outline-offset: 4px; border-radius: var(--site-radius); }
+    .club-card { --aqua-primary: var(--club-color, #0ea5e9); width: 100%; height: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: .35rem; border: 1px solid color-mix(in srgb, var(--club-color, #0ea5e9) 32%, var(--site-border)); border-radius: 50%; background: var(--club-surface, var(--site-bg)); color: var(--club-text, var(--site-text)); box-shadow: var(--club-shadow, var(--site-shadow)); transition: border-radius .22s ease, background .22s ease, box-shadow .22s ease; }
+    .club-orbit-item:hover, .club-orbit-item:focus-visible, .club-orbit-item.is-expanded { z-index: 10; width: min(270px, 72vw); height: 218px; transition-delay: 0s; }
+    .club-orbit-item:hover .club-card, .club-orbit-item:focus-visible .club-card, .club-orbit-item.is-expanded .club-card { align-items: flex-start; justify-content: flex-start; padding: 1.15rem; border-radius: var(--club-radius, var(--site-radius)); border-top: 4px solid var(--club-color, #0ea5e9); }
     .club-card[data-club-style="standard"] { --club-radius: 8px; --club-shadow: 0 4px 14px rgba(15,23,42,.08); }
     .club-card[data-club-style="sharp"] { --club-radius: 2px; --club-shadow: 0 2px 6px rgba(15,23,42,.10); }
     .club-card[data-club-style="rounded"] { --club-radius: 12px; --club-shadow: 0 8px 24px rgba(15,23,42,.10); }
-    .club-card[data-club-font="rounded"] { --club-font: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Yu Gothic", sans-serif; }
-    .club-card[data-club-font="serif"] { --club-font: "Yu Mincho", "Hiragino Mincho ProN", "Shippori Mincho", serif; }
-    .club-card[data-club-font="mono"] { --club-font: "JetBrains Mono", "Yu Gothic Mono", Consolas, monospace; }
+    .club-card[data-club-theme="light"] { --club-surface: #fff; --club-text: #1f2937; --club-muted: #64748b; }
+    .club-card[data-club-theme="system"] { --club-surface: #fff; --club-text: #1f2937; --club-muted: #64748b; }
     .club-card[data-club-theme="dark"] { --club-surface: #111827; --club-text: #e5e7eb; --club-muted: #cbd5e1; --club-shadow: 0 8px 24px rgba(0,0,0,.32); }
     @media (prefers-color-scheme: dark) {
       .club-card[data-club-theme="system"] { --club-surface: #111827; --club-text: #e5e7eb; --club-muted: #cbd5e1; --club-shadow: 0 8px 24px rgba(0,0,0,.32); }
     }
+    .club-card-logo { width: 3.15rem; height: 3.15rem; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; overflow: hidden; border-radius: 50%; background: color-mix(in srgb, var(--club-color, #0ea5e9) 12%, transparent); color: var(--club-color, #0ea5e9); font-size: 1.25rem; transition: border-radius .22s ease; }
+    .club-orbit-item:hover .club-card-logo, .club-orbit-item:focus-visible .club-card-logo, .club-orbit-item.is-expanded .club-card-logo { width: 2.7rem; height: 2.7rem; border-radius: .85rem; }
+    .club-card-logo img { width: 100%; height: 100%; object-fit: cover; }
+    .club-card-info { display: none; min-width: 0; width: 100%; text-align: left; font-family: var(--club-font, inherit); }
+    .club-orbit-item:hover .club-card-info, .club-orbit-item:focus-visible .club-card-info, .club-orbit-item.is-expanded .club-card-info { display: block; }
+    .club-card-title { color: inherit; font: 700 1.12rem/1.35 var(--club-font, inherit); overflow-wrap: anywhere; }
+    .club-card-subtitle { color: var(--club-muted, var(--site-muted-text)); font-size: .78rem; line-height: 1.4; overflow-wrap: anywhere; }
+    .club-card-path { color: var(--club-muted, var(--site-muted-text)); font-size: .72rem; overflow-wrap: anywhere; }
+    .club-card-action { border-color: color-mix(in srgb, var(--club-color, #0ea5e9) 35%, transparent); color: var(--club-color, #0ea5e9); }
+    .club-card[data-club-font="rounded"] { --club-font: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Yu Gothic", sans-serif; }
+    .club-card[data-club-font="serif"] { --club-font: "Yu Mincho", "Hiragino Mincho ProN", "Shippori Mincho", serif; }
+    .club-card[data-club-font="mono"] { --club-font: "JetBrains Mono", "Yu Gothic Mono", Consolas, monospace; }
     @media (prefers-reduced-motion: reduce) { .club-card { transition: none; } }
+    @media (max-width: 560px) { .club-orbit { height: 480px; } .club-orbit::before { inset: 5%; } .club-orbit::after { inset: 20%; } .club-orbit-item:hover, .club-orbit-item:focus-visible, .club-orbit-item.is-expanded { width: min(245px, 76vw); } }
+    @media (prefers-reduced-motion: reduce) { .club-orbit-item { transition: none; } }
   </style>
 </head>
 <body data-site-mode="public">
@@ -48,7 +61,9 @@
       <div id="clubs-state" class="notification is-light has-text-centered" role="status">
         部活一覧を読み込んでいます…
       </div>
-      <div id="clubs-list" class="columns is-multiline is-hidden" aria-live="polite"></div>
+      <div id="clubs-list" class="club-orbit is-hidden" aria-live="polite">
+        <span class="club-orbit-center" aria-hidden="true"><i class="fa-solid fa-people-group"></i></span>
+      </div>
     </div>
   </main>
   <script src="/js/clubs.js" defer></script>

@@ -29,6 +29,23 @@ function getClubSetting(value, allowed, fallback) {
   return allowed.includes(value) ? value : fallback;
 }
 
+function positionClubOrbitItems(list) {
+  const items = Array.from(list.querySelectorAll('.club-orbit-item'));
+  if (!items.length) return;
+  const orbitWidth = list.parentElement?.clientWidth || window.innerWidth;
+  const orbitHeight = window.innerWidth <= 560
+    ? 480
+    : Math.min(640, Math.max(440, window.innerWidth * 0.72));
+  const radiusX = Math.min(orbitWidth * 0.39, 370);
+  const radiusY = Math.min(orbitHeight * 0.37, 235);
+
+  items.forEach((item, index) => {
+    const angle = (-Math.PI / 2) + (2 * Math.PI * index / items.length);
+    item.style.setProperty('--orbit-x', `${Math.round(Math.cos(angle) * radiusX)}px`);
+    item.style.setProperty('--orbit-y', `${Math.round(Math.sin(angle) * radiusY)}px`);
+  });
+}
+
 async function loadClubList() {
   const state = document.getElementById('clubs-state');
   const list = document.getElementById('clubs-list');
@@ -45,7 +62,7 @@ async function loadClubList() {
       return;
     }
 
-    list.innerHTML = clubs.map((club) => {
+    const orbitItems = clubs.map((club) => {
       const slug = String(club.slug || '');
       const name = String(club.name || slug);
       const color = getClubColor(club.mainColor);
@@ -59,22 +76,25 @@ async function loadClubList() {
         : `<i class="${escapeClubText(logoIcon)}" aria-hidden="true"></i>`;
       const subtitle = String(club.subtitle || '').trim();
       return `
-        <div class="column is-6">
-          <a class="club-card-link" href="/${encodeURIComponent(slug)}/">
-            <article class="box club-card" data-club-theme="${theme}" data-club-font="${font}" data-club-style="${cardStyle}" style="--club-color:${color}">
-              <span class="club-card-logo mb-4">${logoMarkup}</span>
-              <h2 class="title is-4 mb-2 club-card-title">${escapeClubText(name)}</h2>
-              ${subtitle ? `<p class="is-size-7 mb-3 club-card-subtitle">${escapeClubText(subtitle)}</p>` : ''}
-              <p class="is-size-7 club-card-path">/${escapeClubText(slug)}/</p>
-              <span class="button is-light is-small mt-4 club-card-action">
-                部活サイトを見る
+        <a class="club-orbit-item" href="/${encodeURIComponent(slug)}/"
+           aria-label="${escapeClubText(name)}のサイトを開く">
+          <article class="club-card" data-club-theme="${theme}" data-club-font="${font}" data-club-style="${cardStyle}" style="--club-color:${color}">
+            <span class="club-card-logo" aria-hidden="true">${logoMarkup}</span>
+            <div class="club-card-info">
+              <h2 class="club-card-title mb-2">${escapeClubText(name)}</h2>
+              ${subtitle ? `<p class="club-card-subtitle mb-2">${escapeClubText(subtitle)}</p>` : ''}
+              <p class="club-card-path mb-3">/${escapeClubText(slug)}/</p>
+              <span class="button is-light is-small club-card-action">
+                サイトを開く
                 <span class="icon"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
               </span>
-            </article>
-          </a>
-        </div>
+            </div>
+          </article>
+        </a>
       `;
     }).join('');
+    list.innerHTML = `${orbitItems}<span class="club-orbit-center" aria-hidden="true"><i class="fa-solid fa-people-group"></i></span>`;
+    positionClubOrbitItems(list);
     state.classList.add('is-hidden');
     list.classList.remove('is-hidden');
   } catch (error) {
@@ -83,5 +103,35 @@ async function loadClubList() {
     state.textContent = error.message || '部活一覧の読み込みに失敗しました。';
   }
 }
+
+document.getElementById('clubs-list').addEventListener('click', (event) => {
+  const link = event.target.closest('.club-orbit-item');
+  if (!link || event.detail === 0 || !window.matchMedia('(hover: none)').matches) return;
+  if (link.classList.contains('is-expanded')) return;
+  event.preventDefault();
+  document.querySelectorAll('.club-orbit-item.is-expanded').forEach((item) => {
+    item.classList.remove('is-expanded');
+  });
+  link.classList.add('is-expanded');
+});
+
+document.addEventListener('click', (event) => {
+  if (event.target.closest('.club-orbit-item')) return;
+  document.querySelectorAll('.club-orbit-item.is-expanded').forEach((item) => {
+    item.classList.remove('is-expanded');
+  });
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  document.querySelectorAll('.club-orbit-item.is-expanded').forEach((item) => {
+    item.classList.remove('is-expanded');
+  });
+});
+
+window.addEventListener('resize', () => {
+  const list = document.getElementById('clubs-list');
+  if (list && !list.classList.contains('is-hidden')) positionClubOrbitItems(list);
+});
 
 loadClubList();

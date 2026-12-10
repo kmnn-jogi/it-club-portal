@@ -170,6 +170,8 @@ export async function onRequest(context) {
           `SELECT key, value FROM settings WHERE tenant_id = ? AND key IN (
             'direct_portal_mode', 'site_name', 'site_subtitle',
             'site_logo_mode', 'site_logo_icon', 'site_logo_image', 'site_main_color',
+            'site_theme_mode', 'site_font_style', 'site_card_style',
+            'site_density', 'site_nav_style',
             'index_show_about', 'index_show_showcase', 'index_show_sns', 'index_show_portal_link',
             'portal_show_schedule', 'portal_show_news', 'portal_show_works', 'portal_show_drive', 'portal_show_sns'
           )`
@@ -208,6 +210,15 @@ export async function onRequest(context) {
     const logoMode = s.site_logo_mode === 'image' ? 'image' : 'icon';
     const logoIcon = s.site_logo_icon || 'fa-solid fa-laptop-code';
     const logoImage = s.site_logo_image || '';
+    const themeMode = ['light', 'dark', 'system'].includes(s.site_theme_mode)
+      ? s.site_theme_mode
+      : 'system';
+    const fontStyle = ['sans', 'rounded', 'serif', 'mono'].includes(s.site_font_style)
+      ? s.site_font_style
+      : 'sans';
+    const cardStyle = ['standard', 'sharp', 'rounded'].includes(s.site_card_style)
+      ? s.site_card_style
+      : 'rounded';
 
     const logoInnerHtml =
       logoMode === 'image' && logoImage
@@ -221,6 +232,11 @@ export async function onRequest(context) {
       site_logo_icon: logoIcon,
       site_logo_image: logoImage,
       site_main_color: mainColor,
+      site_theme_mode: themeMode,
+      site_font_style: fontStyle,
+      site_card_style: cardStyle,
+      site_density: s.site_density || 'comfortable',
+      site_nav_style: s.site_nav_style || 'glass',
       index_show_about: s.index_show_about,
       index_show_showcase: s.index_show_showcase,
       index_show_sns: s.index_show_sns,
@@ -234,6 +250,41 @@ export async function onRequest(context) {
 
     const injectedHeadHtml = `
       <script>window.__PORTAL_TENANT_PREFIX__ = ${JSON.stringify(tenantPrefix)};</script>
+      <script>
+        (() => {
+          let activeRequests = 0;
+          let pageLoaded = false;
+          let hideTimer;
+          const hideLoader = () => {
+            if (!pageLoaded || activeRequests > 0) return;
+            clearTimeout(hideTimer);
+            hideTimer = setTimeout(() => {
+              const loader = document.getElementById('site-page-loader');
+              if (!loader) return;
+              loader.classList.add('is-hidden');
+              loader.setAttribute('aria-hidden', 'true');
+              setTimeout(() => loader.remove(), 350);
+            }, 350);
+          };
+          const nativeFetch = window.fetch.bind(window);
+          window.fetch = (...args) => {
+            activeRequests++;
+            return nativeFetch(...args).finally(() => {
+              activeRequests = Math.max(0, activeRequests - 1);
+              hideLoader();
+            });
+          };
+          window.addEventListener('load', () => {
+            pageLoaded = true;
+            hideLoader();
+          }, { once: true });
+          setTimeout(() => {
+            pageLoaded = true;
+            activeRequests = 0;
+            hideLoader();
+          }, 15000);
+        })();
+      </script>
       <script id="ssr-site-branding-script">
         window.__SITE_BRANDING__ = ${brandingPayload};
         try {
@@ -251,6 +302,80 @@ export async function onRequest(context) {
           --bulma-link-h: ${hsl.h}deg !important;
           --bulma-link-s: ${hsl.s}% !important;
           --bulma-link-l: ${hsl.l}% !important;
+        }
+        html[data-site-theme="dark"] {
+          color-scheme: dark;
+          --bulma-scheme-main: #111827;
+          --bulma-scheme-main-bis: #1f2937;
+          --bulma-text: #e5e7eb;
+          --bulma-text-strong: #f9fafb;
+          --bulma-border: #374151;
+          --site-bg: #111827;
+          --site-surface: #1f2937;
+          --site-text: #e5e7eb;
+          --site-muted-text: #cbd5e1;
+          --site-border: #4b5563;
+        }
+        html[data-site-theme="light"] {
+          color-scheme: light;
+          --bulma-scheme-main: #ffffff;
+          --bulma-scheme-main-bis: #f5f7fa;
+          --bulma-text: #1f2937;
+          --site-bg: #ffffff;
+          --site-surface: #f5f7fa;
+          --site-text: #1f2937;
+        }
+        @media (prefers-color-scheme: dark) {
+          html[data-site-theme="system"] {
+            color-scheme: dark;
+            --bulma-scheme-main: #111827;
+            --bulma-scheme-main-bis: #1f2937;
+            --bulma-text: #e5e7eb;
+            --bulma-text-strong: #f9fafb;
+            --bulma-border: #374151;
+            --site-bg: #111827;
+            --site-surface: #1f2937;
+            --site-text: #e5e7eb;
+            --site-muted-text: #cbd5e1;
+            --site-border: #4b5563;
+          }
+        }
+        html[data-site-theme="dark"] body { background-color: var(--site-bg, #111827); color: var(--site-text, #e5e7eb); }
+        html[data-site-theme="system"] body { background-color: var(--site-bg, #ffffff); color: var(--site-text, #1f2937); }
+        html[data-site-theme="light"] body { background-color: var(--site-bg, #ffffff); color: var(--site-text, #1f2937); }
+        @media (prefers-color-scheme: dark) {
+          html[data-site-theme="system"] body { background-color: var(--site-bg, #111827); color: var(--site-text, #e5e7eb); }
+        }
+        html[data-site-font="rounded"] { --site-font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Yu Gothic", sans-serif; }
+        html[data-site-font="serif"] { --site-font-family: "Yu Mincho", "Hiragino Mincho ProN", "Shippori Mincho", serif; }
+        html[data-site-font="mono"] { --site-font-family: "JetBrains Mono", "Yu Gothic Mono", Consolas, monospace; }
+        html[data-site-card-style="standard"] { --site-radius: 8px; --site-shadow: 0 4px 14px rgba(15, 23, 42, .08); }
+        html[data-site-card-style="sharp"] { --site-radius: 2px; --site-shadow: 0 2px 6px rgba(15, 23, 42, .10); }
+        html[data-site-card-style="rounded"] { --site-radius: 12px; --site-shadow: 0 8px 24px rgba(15, 23, 42, .10); }
+        html[data-site-density="compact"] { --site-section-space: 1.25rem; --site-navbar-height: 56px; }
+        html[data-site-density="standard"] { --site-section-space: 2rem; --site-navbar-height: 60px; }
+        html[data-site-density="comfortable"] { --site-section-space: 3rem; --site-navbar-height: 64px; }
+        #site-page-loader {
+          position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center;
+          background: var(--site-bg, #fff); color: var(--site-text, #1f2937);
+          opacity: 1; visibility: visible; transition: opacity .28s ease, visibility .28s ease;
+        }
+        #site-page-loader.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        #site-page-loader .loader-content { display: grid; justify-items: center; gap: 1rem; }
+        #site-page-loader .loader-mark {
+          width: 3.5rem; height: 3.5rem; display: grid; place-items: center; border-radius: 1.2rem;
+          background: color-mix(in srgb, ${mainColor} 14%, var(--site-bg, #fff)); color: ${mainColor};
+          animation: site-loader-pulse 1.1s ease-in-out infinite;
+        }
+        #site-page-loader .loader-mark::after {
+          content: ""; width: 1.35rem; height: 1.35rem; border: 3px solid currentColor;
+          border-right-color: transparent; border-radius: 50%; animation: site-loader-spin .75s linear infinite;
+        }
+        #site-page-loader .loader-label { margin: 0; font: 600 .85rem/1.4 system-ui, sans-serif; }
+        @keyframes site-loader-spin { to { transform: rotate(360deg); } }
+        @keyframes site-loader-pulse { 50% { transform: scale(1.06); } }
+        @media (prefers-reduced-motion: reduce) {
+          #site-page-loader, #site-page-loader .loader-mark, #site-page-loader .loader-mark::after { animation: none; transition-duration: .01ms; }
         }
         .has-text-info { color: ${mainColor} !important; }
         .button.is-info:not(.is-outlined):not(.is-light) {
@@ -297,6 +422,23 @@ export async function onRequest(context) {
       .on('head', {
         element(el) {
           el.prepend(injectedHeadHtml, { html: true });
+        },
+      })
+      .on('html', {
+        element(el) {
+          el.setAttribute('data-site-theme', themeMode);
+          el.setAttribute('data-site-font', fontStyle);
+          el.setAttribute('data-site-card-style', cardStyle);
+          el.setAttribute('data-site-density', s.site_density || 'comfortable');
+          el.setAttribute('data-site-nav-style', s.site_nav_style || 'glass');
+        },
+      })
+      .on('body', {
+        element(el) {
+          el.prepend(
+            '<div id="site-page-loader" role="status" aria-label="ページを読み込み中"><div class="loader-content"><span class="loader-mark" aria-hidden="true"></span><p class="loader-label">読み込み中...</p></div></div>',
+            { html: true }
+          );
         },
       })
       .on('[href], [src], [action]', {
