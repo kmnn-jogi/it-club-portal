@@ -29,6 +29,12 @@
     .tenant-stat { min-width: 105px; }
     .slug-value { overflow-wrap: anywhere; }
     .tenant-card details > summary { color: var(--aqua-deep); font-weight: 600; }
+    .platform-message-list { display:flex; flex-direction:column; gap:.45rem; max-height:65vh; overflow-y:auto; }
+    .platform-message-item { display:flex; flex-direction:column; gap:.3rem; width:100%; padding:.8rem; border:1px solid var(--site-border); border-radius:8px; background:var(--site-bg); color:var(--site-text); text-align:left; cursor:pointer; }
+    .platform-message-item:hover, .platform-message-item.is-selected { border-color:var(--aqua-primary); background:color-mix(in srgb, var(--aqua-primary) 8%, var(--site-bg)); }
+    .platform-message-conversation { display:flex; flex-direction:column; gap:.8rem; max-height:60vh; overflow-y:auto; }
+    .platform-message-bubble { width:fit-content; max-width:95%; padding:1rem; border:1px solid var(--site-border); border-radius:12px; background:var(--site-bg); overflow-wrap:anywhere; }
+    .platform-message-bubble.is-own { align-self:flex-end; border-color:color-mix(in srgb, var(--aqua-primary) 45%, var(--site-border)); background:color-mix(in srgb, var(--aqua-primary) 8%, var(--site-bg)); }
     @media (max-width: 640px) {
       .platform-header { align-items: flex-start; gap: 0.75rem; }
       .tenant-stat { min-width: 0; }
@@ -137,6 +143,65 @@
             </button>
           </div>
           <div id="tenant-list" class="is-flex is-flex-direction-column tenant-list"></div>
+        </section>
+
+        <section class="platform-panel mt-5">
+          <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-envelope platform-section-icon" aria-hidden="true"></i>adminとのメッセージ</h2>
+          <p class="is-size-7 has-text-grey mb-4">クラブごとのスレッドで、最高管理者とadminが相互にメッセージを送受信できます。</p>
+          <div class="field">
+            <label class="label" for="platform-message-tenant">クラブ</label>
+            <div class="control">
+              <div class="select is-fullwidth">
+                <select id="platform-message-tenant"></select>
+              </div>
+            </div>
+          </div>
+          <div class="buttons">
+            <button id="platform-message-refresh" class="button is-small is-light" type="button">
+              <span class="icon"><i class="fa-solid fa-rotate"></i></span><span>更新</span>
+            </button>
+            <button id="platform-message-new" class="button is-small is-info" type="button">
+              <span class="icon"><i class="fa-solid fa-pen"></i></span><span>新しいメッセージ</span>
+            </button>
+          </div>
+          <div class="columns">
+            <div class="column is-4">
+              <div id="platform-message-list" class="platform-message-list">
+                <p class="has-text-grey">メッセージを読み込み中...</p>
+              </div>
+            </div>
+            <div class="column is-8">
+              <div id="platform-message-conversation">
+                <div class="notification is-light">クラブを選び、メッセージを開いてください。</div>
+              </div>
+              <form id="platform-message-form" class="hidden mt-4">
+                <div id="platform-message-subject-field" class="field">
+                  <label class="label" for="platform-message-subject">件名</label>
+                  <input id="platform-message-subject" class="input" maxlength="160" required />
+                </div>
+                <div class="field">
+                  <label class="label" for="platform-message-editor">本文</label>
+                  <div class="buttons are-small mb-2" role="toolbar" aria-label="本文の書式">
+                    <button class="button" type="button" data-platform-message-command="formatBlock" data-platform-message-value="H2">見出し</button>
+                    <button class="button" type="button" data-platform-message-command="bold" aria-label="太字"><i class="fa-solid fa-bold"></i></button>
+                    <button class="button" type="button" data-platform-message-command="italic" aria-label="斜体"><i class="fa-solid fa-italic"></i></button>
+                    <button class="button" type="button" data-platform-message-command="insertUnorderedList" aria-label="箇条書き"><i class="fa-solid fa-list-ul"></i></button>
+                    <button class="button" type="button" data-platform-message-command="insertOrderedList" aria-label="番号付きリスト"><i class="fa-solid fa-list-ol"></i></button>
+                    <button class="button" type="button" data-platform-message-action="link"><i class="fa-solid fa-link"></i><span>リンク</span></button>
+                    <button class="button" type="button" data-platform-message-action="table"><i class="fa-solid fa-table"></i><span>表</span></button>
+                    <button class="button" type="button" data-platform-message-command="undo" aria-label="元に戻す"><i class="fa-solid fa-rotate-left"></i></button>
+                    <button class="button" type="button" data-platform-message-command="redo" aria-label="やり直す"><i class="fa-solid fa-rotate-right"></i></button>
+                  </div>
+                  <div id="platform-message-editor" class="textarea" contenteditable="true" role="textbox"
+                    aria-multiline="true" style="min-height:180px; overflow-y:auto;"></div>
+                </div>
+                <button id="platform-message-send" class="button is-info" type="submit">
+                  <span class="icon"><i class="fa-solid fa-paper-plane"></i></span><span>送信</span>
+                </button>
+                <button type="button" id="platform-message-cancel" class="button is-light">キャンセル</button>
+              </form>
+            </div>
+          </div>
         </section>
 
         <section class="platform-panel mt-5">

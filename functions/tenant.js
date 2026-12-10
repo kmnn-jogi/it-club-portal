@@ -23,6 +23,8 @@ export const PLATFORM_TABLES = [
   'tenant_sessions',
   'platform_admin_notices',
   'platform_notice_targets',
+  'platform_message_threads',
+  'platform_messages',
 ];
 
 const PASSWORD_HASH_ITERATIONS = 100000;
@@ -80,6 +82,35 @@ export async function ensurePlatformSchema(db) {
         )`
       ).run();
       await db.prepare(
+        `CREATE TABLE IF NOT EXISTS platform_message_threads (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          tenant_id TEXT NOT NULL,
+          subject TEXT NOT NULL,
+          admin_last_read_message_id INTEGER NOT NULL DEFAULT 0,
+          superadmin_last_read_message_id INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )`
+      ).run();
+      await db.prepare(
+        `CREATE TABLE IF NOT EXISTS platform_messages (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          thread_id INTEGER NOT NULL,
+          tenant_id TEXT NOT NULL,
+          sender_role TEXT NOT NULL CHECK (sender_role IN ('admin', 'superadmin')),
+          body_html TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )`
+      ).run();
+      await db.prepare(
+        `CREATE INDEX IF NOT EXISTS idx_platform_message_threads_tenant_updated
+         ON platform_message_threads (tenant_id, updated_at DESC)`
+      ).run();
+      await db.prepare(
+        `CREATE INDEX IF NOT EXISTS idx_platform_messages_thread_created
+         ON platform_messages (thread_id, created_at ASC, id ASC)`
+      ).run();
+      await db.prepare(
         `INSERT OR IGNORE INTO platform_tenants (id, slug, name, is_active)
          VALUES (?, ?, ?, 1)`
       ).bind(DEFAULT_TENANT_ID, DEFAULT_TENANT_ID, '情報技術部').run();
@@ -104,6 +135,7 @@ export async function ensureTenantDataSchema(db) {
            AND name NOT LIKE '_cf_%'
            AND name NOT IN ('platform_tenants', 'platform_sessions', 'tenant_sessions',
                             'platform_admin_notices', 'platform_notice_targets',
+                            'platform_message_threads', 'platform_messages',
                             'settings__tenant_migration', 'page_views__tenant_migration')`
       ).all();
       const existingTables = new Set(

@@ -61,6 +61,115 @@ function renderPlatformNoticeTargets(tenants) {
   document.getElementById('platform-notice-select-all').checked = false;
 }
 
+let activePlatformMessageThreadId = null;
+let platformMessageThreads = [];
+
+function renderPlatformMessageTenants(tenants) {
+  const select = document.getElementById('platform-message-tenant');
+  if (!select) return;
+  const currentValue = select.value;
+  select.innerHTML = (tenants || []).map((tenant) =>
+    `<option value="${platformEscape(tenant.id)}">${platformEscape(tenant.site_name || tenant.name)}</option>`
+  ).join('');
+  if (currentValue && (tenants || []).some((tenant) => tenant.id === currentValue)) {
+    select.value = currentValue;
+  }
+}
+
+async function loadPlatformMessages(openFirst = true) {
+  const list = document.getElementById('platform-message-list');
+  const tenantId = document.getElementById('platform-message-tenant')?.value;
+  if (!list) return;
+  if (!tenantId) {
+    list.innerHTML = '<p class="has-text-grey">クラブが登録されていません。</p>';
+    return;
+  }
+  try {
+    const data = await platformApi(`/api/platform/messages?tenantId=${encodeURIComponent(tenantId)}`);
+    platformMessageThreads = Array.isArray(data.threads) ? data.threads : [];
+    if (!platformMessageThreads.length) {
+      activePlatformMessageThreadId = null;
+      list.innerHTML = '<p class="has-text-grey p-3">このクラブのメッセージはまだありません。</p>';
+      if (openFirst) showPlatformMessageComposer(true);
+      return;
+    }
+    list.innerHTML = platformMessageThreads.map((thread) => `
+      <button type="button" class="platform-message-item ${Number(thread.id) === activePlatformMessageThreadId ? 'is-selected' : ''}"
+        data-thread-id="${Number(thread.id)}">
+        <span class="is-flex is-justify-content-space-between is-align-items-center">
+          <strong>${platformEscape(thread.subject || '（件名なし）')}</strong>
+          ${Number(thread.unread_count) ? `<span class="tag is-danger is-rounded is-small">${Number(thread.unread_count)}</span>` : ''}
+        </span>
+        <span class="is-size-7 has-text-grey">${platformEscape(thread.preview || '本文なし')}</span>
+        <span class="is-size-7 has-text-grey">${platformEscape(thread.last_message_at || '')}</span>
+      </button>
+    `).join('');
+    if (openFirst) {
+      const selected = platformMessageThreads.find(
+        (thread) => Number(thread.id) === activePlatformMessageThreadId
+      ) || platformMessageThreads[0];
+      await openPlatformMessageThread(Number(selected.id));
+    }
+  } catch (error) {
+    list.innerHTML = `<p class="has-text-danger p-3">${platformEscape(error.message)}</p>`;
+    showPlatformError(error.message);
+  }
+}
+
+async function openPlatformMessageThread(threadId) {
+  const conversation = document.getElementById('platform-message-conversation');
+  const form = document.getElementById('platform-message-form');
+  try {
+    const data = await platformApi(`/api/platform/messages/${encodeURIComponent(threadId)}`);
+    activePlatformMessageThreadId = Number(data.thread.id);
+    document.getElementById('platform-message-subject').value = data.thread.subject || '';
+    document.getElementById('platform-message-editor').innerHTML = '';
+    document.getElementById('platform-message-subject-field').classList.add('hidden');
+    document.getElementById('platform-message-subject').required = false;
+    form.classList.remove('hidden');
+    conversation.innerHTML = `
+      <h3 class="title is-5">${platformEscape(data.thread.tenant_name || '')} ・ ${platformEscape(data.thread.subject || '（件名なし）')}</h3>
+      <div class="platform-message-conversation">
+        ${(data.messages || []).map((message) => `
+          <article class="platform-message-bubble ${message.sender_role === 'superadmin' ? 'is-own' : ''}">
+            <div class="is-flex is-justify-content-space-between is-align-items-center mb-2">
+              <strong>${message.sender_role === 'superadmin' ? '最高管理者' : 'クラブadmin'}</strong>
+              <time class="is-size-7 has-text-grey">${platformEscape(message.created_at || '')}</time>
+            </div>
+            <div class="content">${window.RichEditorCommon?.sanitizeHtml(message.body_html || '') || ''}</div>
+          </article>
+        `).join('')}
+      </div>
+    `;
+    await loadPlatformMessages(false);
+  } catch (error) {
+    conversation.innerHTML = `<div class="notification is-danger is-light">${platformEscape(error.message)}</div>`;
+    showPlatformError(error.message);
+  }
+}
+
+function showPlatformMessageComposer(isNew) {
+  const form = document.getElementById('platform-message-form');
+  const subjectField = document.getElementById('platform-message-subject-field');
+  const subject = document.getElementById('platform-message-subject');
+  const editor = document.getElementById('platform-message-editor');
+  form.classList.remove('hidden');
+  subjectField.classList.toggle('hidden', !isNew);
+  subject.required = isNew;
+  if (isNew) {
+    activePlatformMessageThreadId = null;
+    subject.value = '';
+    editor.innerHTML = '';
+    document.getElementById('platform-message-conversation').innerHTML = `
+      <div class="notification is-info is-light">
+        <strong>宛先：</strong>${platformEscape(document.getElementById('platform-message-tenant')?.selectedOptions[0]?.textContent || '')}<br />
+        件名と本文を入力して送信してください。
+      </div>
+    `;
+  }
+  editor.focus();
+}
+
 function setPlatformLoggedIn(loggedIn) {
   document.getElementById('platform-login-panel').classList.toggle('hidden', loggedIn);
   document.getElementById('platform-app').classList.toggle('hidden', !loggedIn);
@@ -81,6 +190,7 @@ async function loadTenantOverview() {
   if (!data.tenants?.length) {
     list.innerHTML = '<div class="notification is-light">まだクラブが登録されていません。</div>';
     renderPlatformNoticeTargets([]);
+    renderPlatformMessageTenants([]);
     await loadPlatformNotices();
     return;
   }
@@ -172,7 +282,9 @@ async function loadTenantOverview() {
     `;
   }).join('');
   renderPlatformNoticeTargets(data.tenants);
+  renderPlatformMessageTenants(data.tenants);
   await loadPlatformNotices();
+  await loadPlatformMessages(false);
 }
 
 async function loadPlatformNotices() {
@@ -452,6 +564,95 @@ document.getElementById('platform-notice-list').addEventListener('click', async 
     await loadPlatformNotices();
   } catch (error) {
     showPlatformError(error.message);
+  }
+});
+
+document.getElementById('platform-message-tenant').addEventListener('change', () => {
+  activePlatformMessageThreadId = null;
+  document.getElementById('platform-message-form').classList.add('hidden');
+  document.getElementById('platform-message-conversation').innerHTML =
+    '<div class="notification is-light">メッセージを選択するか、新しいメッセージを作成してください。</div>';
+  loadPlatformMessages(true);
+});
+
+document.getElementById('platform-message-refresh').addEventListener('click', () => {
+  loadPlatformMessages(true);
+});
+
+document.getElementById('platform-message-new').addEventListener('click', () => {
+  showPlatformMessageComposer(true);
+});
+
+document.getElementById('platform-message-list').addEventListener('click', (event) => {
+  const item = event.target.closest('[data-thread-id]');
+  if (item) openPlatformMessageThread(Number(item.dataset.threadId));
+});
+
+document.getElementById('platform-message-cancel').addEventListener('click', () => {
+  document.getElementById('platform-message-form').classList.add('hidden');
+  document.getElementById('platform-message-conversation').innerHTML =
+    '<div class="notification is-light">メッセージを選択するか、新しいメッセージを作成してください。</div>';
+});
+
+document.querySelectorAll('[data-platform-message-command], [data-platform-message-action]')
+  .forEach((button) => {
+    button.addEventListener('mousedown', (event) => event.preventDefault());
+    button.addEventListener('click', () => {
+      const action = button.dataset.platformMessageAction;
+      if (action === 'table') {
+        window.RichEditorCommon?.insertTable('platform-message-editor', 3, 2);
+      } else if (action === 'link') {
+        const url = window.prompt('リンク先URL（https://...）を入力してください：');
+        if (!url) return;
+        const safeUrl = url.trim();
+        if (!/^https:\/\//i.test(safeUrl)) {
+          showPlatformError('有効なHTTPS URLを入力してください。');
+          return;
+        }
+        const label = window.prompt('リンクの表示テキストを入力してください：', safeUrl) || safeUrl;
+        window.RichEditorCommon?.insertHtml(
+          'platform-message-editor',
+          `<a href="${platformEscape(safeUrl)}">${platformEscape(label)}</a>`
+        );
+      } else {
+        window.RichEditorCommon?.exec(
+          'platform-message-editor',
+          button.dataset.platformMessageCommand,
+          button.dataset.platformMessageValue || null
+        );
+      }
+    });
+  });
+
+document.getElementById('platform-message-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const editor = document.getElementById('platform-message-editor');
+  const bodyHtml = window.RichEditorCommon?.sanitizeHtml(editor.innerHTML.trim()) || '';
+  const tenantId = document.getElementById('platform-message-tenant').value;
+  if (!tenantId || !editor.textContent.trim()) {
+    showPlatformError('クラブと本文を入力してください。');
+    return;
+  }
+  const button = document.getElementById('platform-message-send');
+  button.classList.add('is-loading');
+  try {
+    const data = await platformApi('/api/platform/messages', {
+      method: 'POST',
+      body: JSON.stringify({
+        tenantId,
+        threadId: activePlatformMessageThreadId,
+        subject: document.getElementById('platform-message-subject').value.trim(),
+        bodyHtml,
+      }),
+    });
+    clearPlatformError();
+    editor.innerHTML = '';
+    await loadPlatformMessages(false);
+    await openPlatformMessageThread(Number(data.threadId));
+  } catch (error) {
+    showPlatformError(error.message);
+  } finally {
+    button.classList.remove('is-loading');
   }
 });
 

@@ -121,6 +121,112 @@ export async function handlePlatformRequest(request, env, db, path, method) {
     });
   }
 
+  if (path === '/platform/messages' && method === 'GET') {
+    const tenantId = new URL(request.url).searchParams.get('tenantId');
+    if (tenantId) {
+      const tenant = await db.prepare(
+        'SELECT id, name, slug FROM platform_tenants WHERE id = ?'
+      ).bind(tenantId).first();
+      if (!tenant) return json({ message: 'クラブが見つかりません。' }, 404);
+      return json({
+        tenant,
+        threads: await getPlatformMessageThreads(db, tenantId, 'superadmin'),
+      });
+    }
+
+    const tenants = await db.prepare(
+      'SELECT id, name, slug FROM platform_tenants ORDER BY name COLLATE NOCASE ASC'
+    ).all();
+    const threads = await getPlatformMessageThreads(db, null, 'superadmin');
+    const tenantById = new Map((tenants.results || []).map((tenant) => [tenant.id, tenant]));
+    return json({
+      threads: threads.map((thread) => ({
+        ...thread,
+        tenant: tenantById.get(thread.tenant_id) || null,
+      })),
+    });
+  }
+
+  const platformMessagesMatch = path.match(/^\/platform\/messages\/(\d+)$/);
+  if (platformMessagesMatch && method === 'GET') {
+    const threadId = Number(platformMessagesMatch[1]);
+    const thread = await db.prepare(
+      `SELECT t.id, t.tenant_id, t.subject, t.created_at, t.updated_at,
+              p.name AS tenant_name, p.slug AS tenant_slug
+       FROM platform_message_threads t
+       INNER JOIN platform_tenants p ON p.id = t.tenant_id
+       WHERE t.id = ?`
+    ).bind(threadId).first();
+    if (!thread) return json({ message: 'メッセージスレッドが見つかりません。' }, 404);
+    await db.prepare(
+      `UPDATE platform_message_threads
+       SET superadmin_last_read_message_id = COALESCE(
+         (SELECT MAX(id) FROM platform_messages WHERE thread_id = ?), 0
+       )
+       WHERE id = ?`
+    ).bind(threadId, threadId).run();
+    const messages = await db.prepare(
+      `SELECT id, sender_role, body_html, created_at
+       FROM platform_messages WHERE thread_id = ? ORDER BY id ASC`
+    ).bind(threadId).all();
+    return json({ thread, messages: messages.results || [] });
+  }
+
+  if (path === '/platform/messages' && method === 'POST') {
+    const body = await readJson(request);
+    if (!body) return json({ message: 'メッセージを読み取れません。' }, 400);
+    const tenantId = String(body.tenantId || '');
+    const rawBodyHtml = String(body.bodyHtml || '');
+    if (!rawBodyHtml.trim() || rawBodyHtml.length > 30000) {
+      return json({ message: '本文を入力してください（30,000文字以内）。' }, 400);
+    }
+    const bodyHtml = await sanitizeNoticeHtml(rawBodyHtml);
+    if (!bodyHtml.trim()) return json({ message: '本文に表示可能な内容がありません。' }, 400);
+    const tenant = await db.prepare(
+      'SELECT id FROM platform_tenants WHERE id = ?'
+    ).bind(tenantId).first();
+    if (!tenant) return json({ message: 'クラブが見つかりません。' }, 404);
+
+    const requestedThreadId = body.threadId ? Number(body.threadId) : 0;
+    if (body.threadId && (!Number.isSafeInteger(requestedThreadId) || requestedThreadId < 1)) {
+      return json({ message: '返信先のスレッドが正しくありません。' }, 400);
+    }
+    let threadId = requestedThreadId;
+    if (threadId) {
+      const thread = await db.prepare(
+        'SELECT id FROM platform_message_threads WHERE id = ? AND tenant_id = ?'
+      ).bind(threadId, tenantId).first();
+      if (!thread) return json({ message: '返信先のスレッドが見つかりません。' }, 404);
+    } else {
+      const subject = String(body.subject || '').trim();
+      if (!subject || subject.length > 160) {
+        return json({ message: '件名は1〜160文字で入力してください。' }, 400);
+      }
+      const result = await db.prepare(
+        'INSERT INTO platform_message_threads (tenant_id, subject) VALUES (?, ?)'
+      ).bind(tenantId, subject).run();
+      threadId = Number(result.meta?.last_row_id);
+      if (!Number.isSafeInteger(threadId) || threadId < 1) {
+        throw new Error('メッセージスレッドを作成できませんでした。');
+      }
+    }
+
+    const message = await db.prepare(
+      `INSERT INTO platform_messages (thread_id, tenant_id, sender_role, body_html)
+       VALUES (?, ?, 'superadmin', ?)`
+    ).bind(threadId, tenantId, bodyHtml).run();
+    const messageId = Number(message.meta?.last_row_id);
+    if (!Number.isSafeInteger(messageId) || messageId < 1) {
+      throw new Error('メッセージを保存できませんでした。');
+    }
+    await db.prepare(
+      `UPDATE platform_message_threads
+       SET updated_at = CURRENT_TIMESTAMP, superadmin_last_read_message_id = ?
+       WHERE id = ? AND tenant_id = ?`
+    ).bind(messageId, threadId, tenantId).run();
+    return json({ success: true, threadId }, 201);
+  }
+
   if (path === '/platform/notices' && method === 'POST') {
     const body = await readJson(request);
     if (!body) return json({ message: 'お知らせの内容を読み取れません。' }, 400);
@@ -536,6 +642,56 @@ const PLATFORM_BACKUP_EXCLUDED_TABLES = new Set([
   'page_views__tenant_migration',
 ]);
 
+const PLATFORM_BACKUP_OPTIONAL_TABLES = new Set([
+  'platform_message_threads',
+  'platform_messages',
+]);
+
+async function getPlatformMessageThreads(db, tenantId, viewerRole) {
+  const tenantFilter = tenantId ? 'WHERE t.tenant_id = ?' : '';
+  const unreadColumn = viewerRole === 'admin'
+    ? 'admin_last_read_message_id'
+    : 'superadmin_last_read_message_id';
+  const bind = tenantId ? [tenantId] : [];
+  const result = await db.prepare(
+    `SELECT t.id, t.tenant_id, t.subject, t.created_at, t.updated_at,
+            (SELECT m.sender_role FROM platform_messages m
+             WHERE m.thread_id = t.id ORDER BY m.id DESC LIMIT 1) AS last_sender_role,
+            (SELECT m.body_html FROM platform_messages m
+             WHERE m.thread_id = t.id ORDER BY m.id DESC LIMIT 1) AS last_body_html,
+            (SELECT m.created_at FROM platform_messages m
+             WHERE m.thread_id = t.id ORDER BY m.id DESC LIMIT 1) AS last_message_at,
+            (SELECT COUNT(*) FROM platform_messages unread
+             WHERE unread.thread_id = t.id
+               AND unread.sender_role != ?
+               AND unread.id > t.${unreadColumn}
+            ) AS unread_count
+     FROM platform_message_threads t
+     ${tenantFilter}
+     ORDER BY t.updated_at DESC, t.id DESC`
+  ).bind(viewerRole, ...bind).all();
+  return (result.results || []).map((thread) => ({
+    ...thread,
+    unread_count: Number(thread.unread_count || 0),
+    preview: plainTextFromHtml(thread.last_body_html || '').slice(0, 180),
+  }));
+}
+
+function plainTextFromHtml(rawHtml) {
+  return String(rawHtml || '')
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/(?:p|div|li|h[1-6])\s*>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 async function getPlatformBackupTables(db) {
   const result = await db.prepare(
     `SELECT name, sql FROM sqlite_master
@@ -594,8 +750,18 @@ async function validatePlatformBackup(db, backup) {
   const currentTables = await getPlatformBackupTables(db);
   const currentByName = new Map(currentTables.map((table) => [table.name, table]));
   const backupNames = Object.keys(backup.tables).sort();
-  if (backupNames.length !== currentTables.length ||
-      backupNames.some((name, index) => name !== currentTables[index].name)) {
+  const requiredNames = currentTables
+    .map((table) => table.name)
+    .filter((name) => !PLATFORM_BACKUP_OPTIONAL_TABLES.has(name))
+    .sort();
+  const hasMessageThreads = Object.prototype.hasOwnProperty.call(
+    backup.tables,
+    'platform_message_threads'
+  );
+  const hasMessages = Object.prototype.hasOwnProperty.call(backup.tables, 'platform_messages');
+  if (requiredNames.some((name) => !Object.prototype.hasOwnProperty.call(backup.tables, name)) ||
+      backupNames.some((name) => !currentByName.has(name)) ||
+      hasMessageThreads !== hasMessages) {
     return 'バックアップ時と現在のデータベース構成が異なります。同じバージョンの環境で復元してください。';
   }
   if (!backup.tables.platform_tenants) return 'クラブ情報を含まないバックアップは復元できません。';
@@ -632,7 +798,7 @@ async function restorePlatformBackup(db, backup) {
   await db.batch(deletes);
 
   for (const table of tables) {
-    const rows = backup.tables[table.name].rows;
+    const rows = backup.tables[table.name]?.rows || [];
     if (!rows.length) continue;
     const columns = table.columns.map((column) => `"${column}"`).join(', ');
     const placeholders = `(${table.columns.map(() => '?').join(', ')})`;
@@ -646,7 +812,7 @@ async function restorePlatformBackup(db, backup) {
   }
 }
 
-async function sanitizeNoticeHtml(rawHtml) {
+export async function sanitizeNoticeHtml(rawHtml) {
   const allowedTags = new Set([
     'B', 'STRONG', 'I', 'EM', 'U', 'S', 'H2', 'H3', 'H4', 'HR', 'BR', 'P', 'DIV',
     'SPAN', 'UL', 'OL', 'LI', 'A', 'IMG', 'IFRAME', 'BLOCKQUOTE', 'CODE', 'PRE',

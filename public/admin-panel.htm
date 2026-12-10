@@ -842,6 +842,58 @@
       margin-bottom: 1.25rem;
     }
 
+    .platform-message-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      max-height: 65vh;
+      overflow-y: auto;
+    }
+
+    .platform-message-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      width: 100%;
+      padding: 0.8rem;
+      border: 1px solid var(--site-border);
+      border-radius: 8px;
+      background: var(--site-bg);
+      color: var(--site-text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .platform-message-item:hover,
+    .platform-message-item.is-selected {
+      border-color: var(--aqua-primary);
+      background: color-mix(in srgb, var(--aqua-primary) 8%, var(--site-bg));
+    }
+
+    .platform-message-conversation {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    .platform-message-bubble {
+      width: fit-content;
+      max-width: 95%;
+      padding: 1rem;
+      border: 1px solid var(--site-border);
+      border-radius: 12px;
+      background: var(--site-bg);
+      overflow-wrap: anywhere;
+    }
+
+    .platform-message-bubble.is-own {
+      align-self: flex-end;
+      border-color: color-mix(in srgb, var(--aqua-primary) 45%, var(--site-border));
+      background: color-mix(in srgb, var(--aqua-primary) 8%, var(--site-bg));
+    }
+
     .admin-sidebar-group-title {
       font-size: 0.72rem;
       font-weight: 700;
@@ -1345,6 +1397,26 @@
           document.getElementById('easy-mode-toggle').checked = document.documentElement.dataset.easyMode === '1';
         </script>
 
+        <div class="admin-sidebar-group">
+          <div class="admin-sidebar-group-title">
+            <i class="fa-solid fa-envelope"></i>
+            <span>連絡</span>
+          </div>
+          <ul class="admin-sidebar-list">
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-platform-messages"
+                data-group="連絡" data-label="最高管理者とのメッセージ"
+                onclick="switchAdminTab('tab-platform-messages')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-envelope"></i></span>
+                  <span>最高管理者とのメッセージ</span>
+                </span>
+                <span id="platform-message-unread-badge" class="tag is-danger is-rounded is-small hidden">0</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
         <!-- コンテンツ管理 -->
         <div class="admin-sidebar-group">
           <div class="admin-sidebar-group-title">
@@ -1519,6 +1591,66 @@
               </ul>
             </nav>
             <h1 class="title is-3 mb-1" id="admin-section-heading">お知らせ管理</h1>
+          </div>
+
+          <div id="tab-platform-messages" class="admin-tab-pane hidden">
+            <div class="box">
+              <div class="is-flex is-justify-content-space-between is-align-items-center mb-4"
+                style="gap: .75rem; flex-wrap: wrap;">
+                <div>
+                  <h2 class="title is-4 mb-1">最高管理者とのメッセージ</h2>
+                  <p class="is-size-7 has-text-grey">メールのように件名ごとにやり取りできます。返信内容は最高管理者にも共有されます。</p>
+                </div>
+                <div class="buttons mb-0">
+                  <button type="button" id="platform-message-refresh" class="button is-small is-light">
+                    <span class="icon"><i class="fa-solid fa-rotate"></i></span><span>更新</span>
+                  </button>
+                  <button type="button" id="platform-message-new" class="button is-small is-info">
+                    <span class="icon"><i class="fa-solid fa-pen"></i></span><span>新しいメッセージ</span>
+                  </button>
+                </div>
+              </div>
+              <div class="columns">
+                <div class="column is-4">
+                  <div id="platform-message-list" class="platform-message-list" aria-label="メッセージ一覧">
+                    <p class="has-text-grey">メッセージを読み込み中...</p>
+                  </div>
+                </div>
+                <div class="column is-8">
+                  <div id="platform-message-conversation">
+                    <div class="notification is-light">メッセージを選択するか、新しいメッセージを作成してください。</div>
+                  </div>
+                  <form id="platform-message-form" class="hidden mt-4">
+                    <div id="platform-message-subject-field" class="field">
+                      <label class="label" for="platform-message-subject">件名</label>
+                      <input id="platform-message-subject" class="input" maxlength="160" required />
+                    </div>
+                    <div class="field">
+                      <label class="label" for="platform-message-editor">本文</label>
+                      <div class="buttons are-small mb-2" role="toolbar" aria-label="本文の書式">
+                        <button class="button" type="button" data-platform-message-command="formatBlock" data-platform-message-value="H2">見出し</button>
+                        <button class="button" type="button" data-platform-message-command="bold" aria-label="太字"><i class="fa-solid fa-bold"></i></button>
+                        <button class="button" type="button" data-platform-message-command="italic" aria-label="斜体"><i class="fa-solid fa-italic"></i></button>
+                        <button class="button" type="button" data-platform-message-command="insertUnorderedList" aria-label="箇条書き"><i class="fa-solid fa-list-ul"></i></button>
+                        <button class="button" type="button" data-platform-message-command="insertOrderedList" aria-label="番号付きリスト"><i class="fa-solid fa-list-ol"></i></button>
+                        <button class="button" type="button" data-platform-message-action="link"><i class="fa-solid fa-link"></i><span>リンク</span></button>
+                        <button class="button" type="button" data-platform-message-action="table"><i class="fa-solid fa-table"></i><span>表</span></button>
+                        <button class="button" type="button" data-platform-message-command="undo" aria-label="元に戻す"><i class="fa-solid fa-rotate-left"></i></button>
+                        <button class="button" type="button" data-platform-message-command="redo" aria-label="やり直す"><i class="fa-solid fa-rotate-right"></i></button>
+                      </div>
+                      <div id="platform-message-editor" class="rich-editor" contenteditable="true"
+                        role="textbox" aria-multiline="true"
+                        data-placeholder="メッセージを入力してください。"
+                        style="min-height: 180px; padding: 1rem; border: 1px solid var(--site-border); border-radius: 8px;"></div>
+                    </div>
+                    <button id="platform-message-send" class="button is-info" type="submit">
+                      <span class="icon"><i class="fa-solid fa-paper-plane"></i></span><span>送信</span>
+                    </button>
+                    <button type="button" id="platform-message-cancel" class="button is-light">キャンセル</button>
+                  </form>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- タブ1: お知らせ管理 -->

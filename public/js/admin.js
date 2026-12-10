@@ -608,9 +608,199 @@ async function enterAdminDashboard() {
   loadDriveRequests();
   loadHourlyViews();
   loadRolling24HourViews();
+  loadPlatformMessages(false);
   loadSystemInfo();
   loadAdminBlogData();
 }
+
+let activePlatformMessageThreadId = null;
+let platformMessageThreads = [];
+
+async function loadPlatformMessages(openFirst = true) {
+  const list = document.getElementById('platform-message-list');
+  if (!list) return;
+  try {
+    const response = await memberFetch('/api/admin/platform-messages');
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || 'メッセージを取得できませんでした。');
+    platformMessageThreads = Array.isArray(data.threads) ? data.threads : [];
+    const unreadCount = platformMessageThreads.reduce(
+      (total, thread) => total + Number(thread.unread_count || 0), 0
+    );
+    const badge = document.getElementById('platform-message-unread-badge');
+    if (badge) {
+      badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+      badge.classList.toggle('hidden', unreadCount === 0);
+    }
+
+    if (!platformMessageThreads.length) {
+      activePlatformMessageThreadId = null;
+      list.innerHTML = '<p class="has-text-grey p-3">メッセージはまだありません。</p>';
+      if (openFirst) showPlatformMessageComposer(true);
+      return;
+    }
+
+    list.innerHTML = platformMessageThreads.map((thread) => `
+      <button type="button" class="platform-message-item ${Number(thread.id) === activePlatformMessageThreadId ? 'is-selected' : ''}"
+        data-thread-id="${Number(thread.id)}">
+        <span class="is-flex is-justify-content-space-between is-align-items-center">
+          <strong>${escapeHtml(thread.subject || '（件名なし）')}</strong>
+          ${Number(thread.unread_count) ? `<span class="tag is-danger is-rounded is-small">${Number(thread.unread_count)}</span>` : ''}
+        </span>
+        <span class="is-size-7 has-text-grey">${escapeHtml(thread.preview || '本文なし')}</span>
+        <span class="is-size-7 has-text-grey">${escapeHtml(thread.last_message_at || '')}</span>
+      </button>
+    `).join('');
+
+    if (openFirst) {
+      const selected = platformMessageThreads.find(
+        (thread) => Number(thread.id) === activePlatformMessageThreadId
+      ) || platformMessageThreads[0];
+      await openPlatformMessageThread(Number(selected.id));
+    }
+  } catch (error) {
+    list.innerHTML = `<p class="has-text-danger p-3">${escapeHtml(error.message)}</p>`;
+    showToast(error.message || 'メッセージを取得できませんでした。', 'error');
+  }
+}
+
+async function openPlatformMessageThread(threadId) {
+  const conversation = document.getElementById('platform-message-conversation');
+  const form = document.getElementById('platform-message-form');
+  const subjectField = document.getElementById('platform-message-subject-field');
+  try {
+    const response = await memberFetch(`/api/admin/platform-messages/${encodeURIComponent(threadId)}`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || 'メッセージを開けませんでした。');
+    activePlatformMessageThreadId = Number(data.thread.id);
+    document.getElementById('platform-message-subject').value = data.thread.subject || '';
+    document.getElementById('platform-message-editor').innerHTML = '';
+    form.classList.remove('hidden');
+    subjectField.classList.add('hidden');
+    document.getElementById('platform-message-subject').required = false;
+    conversation.innerHTML = `
+      <h3 class="title is-5">${escapeHtml(data.thread.subject || '（件名なし）')}</h3>
+      <div class="platform-message-conversation">
+        ${(data.messages || []).map((message) => `
+          <article class="platform-message-bubble ${message.sender_role === 'admin' ? 'is-own' : ''}">
+            <div class="is-flex is-justify-content-space-between is-align-items-center mb-2">
+              <strong>${message.sender_role === 'admin' ? '自分（クラブadmin）' : '最高管理者'}</strong>
+              <time class="is-size-7 has-text-grey">${escapeHtml(message.created_at || '')}</time>
+            </div>
+            <div class="content">${window.RichEditorCommon?.sanitizeHtml(message.body_html || '') || ''}</div>
+          </article>
+        `).join('')}
+      </div>
+    `;
+    await loadPlatformMessages(false);
+  } catch (error) {
+    conversation.innerHTML = `<div class="notification is-danger is-light">${escapeHtml(error.message)}</div>`;
+    showToast(error.message || 'メッセージを開けませんでした。', 'error');
+  }
+}
+
+function showPlatformMessageComposer(isNew) {
+  activePlatformMessageThreadId = isNew ? null : activePlatformMessageThreadId;
+  const form = document.getElementById('platform-message-form');
+  const subjectField = document.getElementById('platform-message-subject-field');
+  const subject = document.getElementById('platform-message-subject');
+  const editor = document.getElementById('platform-message-editor');
+  form.classList.remove('hidden');
+  subjectField.classList.toggle('hidden', !isNew);
+  subject.required = isNew;
+  if (isNew) {
+    subject.value = '';
+    editor.innerHTML = '';
+    document.getElementById('platform-message-conversation').innerHTML = `
+      <div class="notification is-info is-light">
+        <strong>宛先：</strong>最高管理者<br />
+        件名と本文を入力して送信してください。
+      </div>
+    `;
+  }
+  editor.focus();
+}
+
+document.getElementById('platform-message-list')?.addEventListener('click', (event) => {
+  const item = event.target.closest('[data-thread-id]');
+  if (item) openPlatformMessageThread(Number(item.dataset.threadId));
+});
+
+document.getElementById('platform-message-new')?.addEventListener('click', () => {
+  showPlatformMessageComposer(true);
+});
+
+document.getElementById('platform-message-refresh')?.addEventListener('click', () => {
+  loadPlatformMessages(true);
+});
+
+document.getElementById('platform-message-cancel')?.addEventListener('click', () => {
+  document.getElementById('platform-message-form').classList.add('hidden');
+  document.getElementById('platform-message-conversation').innerHTML =
+    '<div class="notification is-light">メッセージを選択するか、新しいメッセージを作成してください。</div>';
+});
+
+document.querySelectorAll('[data-platform-message-command], [data-platform-message-action]')
+  .forEach((button) => {
+    button.addEventListener('mousedown', (event) => event.preventDefault());
+    button.addEventListener('click', () => {
+      const action = button.dataset.platformMessageAction;
+      if (action === 'table') {
+        window.RichEditorCommon?.insertTable('platform-message-editor', 3, 2);
+      } else if (action === 'link') {
+        const url = window.prompt('リンク先URL（https://...）を入力してください：');
+        if (!url) return;
+        const safeUrl = url.trim();
+        if (!/^https?:\/\//i.test(safeUrl)) {
+          showToast('有効なHTTPS URLを入力してください。', 'error');
+          return;
+        }
+        const label = window.prompt('リンクの表示テキストを入力してください：', safeUrl) || safeUrl;
+        window.RichEditorCommon?.insertHtml(
+          'platform-message-editor',
+          `<a href="${escapeHtml(safeUrl)}">${escapeHtml(label)}</a>`
+        );
+      } else {
+        window.RichEditorCommon?.exec(
+          'platform-message-editor',
+          button.dataset.platformMessageCommand,
+          button.dataset.platformMessageValue || null
+        );
+      }
+    });
+  });
+
+document.getElementById('platform-message-form')?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const editor = document.getElementById('platform-message-editor');
+  const bodyHtml = window.RichEditorCommon?.sanitizeHtml(editor.innerHTML.trim()) || '';
+  if (!editor.textContent.trim()) {
+    showToast('本文を入力してください。', 'error');
+    return;
+  }
+  const button = document.getElementById('platform-message-send');
+  button.classList.add('is-loading');
+  try {
+    const response = await memberFetch('/api/admin/platform-messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        threadId: activePlatformMessageThreadId,
+        subject: document.getElementById('platform-message-subject').value.trim(),
+        bodyHtml,
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || 'メッセージを送信できませんでした。');
+    showToast('メッセージを送信しました。', 'success');
+    await loadPlatformMessages(false);
+    await openPlatformMessageThread(Number(data.threadId));
+  } catch (error) {
+    showToast(error.message || 'メッセージを送信できませんでした。', 'error');
+  } finally {
+    button.classList.remove('is-loading');
+  }
+});
 
 async function loadPlatformAdminNotices() {
   const section = document.getElementById('platform-admin-notices');
@@ -942,6 +1132,8 @@ function switchAdminTab(tabId) {
     loadAdminCalendars();
   } else if (tabId === 'tab-blog') {
     loadAdminBlogData();
+  } else if (tabId === 'tab-platform-messages') {
+    loadPlatformMessages(true);
   }
 }
 
