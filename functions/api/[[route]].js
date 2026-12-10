@@ -849,6 +849,34 @@ export async function onRequest(context) {
       return json({ error: 'Unauthorized' }, 401);
     }
 
+    if (path === '/admin/platform-notices' && method === 'GET') {
+      if (!isAdminAuthorized()) return json({ message: '管理者権限が必要です。' }, 403);
+      const result = await runtimeEnv.DB.prepare(
+        `SELECT n.id, n.title, n.content_html, n.created_at, t.dismissed_at
+         FROM platform_admin_notices n
+         INNER JOIN platform_notice_targets t ON t.notice_id = n.id
+         WHERE t.tenant_id = ?
+         ORDER BY n.id DESC`
+      ).bind(tenantId).all();
+      return json({
+        notices: (result.results || []).map((notice) => ({
+          ...notice,
+          dismissed: Boolean(notice.dismissed_at),
+        })),
+      });
+    }
+
+    const dismissNoticeMatch = path.match(/^\/admin\/platform-notices\/(\d+)\/dismiss$/);
+    if (dismissNoticeMatch && method === 'POST') {
+      if (!isAdminAuthorized()) return json({ message: '管理者権限が必要です。' }, 403);
+      const result = await runtimeEnv.DB.prepare(
+        `UPDATE platform_notice_targets SET dismissed_at = CURRENT_TIMESTAMP
+         WHERE notice_id = ? AND tenant_id = ?`
+      ).bind(Number(dismissNoticeMatch[1]), tenantId).run();
+      if (!result.meta?.changes) return json({ message: 'お知らせが見つかりません。' }, 404);
+      return json({ success: true });
+    }
+
     // 2. 公開データ一括取得（ポータル・管理画面用）
     if (path === '/public-data' && method === 'GET') {
       const nowJst = new Date(Date.now() + 9 * 60 * 60 * 1000);
@@ -2583,6 +2611,7 @@ export async function onRequest(context) {
 
     // 10. 本日の閲覧数（時間帯ごと・JST）取得
     if (path === '/admin/hourly-views' && method === 'GET') {
+      if (!isAdminAuthorized()) return json({ message: '管理者権限が必要です。' }, 403);
       const nowJst = new Date(Date.now() + 9 * 60 * 60 * 1000);
       const todayStr = nowJst.toISOString().slice(0, 10);
       const res = await env.DB.prepare(
@@ -2598,6 +2627,41 @@ export async function onRequest(context) {
       const total = hourly.reduce((sum, item) => sum + item.count, 0);
 
       return json({ date: todayStr, total, hourly });
+    }
+
+    // 10-1. 直近24時間の閲覧数（時間帯ごと・JST）取得
+    if (path === '/admin/rolling-24-hour-views' && method === 'GET') {
+      if (!isAdminAuthorized()) return json({ message: '管理者権限が必要です。' }, 403);
+      const currentJstHour = new Date(Date.now() + 9 * 60 * 60 * 1000);
+      currentJstHour.setUTCMinutes(0, 0, 0);
+      const hourly = Array.from({ length: 24 }, (_, index) => {
+        const bucket = new Date(currentJstHour.getTime() - (23 - index) * 60 * 60 * 1000);
+        return {
+          date: bucket.toISOString().slice(0, 10),
+          hour: bucket.getUTCHours(),
+          count: 0,
+        };
+      });
+
+      const res = await env.DB.prepare(
+        'SELECT view_date, hour, count FROM page_views WHERE view_date BETWEEN ? AND ? ORDER BY view_date, hour'
+      )
+        .bind(hourly[0].date, hourly[hourly.length - 1].date)
+        .all();
+      const countsByBucket = new Map(
+        (res.results || []).map((row) => [`${row.view_date}:${row.hour}`, Number(row.count) || 0])
+      );
+      for (const bucket of hourly) {
+        bucket.count = countsByBucket.get(`${bucket.date}:${bucket.hour}`) || 0;
+      }
+
+      const total = hourly.reduce((sum, item) => sum + item.count, 0);
+      return json({
+        start: `${hourly[0].date}T${String(hourly[0].hour).padStart(2, '0')}:00:00+09:00`,
+        end: `${hourly[hourly.length - 1].date}T${String(hourly[hourly.length - 1].hour).padStart(2, '0')}:00:00+09:00`,
+        total,
+        hourly,
+      });
     }
 
     // 11. Cloudflare Pages デプロイバージョン情報 ＋ D1使用状況
@@ -3149,6 +3213,7 @@ async function getD1DatabaseUsage(db) {
          AND name NOT LIKE 'sqlite_%'
          AND name NOT LIKE '_cf_%'
          AND name NOT IN ('platform_tenants', 'platform_sessions', 'tenant_sessions',
+                          'platform_admin_notices', 'platform_notice_targets',
                           'settings__tenant_migration', 'page_views__tenant_migration')
        ORDER BY name ASC`
     )
@@ -3361,6 +3426,7 @@ async function getBackupTables(db) {
          AND name NOT LIKE 'sqlite_%'
          AND name NOT LIKE '_cf_%'
          AND name NOT IN ('platform_tenants', 'platform_sessions', 'tenant_sessions',
+                          'platform_admin_notices', 'platform_notice_targets',
                           'settings__tenant_migration', 'page_views__tenant_migration')
        ORDER BY name ASC`
     )

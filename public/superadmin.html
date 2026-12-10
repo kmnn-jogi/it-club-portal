@@ -138,9 +138,82 @@
           </div>
           <div id="tenant-list" class="is-flex is-flex-direction-column tenant-list"></div>
         </section>
+
+        <section class="platform-panel mt-5">
+          <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-bullhorn platform-section-icon" aria-hidden="true"></i>管理者向けお知らせ</h2>
+          <p class="is-size-7 has-text-grey mb-4">選択したクラブのadmin画面へ、障害・修正情報などを配信します。admin側で閉じても、あとから再表示できます。</p>
+          <form id="platform-notice-form">
+            <div class="field">
+              <label class="label" for="platform-notice-title">タイトル</label>
+              <input id="platform-notice-title" class="input" maxlength="150" required />
+            </div>
+            <div class="field">
+              <div class="is-flex is-align-items-center is-justify-content-space-between mb-2">
+                <label class="label mb-0" for="platform-notice-editor">本文</label>
+                <div class="buttons are-small mb-0" aria-label="本文の書式">
+                  <button class="button" type="button" data-notice-command="formatBlock" data-notice-value="H2" aria-label="大見出し">見出し</button>
+                  <button class="button" type="button" data-notice-command="formatBlock" data-notice-value="H3" aria-label="小見出し">小見出し</button>
+                  <button class="button" type="button" data-notice-command="bold" aria-label="太字"><i class="fa-solid fa-bold"></i></button>
+                  <button class="button" type="button" data-notice-command="italic" aria-label="斜体"><i class="fa-solid fa-italic"></i></button>
+                  <button class="button" type="button" data-notice-command="underline" aria-label="下線"><i class="fa-solid fa-underline"></i></button>
+                  <button class="button" type="button" data-notice-command="insertUnorderedList" aria-label="箇条書き"><i class="fa-solid fa-list-ul"></i></button>
+                  <button class="button" type="button" data-notice-command="insertOrderedList" aria-label="番号付きリスト"><i class="fa-solid fa-list-ol"></i></button>
+                  <button class="button" type="button" data-notice-action="link"><i class="fa-solid fa-link"></i><span>リンク</span></button>
+                  <button class="button" type="button" data-notice-action="table"><i class="fa-solid fa-table"></i><span>表</span></button>
+                  <button class="button" type="button" data-notice-action="image"><i class="fa-regular fa-image"></i><span>画像</span></button>
+                  <button class="button" type="button" data-notice-command="insertHorizontalRule" aria-label="区切り線"><i class="fa-solid fa-minus"></i></button>
+                  <button class="button" type="button" data-notice-command="undo" aria-label="元に戻す"><i class="fa-solid fa-rotate-left"></i></button>
+                  <button class="button" type="button" data-notice-command="redo" aria-label="やり直す"><i class="fa-solid fa-rotate-right"></i></button>
+                </div>
+              </div>
+              <div id="platform-notice-editor" class="textarea" contenteditable="true" role="textbox"
+                aria-multiline="true" style="min-height: 180px; overflow-y: auto;"></div>
+            </div>
+            <div class="field">
+              <div class="is-flex is-align-items-center is-justify-content-space-between mb-2">
+                <label class="label mb-0">配信先</label>
+                <label class="checkbox is-size-7">
+                  <input id="platform-notice-select-all" type="checkbox" />
+                  稼働中をすべて選択
+                </label>
+              </div>
+              <div id="platform-notice-targets" class="columns is-multiline"></div>
+            </div>
+            <button class="button is-info" type="submit">
+              <span class="icon"><i class="fa-solid fa-paper-plane"></i></span>
+              <span>選択したクラブへ配信</span>
+            </button>
+          </form>
+          <hr />
+          <h3 class="title is-6">配信済み</h3>
+          <div id="platform-notice-list"></div>
+        </section>
+
+        <section class="platform-panel mt-5">
+          <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-box-archive platform-section-icon" aria-hidden="true"></i>全サイトのバックアップ・復元</h2>
+          <div class="notification is-warning is-light">
+            復元すると、バックアップに含まれる全クラブ・設定・運用データへ置き換わります。復元前に現在の全サイトバックアップを保存してください。バックアップJSONには各クラブの管理者・部員用パスワードのハッシュ値と全設定が含まれるため、安全な場所に保管し、共有しないでください。管理者セッションは安全のため復元されません。
+          </div>
+          <div class="buttons">
+            <button id="platform-backup-export" class="button is-info" type="button">
+              <span class="icon"><i class="fa-solid fa-download"></i></span>
+              <span>全サイトをバックアップ</span>
+            </button>
+          </div>
+          <div class="field">
+            <label class="label" for="platform-backup-file">復元する全サイトバックアップ（JSON、50MB以下）</label>
+            <input id="platform-backup-file" class="input" type="file" accept=".json,application/json" />
+          </div>
+          <button id="platform-backup-restore" class="button is-danger" type="button" disabled>
+            <span class="icon"><i class="fa-solid fa-rotate-left"></i></span>
+            <span>全サイトを置き換えて復元</span>
+          </button>
+          <p id="platform-backup-status" class="help mt-3" role="status" aria-live="polite"></p>
+        </section>
       </div>
     </div>
   </main>
+  <script defer src="/js/core.js"></script>
   <script defer src="/js/superadmin.js"></script>
 </body>
 </html>

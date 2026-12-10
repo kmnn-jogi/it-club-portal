@@ -75,6 +75,177 @@ export async function handlePlatformRequest(request, env, db, path, method) {
     return json(await getTenantOverview(db));
   }
 
+  const tenantSettingsMatch = path.match(/^\/platform\/tenants\/([a-f0-9-]+|default)\/settings$/i);
+  if (tenantSettingsMatch && method === 'GET') {
+    const tenant = await db.prepare(
+      'SELECT id, name, slug FROM platform_tenants WHERE id = ?'
+    ).bind(tenantSettingsMatch[1]).first();
+    if (!tenant) return json({ message: 'クラブが見つかりません。' }, 404);
+    const result = await db.prepare(
+      'SELECT key, value FROM settings WHERE tenant_id = ? ORDER BY key COLLATE NOCASE ASC'
+    ).bind(tenant.id).all();
+    return json({
+      tenant: { id: tenant.id, name: tenant.name, slug: tenant.slug },
+      settings: result.results || [],
+    });
+  }
+
+  if (path === '/platform/notices' && method === 'GET') {
+    const [notices, targets] = await Promise.all([
+      db.prepare(
+        'SELECT id, title, content_html, created_at FROM platform_admin_notices ORDER BY id DESC'
+      ).all(),
+      db.prepare(
+        `SELECT t.notice_id, t.tenant_id, t.dismissed_at, p.name, p.slug
+         FROM platform_notice_targets t
+         INNER JOIN platform_tenants p ON p.id = t.tenant_id
+         ORDER BY p.name COLLATE NOCASE ASC`
+      ).all(),
+    ]);
+    const targetsByNotice = new Map();
+    for (const target of targets.results || []) {
+      const noticeTargets = targetsByNotice.get(target.notice_id) || [];
+      noticeTargets.push({
+        id: target.tenant_id,
+        name: target.name,
+        slug: target.slug,
+        dismissed_at: target.dismissed_at,
+      });
+      targetsByNotice.set(target.notice_id, noticeTargets);
+    }
+    return json({
+      notices: (notices.results || []).map((notice) => ({
+        ...notice,
+        targets: targetsByNotice.get(notice.id) || [],
+      })),
+    });
+  }
+
+  if (path === '/platform/notices' && method === 'POST') {
+    const body = await readJson(request);
+    if (!body) return json({ message: 'お知らせの内容を読み取れません。' }, 400);
+    const title = String(body.title || '').trim();
+    const content = String(body.contentHtml || '');
+    if (Array.isArray(body.tenantIds) && body.tenantIds.length > 500) {
+      return json({ message: '配信先は500クラブ以下にしてください。' }, 400);
+    }
+    const tenantIds = Array.isArray(body.tenantIds)
+      ? [...new Set(body.tenantIds.map((id) => String(id)))]
+      : [];
+    if (!title || title.length > 150) {
+      return json({ message: 'タイトルは1〜150文字で入力してください。' }, 400);
+    }
+    if (!content.trim() || content.length > 30000) {
+      return json({ message: '本文を入力してください（30,000文字以内）。' }, 400);
+    }
+    if (tenantIds.length === 0 || tenantIds.length > 500) {
+      return json({ message: '配信するクラブを選択してください。' }, 400);
+    }
+    const placeholders = tenantIds.map(() => '?').join(', ');
+    const activeTenants = await db.prepare(
+      `SELECT id FROM platform_tenants WHERE is_active = 1 AND id IN (${placeholders})`
+    ).bind(...tenantIds).all();
+    const activeIds = new Set((activeTenants.results || []).map((tenant) => tenant.id));
+    if (activeIds.size !== tenantIds.length) {
+      return json({ message: '停止中または存在しないクラブが選択されています。画面を更新してください。' }, 400);
+    }
+
+    const contentHtml = await sanitizeNoticeHtml(content);
+    if (!contentHtml.trim()) return json({ message: '本文に表示可能な内容がありません。' }, 400);
+    const insert = await db.prepare(
+      'INSERT INTO platform_admin_notices (title, content_html) VALUES (?, ?)'
+    ).bind(title, contentHtml).run();
+    const noticeId = Number(insert.meta?.last_row_id);
+    if (!Number.isInteger(noticeId) || noticeId < 1) {
+      throw new Error('お知らせのIDを取得できませんでした。');
+    }
+    await db.batch(tenantIds.map((tenantId) => db.prepare(
+      'INSERT INTO platform_notice_targets (notice_id, tenant_id) VALUES (?, ?)'
+    ).bind(noticeId, tenantId)));
+    return json({ success: true, id: noticeId }, 201);
+  }
+
+  const noticeMatch = path.match(/^\/platform\/notices\/(\d+)$/);
+  if (noticeMatch && method === 'DELETE') {
+    const noticeId = Number(noticeMatch[1]);
+    await db.batch([
+      db.prepare('DELETE FROM platform_notice_targets WHERE notice_id = ?').bind(noticeId),
+      db.prepare('DELETE FROM platform_admin_notices WHERE id = ?').bind(noticeId),
+    ]);
+    return json({ success: true });
+  }
+
+  if (path === '/platform/backup/export' && method === 'GET') {
+    const exportedAt = new Date().toISOString();
+    let backup;
+    try {
+      backup = await createPlatformBackup(db, exportedAt);
+    } catch (error) {
+      if (String(error?.message || error).includes('50,000件')) {
+        return json({ message: '全サイトのバックアップ対象が50,000件を超えています。' }, 413);
+      }
+      throw error;
+    }
+    const body = JSON.stringify(backup);
+    if (new TextEncoder().encode(body).byteLength > 50 * 1024 * 1024) {
+      return json({ message: '全サイトのバックアップが50MBを超えています。' }, 413);
+    }
+    return new Response(body, {
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Disposition': `attachment; filename="it-club-platform-backup-${exportedAt.replace(/[:.]/g, '-')}.json"`,
+        'Cache-Control': 'no-store',
+      },
+    });
+  }
+
+  if (path === '/platform/backup/import' && method === 'POST') {
+    const contentLength = Number(request.headers.get('Content-Length') || 0);
+    if (contentLength > 50 * 1024 * 1024) {
+      return json({ message: 'バックアップファイルは50MB以下にしてください。' }, 413);
+    }
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 50 * 1024 * 1024) {
+      return json({ message: 'バックアップファイルは50MB以下にしてください。' }, 413);
+    }
+    let backup;
+    try {
+      backup = JSON.parse(rawBody);
+    } catch (_) {
+      return json({ message: 'JSONファイルを読み取れません。' }, 400);
+    }
+    const validationError = await validatePlatformBackup(db, backup);
+    if (validationError) return json({ message: validationError }, 400);
+    let rollbackBackup;
+    try {
+      rollbackBackup = await createPlatformBackup(db, new Date().toISOString());
+    } catch (error) {
+      if (String(error?.message || error).includes('50,000件')) {
+        return json({
+          message: '現在のデータが50,000件を超えているため、安全に復元できません。先に全サイトバックアップを整理してください。',
+        }, 409);
+      }
+      throw error;
+    }
+    try {
+      await restorePlatformBackup(db, backup);
+    } catch (restoreError) {
+      console.error('Platform backup restore failed; attempting rollback.', restoreError);
+      try {
+        await restorePlatformBackup(db, rollbackBackup);
+      } catch (rollbackError) {
+        console.error('Platform backup rollback failed.', rollbackError);
+        return json({
+          message: '復元と変更前状態への復旧の両方に失敗しました。データが一部復元されている可能性があります。直ちにD1の復旧を確認してください。',
+        }, 500);
+      }
+      return json({
+        message: '復元に失敗したため、変更前の状態へ戻しました。バックアップ内容とデータベース状態を確認してください。',
+      }, 500);
+    }
+    return json({ success: true });
+  }
+
   if (path === '/platform/tenants' && method === 'POST') {
     const body = await readJson(request);
     if (!body) return json({ message: 'クラブ情報を読み取れません。' }, 400);
@@ -124,14 +295,17 @@ export async function handlePlatformRequest(request, env, db, path, method) {
     if (!body) return json({ message: 'クラブ情報を読み取れません。' }, 400);
     const name = cleanName(body.name);
     const slug = cleanSlug(body.slug);
-    const isActive = body.is_active === false || Number(body.is_active) === 0 ? 0 : 1;
+    const currentTenant = await db.prepare('SELECT name, is_active FROM platform_tenants WHERE id = ?')
+      .bind(tenantMatch[1]).first();
+    if (!currentTenant) return json({ message: 'クラブが見つかりません。' }, 404);
+    const hasStatus = Object.prototype.hasOwnProperty.call(body, 'is_active');
+    const isActive = hasStatus
+      ? (body.is_active === false || Number(body.is_active) === 0 ? 0 : 1)
+      : Number(currentTenant.is_active);
     const validation = validateNameAndSlug(name, slug, tenantMatch[1] === DEFAULT_TENANT_ID);
     if (validation) return json({ message: validation }, 400);
 
     try {
-      const currentTenant = await db.prepare('SELECT name FROM platform_tenants WHERE id = ?')
-        .bind(tenantMatch[1]).first();
-      if (!currentTenant) return json({ message: 'クラブが見つかりません。' }, 404);
       const currentSiteName = await db.prepare(
         'SELECT value FROM settings WHERE tenant_id = ? AND key = ?'
       ).bind(tenantMatch[1], 'site_name').first();
@@ -140,6 +314,11 @@ export async function handlePlatformRequest(request, env, db, path, method) {
          SET name = ?, slug = ?, is_active = ?, updated_at = CURRENT_TIMESTAMP
          WHERE id = ?`
       ).bind(name, slug, tenantMatch[1] === DEFAULT_TENANT_ID ? 1 : isActive, tenantMatch[1])];
+      if (tenantMatch[1] !== DEFAULT_TENANT_ID &&
+          Number(currentTenant.is_active) === 1 && isActive === 0) {
+        statements.push(db.prepare('DELETE FROM tenant_sessions WHERE tenant_id = ?')
+          .bind(tenantMatch[1]));
+      }
       if (!currentSiteName || currentSiteName.value === currentTenant.name) {
         statements.push(db.prepare(
           'INSERT OR REPLACE INTO settings (tenant_id, key, value) VALUES (?, ?, ?)'
@@ -348,6 +527,168 @@ async function getTenantOverview(db) {
       totalWorks: tenants.reduce((sum, tenant) => sum + tenant.works_count, 0),
     },
   };
+}
+
+const PLATFORM_BACKUP_EXCLUDED_TABLES = new Set([
+  'platform_sessions',
+  'tenant_sessions',
+  'settings__tenant_migration',
+  'page_views__tenant_migration',
+]);
+
+async function getPlatformBackupTables(db) {
+  const result = await db.prepare(
+    `SELECT name, sql FROM sqlite_master
+     WHERE type = 'table'
+       AND name NOT LIKE 'sqlite_%'
+       AND name NOT LIKE '_cf_%'
+     ORDER BY name ASC`
+  ).all();
+  const tables = [];
+  for (const row of result.results || []) {
+    const name = String(row.name);
+    if (PLATFORM_BACKUP_EXCLUDED_TABLES.has(name)) continue;
+    const columnsResult = await db.prepare(`PRAGMA table_info("${name}")`).all();
+    tables.push({
+      name,
+      schema: row.sql,
+      columns: (columnsResult.results || []).map((column) => String(column.name)),
+    });
+  }
+  return tables;
+}
+
+async function createPlatformBackup(db, exportedAt) {
+  const tables = await getPlatformBackupTables(db);
+  const rowsByTable = {};
+  let totalRows = 0;
+  for (const table of tables) {
+    const result = await db.prepare(`SELECT * FROM "${table.name}"`).all();
+    const rows = result.results || [];
+    totalRows += rows.length;
+    if (totalRows > 50000) {
+      throw new Error('全サイトのバックアップ対象が50,000件を超えています。');
+    }
+    rowsByTable[table.name] = {
+      columns: table.columns,
+      schema: table.schema,
+      rows: rows.map((row) =>
+        Object.fromEntries(table.columns.map((column) => [column, row[column] ?? null]))
+      ),
+    };
+  }
+  return {
+    format: 'it-club-platform-backup',
+    version: 1,
+    exportedAt,
+    tables: rowsByTable,
+  };
+}
+
+async function validatePlatformBackup(db, backup) {
+  if (!backup || typeof backup !== 'object' || Array.isArray(backup) ||
+      backup.format !== 'it-club-platform-backup' || backup.version !== 1 ||
+      !backup.tables || typeof backup.tables !== 'object' || Array.isArray(backup.tables)) {
+    return '対応していない全サイトバックアップ形式です。';
+  }
+  const currentTables = await getPlatformBackupTables(db);
+  const currentByName = new Map(currentTables.map((table) => [table.name, table]));
+  const backupNames = Object.keys(backup.tables).sort();
+  if (backupNames.length !== currentTables.length ||
+      backupNames.some((name, index) => name !== currentTables[index].name)) {
+    return 'バックアップ時と現在のデータベース構成が異なります。同じバージョンの環境で復元してください。';
+  }
+  if (!backup.tables.platform_tenants) return 'クラブ情報を含まないバックアップは復元できません。';
+
+  let totalRows = 0;
+  for (const tableName of backupNames) {
+    const tableData = backup.tables[tableName];
+    const currentTable = currentByName.get(tableName);
+    if (!tableData || typeof tableData !== 'object' ||
+        !Array.isArray(tableData.columns) || !Array.isArray(tableData.rows) ||
+        tableData.columns.length !== currentTable.columns.length ||
+        tableData.columns.some((column, index) => column !== currentTable.columns[index])) {
+      return `テーブル「${tableName}」の構造が一致しません。`;
+    }
+    totalRows += tableData.rows.length;
+    if (totalRows > 50000) return '復元できる全レコード数は50,000件までです。';
+    for (const row of tableData.rows) {
+      if (!row || typeof row !== 'object' || Array.isArray(row) ||
+          currentTable.columns.some((column) =>
+            !Object.prototype.hasOwnProperty.call(row, column) ||
+            (row[column] !== null && !['string', 'number', 'boolean'].includes(typeof row[column]))
+          )) {
+        return `テーブル「${tableName}」に不正な行データがあります。`;
+      }
+    }
+  }
+  return '';
+}
+
+async function restorePlatformBackup(db, backup) {
+  const tables = await getPlatformBackupTables(db);
+  const deletes = tables.map((table) => db.prepare(`DELETE FROM "${table.name}"`));
+  deletes.push(db.prepare('DELETE FROM tenant_sessions'));
+  await db.batch(deletes);
+
+  for (const table of tables) {
+    const rows = backup.tables[table.name].rows;
+    if (!rows.length) continue;
+    const columns = table.columns.map((column) => `"${column}"`).join(', ');
+    const placeholders = `(${table.columns.map(() => '?').join(', ')})`;
+    const statements = rows.map((row) =>
+      db.prepare(`INSERT INTO "${table.name}" (${columns}) VALUES ${placeholders}`)
+        .bind(...table.columns.map((column) => row[column]))
+    );
+    for (let offset = 0; offset < statements.length; offset += 100) {
+      await db.batch(statements.slice(offset, offset + 100));
+    }
+  }
+}
+
+async function sanitizeNoticeHtml(rawHtml) {
+  const allowedTags = new Set([
+    'B', 'STRONG', 'I', 'EM', 'U', 'S', 'H2', 'H3', 'H4', 'HR', 'BR', 'P', 'DIV',
+    'SPAN', 'UL', 'OL', 'LI', 'A', 'IMG', 'IFRAME', 'BLOCKQUOTE', 'CODE', 'PRE',
+    'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD',
+  ]);
+  const sanitizedResponse = new HTMLRewriter()
+    .on('*', {
+      element(element) {
+        const tag = element.tagName.toUpperCase();
+        if (!allowedTags.has(tag)) {
+          element.removeAndKeepContent();
+          return;
+        }
+        const href = element.getAttribute('href') || '';
+        const src = element.getAttribute('src') || '';
+        const alt = element.getAttribute('alt') || '画像';
+        for (const attributeName of Object.keys(element.attributes || {})) {
+          element.removeAttribute(attributeName);
+        }
+        if (tag === 'A' && /^https?:\/\//i.test(href)) {
+          element.setAttribute('href', href);
+          element.setAttribute('target', '_blank');
+          element.setAttribute('rel', 'noopener noreferrer');
+        } else if (tag === 'IMG' &&
+            (/^https:\/\//i.test(src) || /^\/api\/blog\/media\/\d+$/.test(src))) {
+          element.setAttribute('src', src);
+          element.setAttribute('alt', alt.slice(0, 250));
+          element.setAttribute('loading', 'lazy');
+        } else if (tag === 'IFRAME' && /^https:\/\//i.test(src)) {
+          element.setAttribute('src', src);
+          element.setAttribute('sandbox', 'allow-scripts');
+          element.setAttribute('loading', 'lazy');
+          element.setAttribute('frameborder', '0');
+          element.setAttribute('allowfullscreen', 'true');
+        } else if (tag === 'IMG' || tag === 'IFRAME') {
+          element.remove();
+        }
+      },
+    })
+    .transform(new Response(`<div data-platform-notice-root>${rawHtml}</div>`));
+  const html = await sanitizedResponse.text();
+  return html.replace(/^<div data-platform-notice-root>/, '').replace(/<\/div>$/, '');
 }
 
 function cleanName(value) {

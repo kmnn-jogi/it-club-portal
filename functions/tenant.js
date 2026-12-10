@@ -21,6 +21,8 @@ export const PLATFORM_TABLES = [
   'platform_tenants',
   'platform_sessions',
   'tenant_sessions',
+  'platform_admin_notices',
+  'platform_notice_targets',
 ];
 
 const PASSWORD_HASH_ITERATIONS = 100000;
@@ -62,6 +64,22 @@ export async function ensurePlatformSchema(db) {
         )`
       ).run();
       await db.prepare(
+        `CREATE TABLE IF NOT EXISTS platform_admin_notices (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL,
+          content_html TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )`
+      ).run();
+      await db.prepare(
+        `CREATE TABLE IF NOT EXISTS platform_notice_targets (
+          notice_id INTEGER NOT NULL,
+          tenant_id TEXT NOT NULL,
+          dismissed_at TEXT DEFAULT NULL,
+          PRIMARY KEY (notice_id, tenant_id)
+        )`
+      ).run();
+      await db.prepare(
         `INSERT OR IGNORE INTO platform_tenants (id, slug, name, is_active)
          VALUES (?, ?, ?, 1)`
       ).bind(DEFAULT_TENANT_ID, DEFAULT_TENANT_ID, '情報技術部').run();
@@ -85,6 +103,7 @@ export async function ensureTenantDataSchema(db) {
            AND name NOT LIKE 'sqlite_%'
            AND name NOT LIKE '_cf_%'
            AND name NOT IN ('platform_tenants', 'platform_sessions', 'tenant_sessions',
+                            'platform_admin_notices', 'platform_notice_targets',
                             'settings__tenant_migration', 'page_views__tenant_migration')`
       ).all();
       const existingTables = new Set(

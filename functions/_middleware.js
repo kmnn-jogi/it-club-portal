@@ -91,9 +91,18 @@ export async function onRequest(context) {
           slug = decodeURIComponent(firstSegment);
         } catch (_) {}
         const tenant = await env.DB.prepare(
-          'SELECT id, slug FROM platform_tenants WHERE slug = ? AND is_active = 1'
+          'SELECT id, slug, is_active FROM platform_tenants WHERE slug = ?'
         ).bind(slug).first();
         if (tenant) {
+          if (Number(tenant.is_active) !== 1) {
+            return new Response('このクラブサイトは現在一時停止中です。', {
+              status: 503,
+              headers: {
+                'Content-Type': 'text/plain; charset=utf-8',
+                'Cache-Control': 'no-store',
+              },
+            });
+          }
           tenantId = String(tenant.id);
           tenantPrefix = `/${tenant.slug}`;
           url.pathname = url.pathname.slice(tenantPrefix.length) || '/';
@@ -103,9 +112,20 @@ export async function onRequest(context) {
 
       if (!tenantPrefix && requestedTenantSlug) {
         const tenant = await env.DB.prepare(
-          'SELECT id FROM platform_tenants WHERE slug = ? AND is_active = 1'
+          'SELECT id, is_active FROM platform_tenants WHERE slug = ?'
         ).bind(requestedTenantSlug).first();
-        if (tenant) tenantId = String(tenant.id);
+        if (tenant) {
+          if (Number(tenant.is_active) !== 1) {
+            return new Response('このクラブサイトは現在一時停止中です。', {
+              status: 503,
+              headers: {
+                'Content-Type': 'text/plain; charset=utf-8',
+                'Cache-Control': 'no-store',
+              },
+            });
+          }
+          tenantId = String(tenant.id);
+        }
       }
 
       if (tenantPrefix && (url.pathname === '/admin' || url.pathname === '/admin/')) {

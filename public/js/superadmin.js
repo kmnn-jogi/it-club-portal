@@ -45,6 +45,22 @@ function clearPlatformError() {
   error.classList.add('hidden');
 }
 
+function renderPlatformNoticeTargets(tenants) {
+  const container = document.getElementById('platform-notice-targets');
+  const activeTenants = (tenants || []).filter((tenant) => tenant.is_active === 1);
+  if (!activeTenants.length) {
+    container.innerHTML = '<p class="column is-12 has-text-grey">配信できる稼働中のクラブがありません。</p>';
+    return;
+  }
+  container.innerHTML = activeTenants.map((tenant) => `
+    <label class="column is-6 is-4-desktop checkbox">
+      <input class="platform-notice-target" type="checkbox" value="${platformEscape(tenant.id)}" />
+      ${platformEscape(tenant.site_name || tenant.name)}
+    </label>
+  `).join('');
+  document.getElementById('platform-notice-select-all').checked = false;
+}
+
 function setPlatformLoggedIn(loggedIn) {
   document.getElementById('platform-login-panel').classList.toggle('hidden', loggedIn);
   document.getElementById('platform-app').classList.toggle('hidden', !loggedIn);
@@ -64,6 +80,8 @@ async function loadTenantOverview() {
   const list = document.getElementById('tenant-list');
   if (!data.tenants?.length) {
     list.innerHTML = '<div class="notification is-light">まだクラブが登録されていません。</div>';
+    renderPlatformNoticeTargets([]);
+    await loadPlatformNotices();
     return;
   }
 
@@ -116,7 +134,7 @@ async function loadTenantOverview() {
                 ${tenant.is_default ? '' : `
                   <button class="button is-small ${disabled ? 'is-success' : 'is-warning'} tenant-status-button"
                     type="button" data-id="${platformEscape(tenant.id)}" data-active="${disabled ? '0' : '1'}">
-                    ${disabled ? 'クラブを再開' : 'クラブを停止'}
+                    ${disabled ? 'クラブサイトを再開' : 'クラブサイトを一時停止'}
                   </button>
                 `}
               </form>
@@ -141,7 +159,48 @@ async function loadTenantOverview() {
             管理者PW: ${tenant.admin_password_configured ? '設定済み' : '未設定'} /
             部員PW: ${tenant.member_password_configured ? '設定済み' : '未設定'}
           </p>
+          <div class="mt-4">
+            <button type="button" class="button is-small is-light tenant-settings-button"
+              data-id="${platformEscape(tenant.id)}" aria-expanded="false">
+              <span class="icon"><i class="fa-solid fa-list-check"></i></span>
+              <span>設定の詳細を表示</span>
+            </button>
+            <div class="tenant-settings-result mt-3 hidden" data-id="${platformEscape(tenant.id)}"></div>
+          </div>
         </details>
+      </article>
+    `;
+  }).join('');
+  renderPlatformNoticeTargets(data.tenants);
+  await loadPlatformNotices();
+}
+
+async function loadPlatformNotices() {
+  const container = document.getElementById('platform-notice-list');
+  if (!container) return;
+  const data = await platformApi('/api/platform/notices');
+  if (!data.notices?.length) {
+    container.innerHTML = '<p class="has-text-grey">配信済みのお知らせはありません。</p>';
+    return;
+  }
+  container.innerHTML = data.notices.map((notice) => {
+    const recipients = (notice.targets || [])
+      .map((target) => platformEscape(target.name))
+      .join('、');
+    const content = window.RichEditorCommon?.sanitizeHtml(notice.content_html || '') || '';
+    return `
+      <article class="box">
+        <div class="is-flex is-justify-content-space-between is-align-items-flex-start" style="gap:1rem;">
+          <div class="is-flex-grow-1">
+            <h4 class="title is-6 mb-1">${platformEscape(notice.title)}</h4>
+            <p class="help mb-3">${platformEscape(notice.created_at)} ・ 配信先: ${recipients || 'なし'}</p>
+            <div class="content">${content}</div>
+          </div>
+          <button type="button" class="button is-small is-danger is-light platform-notice-delete"
+            data-id="${Number(notice.id)}" aria-label="お知らせを削除">
+            <span class="icon"><i class="fa-solid fa-trash"></i></span>
+          </button>
+        </div>
       </article>
     `;
   }).join('');
@@ -240,31 +299,236 @@ document.getElementById('tenant-list').addEventListener('submit', async (event) 
 });
 
 document.getElementById('tenant-list').addEventListener('click', async (event) => {
+  const settingsButton = event.target.closest('.tenant-settings-button');
+  if (settingsButton) {
+    const result = Array.from(document.querySelectorAll('.tenant-settings-result'))
+      .find((element) => element.dataset.id === settingsButton.dataset.id);
+    if (!result) return;
+    if (!result.innerHTML) {
+      settingsButton.classList.add('is-loading');
+      try {
+        const data = await platformApi(
+          `/api/platform/tenants/${encodeURIComponent(settingsButton.dataset.id)}/settings`
+        );
+        result.innerHTML = data.settings?.length
+          ? `<div class="table-container"><table class="table is-fullwidth is-bordered is-striped is-narrow">
+              <thead><tr><th>設定項目（key）</th><th>値</th></tr></thead>
+              <tbody>${data.settings.map((setting) => `
+                <tr><th>${platformEscape(setting.key)}</th><td style="overflow-wrap:anywhere;white-space:pre-wrap;">${platformEscape(setting.value)}</td></tr>
+              `).join('')}</tbody>
+            </table></div>`
+          : '<p class="has-text-grey">設定項目はありません。</p>';
+      } catch (error) {
+        showPlatformError(error.message);
+        return;
+      } finally {
+        settingsButton.classList.remove('is-loading');
+      }
+    }
+    const expanded = settingsButton.getAttribute('aria-expanded') !== 'true';
+    result.classList.toggle('hidden', !expanded);
+    settingsButton.setAttribute('aria-expanded', String(expanded));
+    settingsButton.querySelector('span:last-child').textContent =
+      expanded ? '設定の詳細を隠す' : '設定の詳細を表示';
+    return;
+  }
+
   const button = event.target.closest('.tenant-status-button');
   if (!button) return;
   const willDisable = button.dataset.active === '1';
-  if (willDisable && !window.confirm('このクラブを停止しますか？停止中はサイトとAPIにアクセスできなくなります。')) return;
+  if (willDisable && !window.confirm('このクラブサイトを一時停止しますか？保存済みデータは削除されず、あとから再開できます。')) return;
   clearPlatformError();
   const card = button.closest('[data-tenant-id]');
   const formData = new FormData(card.querySelector('.tenant-edit-form'));
   try {
-    if (willDisable) {
-      await platformApi(`/api/platform/tenants/${encodeURIComponent(button.dataset.id)}`, {
-        method: 'DELETE',
-      });
-    } else {
-      await platformApi(`/api/platform/tenants/${encodeURIComponent(button.dataset.id)}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          name: formData.get('name'),
-          slug: formData.get('slug'),
-          is_active: 1,
-        }),
-      });
-    }
+    await platformApi(`/api/platform/tenants/${encodeURIComponent(button.dataset.id)}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        name: formData.get('name'),
+        slug: formData.get('slug'),
+        is_active: willDisable ? 0 : 1,
+      }),
+    });
     await loadTenantOverview();
   } catch (error) {
     showPlatformError(error.message);
+  }
+});
+
+document.getElementById('platform-notice-select-all').addEventListener('change', (event) => {
+  document.querySelectorAll('.platform-notice-target').forEach((input) => {
+    input.checked = event.currentTarget.checked;
+  });
+});
+
+document.getElementById('platform-notice-targets').addEventListener('change', () => {
+  const targets = Array.from(document.querySelectorAll('.platform-notice-target'));
+  document.getElementById('platform-notice-select-all').checked =
+    targets.length > 0 && targets.every((input) => input.checked);
+});
+
+document.querySelectorAll('[data-notice-command], [data-notice-action]').forEach((button) => {
+  button.addEventListener('mousedown', (event) => event.preventDefault());
+  button.addEventListener('click', () => {
+    const action = button.dataset.noticeAction;
+    if (action === 'table') {
+      window.RichEditorCommon?.insertTable('platform-notice-editor', 3, 2);
+      return;
+    }
+    if (action === 'link') {
+      const url = window.prompt('リンク先のURL（https://...）を入力してください：');
+      if (!url) return;
+      const safeUrl = url.trim();
+      if (!/^https?:\/\//i.test(safeUrl)) {
+        showPlatformError('有効なHTTPSまたはHTTPのURLを入力してください。');
+        return;
+      }
+      const text = window.prompt('リンクの表示テキストを入力してください：', safeUrl) || safeUrl;
+      window.RichEditorCommon?.insertHtml(
+        'platform-notice-editor',
+        `<a href="${platformEscape(safeUrl)}" target="_blank" rel="noopener noreferrer">${platformEscape(text)}</a>`
+      );
+      return;
+    }
+    if (action === 'image') {
+      const url = window.prompt('画像のHTTPS URLを入力してください：');
+      if (!url) return;
+      const safeUrl = url.trim();
+      if (!/^https:\/\//i.test(safeUrl)) {
+        showPlatformError('画像にはHTTPSのURLを指定してください。');
+        return;
+      }
+      const alt = window.prompt('画像の説明（任意）を入力してください：', 'お知らせの画像') || '';
+      window.RichEditorCommon?.insertHtml(
+        'platform-notice-editor',
+        `<p><img src="${platformEscape(safeUrl)}" alt="${platformEscape(alt.trim())}" /></p><p><br></p>`
+      );
+      return;
+    }
+    const command = button.dataset.noticeCommand;
+    window.RichEditorCommon?.exec(
+      'platform-notice-editor',
+      command,
+      button.dataset.noticeValue || null
+    );
+  });
+});
+
+document.getElementById('platform-notice-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const title = document.getElementById('platform-notice-title').value.trim();
+  const editor = document.getElementById('platform-notice-editor');
+  const contentHtml = window.RichEditorCommon?.sanitizeHtml(editor.innerHTML.trim()) || '';
+  const tenantIds = Array.from(document.querySelectorAll('.platform-notice-target:checked'))
+    .map((input) => input.value);
+  if (!title || !editor.textContent.trim() || tenantIds.length === 0) {
+    showPlatformError('タイトル・本文・配信先を入力してください。');
+    return;
+  }
+  const submitButton = form.querySelector('button[type="submit"]');
+  submitButton.classList.add('is-loading');
+  try {
+    await platformApi('/api/platform/notices', {
+      method: 'POST',
+      body: JSON.stringify({ title, contentHtml, tenantIds }),
+    });
+    form.reset();
+    editor.innerHTML = '';
+    document.getElementById('platform-notice-select-all').checked = false;
+    await loadPlatformNotices();
+  } catch (error) {
+    showPlatformError(error.message);
+  } finally {
+    submitButton.classList.remove('is-loading');
+  }
+});
+
+document.getElementById('platform-notice-list').addEventListener('click', async (event) => {
+  const button = event.target.closest('.platform-notice-delete');
+  if (!button || !window.confirm('この管理者向けお知らせを削除しますか？')) return;
+  try {
+    await platformApi(`/api/platform/notices/${button.dataset.id}`, { method: 'DELETE' });
+    await loadPlatformNotices();
+  } catch (error) {
+    showPlatformError(error.message);
+  }
+});
+
+document.getElementById('platform-backup-export').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  const status = document.getElementById('platform-backup-status');
+  button.classList.add('is-loading');
+  status.textContent = '全サイトのバックアップを作成しています...';
+  try {
+    const response = await fetch('/api/platform/backup/export', {
+      headers: { Authorization: 'Bearer ' + platformToken },
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.message || `バックアップに失敗しました（${response.status}）。`);
+    }
+    const blob = await response.blob();
+    const link = document.createElement('a');
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const filename = disposition.match(/filename="([^"]+)"/i)?.[1] ||
+      `it-club-platform-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    status.textContent = '全サイトのバックアップをダウンロードしました。';
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.classList.remove('is-loading');
+  }
+});
+
+document.getElementById('platform-backup-file').addEventListener('change', (event) => {
+  const file = event.currentTarget.files?.[0];
+  const restoreButton = document.getElementById('platform-backup-restore');
+  const status = document.getElementById('platform-backup-status');
+  restoreButton.disabled = !file;
+  if (file && file.size > 50 * 1024 * 1024) {
+    restoreButton.disabled = true;
+    status.textContent = 'ファイルは50MB以下にしてください。';
+  } else {
+    status.textContent = file ? `${file.name} を選択しました。` : '';
+  }
+});
+
+document.getElementById('platform-backup-restore').addEventListener('click', async (event) => {
+  const fileInput = document.getElementById('platform-backup-file');
+  const file = fileInput.files?.[0];
+  if (!file) return;
+  if (!window.confirm('全クラブの現在の運用データを置き換えて復元します。事前に現在のバックアップを保存しましたか？')) return;
+  if (!window.confirm('この操作は取り消せません。バックアップ時点の全サイト状態に置き換えます。続行しますか？')) return;
+  const button = event.currentTarget;
+  const status = document.getElementById('platform-backup-status');
+  button.classList.add('is-loading');
+  status.textContent = '全サイトを復元しています...';
+  try {
+    const backupJson = await file.text();
+    const response = await fetch('/api/platform/backup/import', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + platformToken,
+        'Content-Type': 'application/json',
+      },
+      body: backupJson,
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.message || `復元に失敗しました（${response.status}）。`);
+    status.textContent = '全サイトを復元しました。クラブ一覧を再読込しています...';
+    await loadTenantOverview();
+    fileInput.value = '';
+    document.getElementById('platform-backup-restore').disabled = true;
+    status.textContent = '全サイトを復元しました。';
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.classList.remove('is-loading');
   }
 });
 

@@ -603,12 +603,87 @@ async function enterAdminDashboard() {
   document.getElementById('main-app-container').classList.remove('hidden');
   await loadPublicData();
   renderAdminLists();
+  loadPlatformAdminNotices();
   loadWorkRequests();
   loadDriveRequests();
   loadHourlyViews();
+  loadRolling24HourViews();
   loadSystemInfo();
   loadAdminBlogData();
 }
+
+async function loadPlatformAdminNotices() {
+  const section = document.getElementById('platform-admin-notices');
+  if (!section) return;
+  const activeContainer = document.getElementById('platform-admin-notices-active');
+  const dismissedSection = document.getElementById('platform-admin-notices-dismissed');
+  const dismissedContainer = document.getElementById('platform-admin-notices-dismissed-list');
+  try {
+    const response = await memberFetch('/api/admin/platform-notices');
+    if (!response.ok) throw new Error(`お知らせの取得に失敗しました（${response.status}）。`);
+    const data = await response.json();
+    const notices = Array.isArray(data.notices) ? data.notices : [];
+    const active = notices.filter((notice) => !notice.dismissed);
+    const dismissed = notices.filter((notice) => notice.dismissed);
+    if (!active.length && !dismissed.length) {
+      section.classList.add('hidden');
+      return;
+    }
+
+    const renderNotice = (notice, isDismissed) => {
+      const content = window.RichEditorCommon?.sanitizeHtml(notice.content_html || '') || '';
+      return `
+        <article class="box mb-3">
+          <div class="is-flex is-justify-content-space-between is-align-items-flex-start" style="gap:1rem;">
+            <div class="is-flex-grow-1">
+              <h3 class="title is-6 mb-1">${escapeHtml(notice.title || 'お知らせ')}</h3>
+              <p class="help mb-3">${escapeHtml(notice.created_at || '')}</p>
+              <div class="content">${content}</div>
+            </div>
+            ${isDismissed ? '' : `
+              <button type="button" class="button is-small is-light dismiss-platform-notice"
+                data-id="${Number(notice.id)}" aria-label="このお知らせを閉じる">
+                <span class="icon"><i class="fa-solid fa-xmark"></i></span>
+                <span>閉じる</span>
+              </button>
+            `}
+          </div>
+        </article>
+      `;
+    };
+
+    activeContainer.innerHTML = active.map((notice) => renderNotice(notice, false)).join('') ||
+      '<p class="has-text-grey">新しいお知らせはありません。</p>';
+    dismissedContainer.innerHTML = dismissed.map((notice) => renderNotice(notice, true)).join('');
+    dismissedSection.classList.toggle('hidden', dismissed.length === 0);
+    section.classList.remove('hidden');
+  } catch (error) {
+    console.error('最高管理者のお知らせを読み込めませんでした:', error);
+    section.classList.add('hidden');
+    showToast(error.message || '最高管理者のお知らせを読み込めませんでした。', 'error');
+  }
+}
+
+document.getElementById('platform-admin-notices')?.addEventListener('click', async (event) => {
+  const button = event.target.closest('.dismiss-platform-notice');
+  if (!button) return;
+  button.classList.add('is-loading');
+  try {
+    const response = await memberFetch(
+      `/api/admin/platform-notices/${encodeURIComponent(button.dataset.id)}/dismiss`,
+      { method: 'POST' }
+    );
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw new Error(result.message || 'お知らせを閉じられませんでした。');
+    }
+    await loadPlatformAdminNotices();
+  } catch (error) {
+    showToast(error.message || 'お知らせを閉じられませんでした。', 'error');
+  } finally {
+    button.classList.remove('is-loading');
+  }
+});
 
 async function loadPublicData() {
   try {
@@ -857,6 +932,7 @@ function switchAdminTab(tabId) {
     loadWorkRequests();
   } else if (tabId === 'tab-security') {
     loadHourlyViews();
+    loadRolling24HourViews();
     loadSystemInfo();
   } else if (tabId === 'tab-bio-links') {
     loadBioLinks();
@@ -1987,6 +2063,147 @@ async function loadHourlyViews() {
       g.addEventListener('click', activate);
     });
   } catch (e) {
+    container.innerHTML = '<p class="has-text-danger">閲覧数の取得に失敗しました。</p>';
+  }
+}
+
+async function loadRolling24HourViews() {
+  const container = document.getElementById('rolling-24-hour-views-container');
+  const summary = document.getElementById('rolling-24-hour-views-summary');
+  if (!container) return;
+
+  try {
+    const res = await memberFetch('/api/admin/rolling-24-hour-views');
+    if (!res.ok) throw new Error('閲覧数を取得できませんでした');
+    const data = await res.json();
+    const hourly = Array.isArray(data.hourly) ? data.hourly : [];
+    if (hourly.length !== 24) throw new Error('閲覧データの形式が正しくありません');
+
+    const points = hourly.map((item, index) => ({
+      date: String(item.date || ''),
+      hour: Number(item.hour) || 0,
+      count: Math.max(0, Number(item.count) || 0),
+      index,
+    }));
+    const total = points.reduce((sum, item) => sum + item.count, 0);
+    const maxVal = Math.max(...points.map((item) => item.count), 5);
+    const yMax = Math.ceil(maxVal / 5) * 5;
+
+    if (summary) {
+      summary.innerHTML = `
+        対象期間: <strong>${escapeHtml(data.start || '')}</strong> 〜
+        <strong>${escapeHtml(data.end || '')}</strong>（JST） ／
+        直近24時間の合計閲覧数: <strong class="has-text-info is-size-6">${total}</strong> 回
+      `;
+    }
+
+    const W = 820;
+    const H = 260;
+    const padL = 44;
+    const padR = 20;
+    const padT = 24;
+    const padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const pts = points.map((point) => ({
+      ...point,
+      x: padL + (point.index / 23) * plotW,
+      y: padT + plotH - (point.count / yMax) * plotH,
+    }));
+
+    let linePath = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const current = pts[i];
+      const next = pts[i + 1];
+      const cx = ((current.x + next.x) / 2).toFixed(1);
+      linePath += ` C ${cx} ${current.y.toFixed(1)}, ${cx} ${next.y.toFixed(1)}, ${next.x.toFixed(1)} ${next.y.toFixed(1)}`;
+    }
+    const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+    const gridLinesSvg = [0, 0.25, 0.5, 0.75, 1]
+      .map((ratio) => {
+        const value = Math.round(yMax * ratio);
+        const y = (padT + plotH - (value / yMax) * plotH).toFixed(1);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--site-border)" stroke-dasharray="3 3" stroke-width="1" />
+          <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" font-size="11" fill="var(--site-muted-text)">${value}</text>
+        `;
+      })
+      .join('');
+    const xLabelsSvg = pts
+      .filter((point) => point.index % 6 === 0 || point.index === 23)
+      .map((point) => {
+        const label = `${point.date.slice(5).replace('-', '/')} ${String(point.hour).padStart(2, '0')}:00`;
+        return `<text x="${point.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--site-muted-text)">${escapeHtml(label)}</text>`;
+      })
+      .join('');
+    const pointsSvg = pts
+      .map((point) => {
+        const label = `${point.date} ${String(point.hour).padStart(2, '0')}:00`;
+        return `
+          <g class="rolling-24-hour-chart-pt" data-index="${point.index}" data-count="${point.count}" data-x="${point.x.toFixed(1)}" data-y="${point.y.toFixed(1)}" style="cursor: pointer;">
+            <circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="4" fill="#ffffff" stroke="#8b5cf6" stroke-width="2.5" />
+            <rect x="${(point.x - plotW / 48).toFixed(1)}" y="${padT}" width="${(plotW / 24).toFixed(1)}" height="${plotH}" fill="transparent" />
+            <title>${escapeHtml(label)} : ${point.count} 回</title>
+          </g>
+        `;
+      })
+      .join('');
+
+    container.innerHTML = `
+      <div style="background: var(--site-card-surface); border: 1px solid var(--site-card-border); border-radius: 12px; padding: 1rem;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.75rem;">
+          <div>
+            <span style="font-size: 1.75rem; font-weight: 800; color: var(--site-text);">${total}</span>
+            <span class="is-size-7 has-text-grey ml-1">回（直近24時間累計）</span>
+          </div>
+          <div id="rolling-24-hour-chart-hover-readout" class="tag is-info is-light has-text-weight-semibold">
+            グラフ上の点にカーソルを合わせるかタップすると詳細を表示
+          </div>
+        </div>
+        <div style="position: relative; width: 100%; overflow-x: auto;">
+          <svg viewBox="0 0 ${W} ${H}" style="width: 100%; min-width: 520px; height: auto; display: block;">
+            <defs>
+              <linearGradient id="rolling24ViewsAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.01" />
+              </linearGradient>
+            </defs>
+            ${gridLinesSvg}
+            ${xLabelsSvg}
+            <path d="${areaPath}" fill="url(#rolling24ViewsAreaGrad)" />
+            <path d="${linePath}" fill="none" stroke="#8b5cf6" stroke-width="3" stroke-linecap="round" />
+            <line id="rolling-24-hour-chart-guide-line" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3" visibility="hidden" />
+            <circle id="rolling-24-hour-chart-active-dot" cx="0" cy="0" r="6" fill="#7c3aed" stroke="#ffffff" stroke-width="2.5" visibility="hidden" />
+            ${pointsSvg}
+          </svg>
+        </div>
+      </div>
+    `;
+
+    const readout = document.getElementById('rolling-24-hour-chart-hover-readout');
+    const guideLine = document.getElementById('rolling-24-hour-chart-guide-line');
+    const activeDot = document.getElementById('rolling-24-hour-chart-active-dot');
+    container.querySelectorAll('.rolling-24-hour-chart-pt').forEach((group) => {
+      const activate = () => {
+        const point = points[Number(group.dataset.index)];
+        if (!point) return;
+        const hour = String(point.hour).padStart(2, '0');
+        if (readout) readout.textContent = `${point.date} ${hour}:00 〜 ${hour}:59 の閲覧数：${point.count} 回`;
+        if (guideLine) {
+          guideLine.setAttribute('x1', group.dataset.x);
+          guideLine.setAttribute('x2', group.dataset.x);
+          guideLine.setAttribute('visibility', 'visible');
+        }
+        if (activeDot) {
+          activeDot.setAttribute('cx', group.dataset.x);
+          activeDot.setAttribute('cy', group.dataset.y);
+          activeDot.setAttribute('visibility', 'visible');
+        }
+      };
+      group.addEventListener('mouseenter', activate);
+      group.addEventListener('click', activate);
+    });
+  } catch (error) {
     container.innerHTML = '<p class="has-text-danger">閲覧数の取得に失敗しました。</p>';
   }
 }
