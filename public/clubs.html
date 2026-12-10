@@ -54,7 +54,7 @@
     @media (max-width: 560px) { .club-orbit-item { width: min(148px, 44vw); height: 54px; } .club-capsule-name { font-size: .78rem; } .club-orbit-item.is-expanded { width: min(245px, 78vw); height: 218px; } }
     @media (prefers-reduced-motion: reduce) { .club-orbit::before, .club-card, .club-orbit-item { animation: none; transition: none; } }
     .club-orbit { background: none; }
-    .club-orbit::before { inset: 5%; border: 1px dashed var(--site-border); background: none; filter: none; opacity: .8; animation: none; }
+    .club-orbit::before { inset: 3%; border: 0; background: radial-gradient(ellipse at 24% 31%, color-mix(in srgb, var(--aqua-primary) 22%, transparent), transparent 40%), radial-gradient(ellipse at 77% 67%, color-mix(in srgb, #a78bfa 16%, transparent), transparent 42%), radial-gradient(ellipse at 65% 18%, color-mix(in srgb, #38bdf8 14%, transparent), transparent 38%); filter: blur(28px); opacity: .72; animation: club-nebula-drift 18s ease-in-out infinite alternate; }
     .club-orbit::after { display: none; }
     .club-orbit-center { width: 4.25rem; height: 4.25rem; border-color: var(--site-border); background: var(--site-surface); color: var(--site-muted-text); box-shadow: var(--site-shadow); }
     .club-orbit-center::after { display: none; }
