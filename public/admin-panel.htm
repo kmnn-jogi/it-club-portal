@@ -1354,17 +1354,6 @@
       </div>
     </nav>
 
-    <section id="platform-admin-notices" class="section py-4 hidden" aria-label="最高管理者からのお知らせ">
-      <div class="container">
-        <h2 class="title is-5"><i class="fa-solid fa-bullhorn has-text-info mr-2" aria-hidden="true"></i>最高管理者からのお知らせ</h2>
-        <div id="platform-admin-notices-active"></div>
-        <details id="platform-admin-notices-dismissed" class="mt-4 hidden">
-          <summary class="has-text-link" style="cursor:pointer;">閉じたお知らせを再表示</summary>
-          <div id="platform-admin-notices-dismissed-list" class="mt-3"></div>
-        </details>
-      </div>
-    </section>
-
     <!-- スマホ用サイドバー背景オーバーレイ -->
     <div id="admin-sidebar-backdrop" class="admin-sidebar-backdrop" onclick="closeAdminSidebarMobile()"></div>
 
@@ -1405,11 +1394,11 @@
           <ul class="admin-sidebar-list">
             <li>
               <button type="button" class="admin-sidebar-item" data-tab="tab-platform-messages"
-                data-group="連絡" data-label="最高管理者とのメッセージ"
+                data-group="連絡" data-label="管理者からのメッセージ"
                 onclick="switchAdminTab('tab-platform-messages')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-envelope"></i></span>
-                  <span>最高管理者とのメッセージ</span>
+                  <span>管理者からのメッセージ</span>
                 </span>
                 <span id="platform-message-unread-badge" class="tag is-danger is-rounded is-small hidden">0</span>
               </button>
@@ -1598,8 +1587,24 @@
               <div class="is-flex is-justify-content-space-between is-align-items-center mb-4"
                 style="gap: .75rem; flex-wrap: wrap;">
                 <div>
-                  <h2 class="title is-4 mb-1">最高管理者とのメッセージ</h2>
-                  <p class="is-size-7 has-text-grey">メールのように件名ごとにやり取りできます。返信内容は最高管理者にも共有されます。</p>
+                  <h2 class="title is-4 mb-1">管理者からのメッセージ</h2>
+                  <p class="is-size-7 has-text-grey">管理者からのお知らせと、件名ごとの個別メッセージをここで確認できます。</p>
+                </div>
+              </div>
+              <section id="platform-admin-notices" class="mb-5 hidden" aria-label="管理者からのお知らせ">
+                <h3 class="title is-5"><i class="fa-solid fa-bullhorn has-text-info mr-2" aria-hidden="true"></i>管理者からのお知らせ</h3>
+                <div id="platform-admin-notices-active"></div>
+                <details id="platform-admin-notices-dismissed" class="mt-4 hidden">
+                  <summary class="has-text-link" style="cursor:pointer;">閉じたお知らせを再表示</summary>
+                  <div id="platform-admin-notices-dismissed-list" class="mt-3"></div>
+                </details>
+              </section>
+              <hr />
+              <div class="is-flex is-justify-content-space-between is-align-items-center mb-4"
+                style="gap: .75rem; flex-wrap: wrap;">
+                <div>
+                  <h3 class="title is-5 mb-1">個別メッセージ</h3>
+                  <p class="is-size-7 has-text-grey">件名ごとに管理者と返信をやり取りできます。</p>
                 </div>
                 <div class="buttons mb-0">
                   <button type="button" id="platform-message-refresh" class="button is-small is-light">

@@ -684,7 +684,7 @@ async function openPlatformMessageThread(threadId) {
         ${(data.messages || []).map((message) => `
           <article class="platform-message-bubble ${message.sender_role === 'admin' ? 'is-own' : ''}">
             <div class="is-flex is-justify-content-space-between is-align-items-center mb-2">
-              <strong>${message.sender_role === 'admin' ? '自分（クラブadmin）' : '最高管理者'}</strong>
+              <strong>${message.sender_role === 'admin' ? '自分（クラブadmin）' : '管理者'}</strong>
               <time class="is-size-7 has-text-grey">${escapeHtml(message.created_at || '')}</time>
             </div>
             <div class="content">${window.RichEditorCommon?.sanitizeHtml(message.body_html || '') || ''}</div>
@@ -713,7 +713,7 @@ function showPlatformMessageComposer(isNew) {
     editor.innerHTML = '';
     document.getElementById('platform-message-conversation').innerHTML = `
       <div class="notification is-info is-light">
-        <strong>宛先：</strong>最高管理者<br />
+        <strong>宛先：</strong>管理者<br />
         件名と本文を入力して送信してください。
       </div>
     `;
@@ -848,9 +848,9 @@ async function loadPlatformAdminNotices() {
     dismissedSection.classList.toggle('hidden', dismissed.length === 0);
     section.classList.remove('hidden');
   } catch (error) {
-    console.error('最高管理者のお知らせを読み込めませんでした:', error);
+    console.error('管理者からのお知らせを読み込めませんでした:', error);
     section.classList.add('hidden');
-    showToast(error.message || '最高管理者のお知らせを読み込めませんでした。', 'error');
+    showToast(error.message || '管理者からのお知らせを読み込めませんでした。', 'error');
   }
 }
 
@@ -1133,6 +1133,7 @@ function switchAdminTab(tabId) {
   } else if (tabId === 'tab-blog') {
     loadAdminBlogData();
   } else if (tabId === 'tab-platform-messages') {
+    loadPlatformAdminNotices();
     loadPlatformMessages(true);
   }
 }

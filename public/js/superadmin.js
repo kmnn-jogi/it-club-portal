@@ -1,5 +1,164 @@
 const PLATFORM_TOKEN_KEY = 'it_club_superadmin_token';
 let platformToken = sessionStorage.getItem(PLATFORM_TOKEN_KEY) || '';
+let platformTenantsCache = [];
+let currentPlatformPage = 'dashboard';
+
+const PLATFORM_PAGE_LABELS = {
+  dashboard: 'ダッシュボード',
+  clubs: 'クラブ管理',
+  'site-map': 'サイト関係図',
+  messages: '管理者メッセージ',
+  notices: 'お知らせ配信',
+  backup: 'バックアップ・復元',
+};
+
+const PLATFORM_SITE_FEATURES = [
+  { key: 'direct_portal_mode', label: 'トップからポータルへ直接移動', area: 'トップ', defaultEnabled: false },
+  { key: 'index_show_about', label: 'クラブ紹介', area: 'クラブトップ' },
+  { key: 'index_show_showcase', label: '作品展示への案内', area: 'クラブトップ', masterKey: 'showcase_enabled' },
+  { key: 'index_show_blog', label: 'ブログへの案内', area: 'クラブトップ', masterKey: 'blog_enabled' },
+  { key: 'index_show_sns', label: 'SNS・外部リンク', area: 'クラブトップ' },
+  { key: 'index_show_portal_link', label: '部員ポータルへの入口', area: 'クラブトップ' },
+  { key: 'portal_show_schedule', label: '活動予定', area: '部員ポータル' },
+  { key: 'portal_show_news', label: '部内お知らせ', area: '部員ポータル' },
+  { key: 'portal_show_works', label: '作品一覧', area: '部員ポータル' },
+  { key: 'portal_show_drive', label: '共有ドライブ', area: '部員ポータル' },
+  { key: 'portal_show_sns', label: 'SNS・外部リンク', area: '部員ポータル' },
+  { key: 'portal_show_forms', label: 'アンケート・フォーム', area: '部員ポータル' },
+  { key: 'portal_show_blog', label: 'ブログ', area: '部員ポータル', masterKey: 'blog_enabled' },
+  { key: 'showcase_enabled', label: '作品展示ギャラリー', area: '一般公開', defaultEnabled: false },
+  { key: 'blog_enabled', label: 'ブログ機能', area: '一般公開', defaultEnabled: false },
+  { key: 'blog_allow_member_post', label: '部員のブログ投稿', area: 'ブログ' },
+];
+
+function setPlatformPage(page) {
+  if (!Object.prototype.hasOwnProperty.call(PLATFORM_PAGE_LABELS, page)) return;
+  currentPlatformPage = page;
+  document.querySelectorAll('[data-platform-nav]').forEach((button) => {
+    button.classList.toggle('is-active', button.dataset.platformNav === page);
+  });
+  document.querySelectorAll('[data-platform-section]').forEach((section) => {
+    section.classList.toggle('hidden', section.dataset.platformSection !== page);
+  });
+  document.getElementById('platform-page-title').textContent = PLATFORM_PAGE_LABELS[page];
+  if (page === 'site-map') loadPlatformSiteMap();
+  if (page === 'messages') loadPlatformMessages(true);
+  if (page === 'notices') loadPlatformNotices();
+}
+
+function isSettingEnabled(value, defaultEnabled = true) {
+  if (value === undefined || value === null || value === '') return defaultEnabled;
+  return value === '1' || value === 'true';
+}
+
+function settingLabel(key) {
+  const known = PLATFORM_SITE_FEATURES.find((feature) => feature.key === key);
+  if (known) return known.label;
+  return key.replace(/_/g, ' ');
+}
+
+async function loadPlatformSiteMap() {
+  const container = document.getElementById('platform-site-map');
+  if (!container) return;
+  if (!platformTenantsCache.length) {
+    container.innerHTML = '<p class="has-text-grey">登録されているクラブはありません。</p>';
+    return;
+  }
+  container.innerHTML = '<p class="has-text-grey"><span class="icon"><i class="fa-solid fa-spinner fa-spin"></i></span> クラブ設定を読み込んでいます...</p>';
+  try {
+    const tenantSettings = [];
+    for (let offset = 0; offset < platformTenantsCache.length; offset += 8) {
+      const batch = platformTenantsCache.slice(offset, offset + 8);
+      const results = await Promise.all(batch.map(async (tenant) => {
+        try {
+          const data = await platformApi(
+            `/api/platform/tenants/${encodeURIComponent(tenant.id)}/settings`
+          );
+          return { tenant, settings: data.settings || [], error: '' };
+        } catch (error) {
+          return { tenant, settings: [], error: error.message || '設定を取得できませんでした。' };
+        }
+      }));
+      tenantSettings.push(...results);
+    }
+
+    container.innerHTML = `
+      <div class="platform-map-root"><i class="fa-solid fa-list"></i> クラブ一覧ページ <code>/clubs</code></div>
+      <div class="platform-map-clubs">
+        ${tenantSettings.map(({ tenant, settings, error }) => {
+          const settingMap = new Map(settings.map((setting) => [setting.key, setting.value]));
+          const active = Number(tenant.is_active) === 1;
+          const activeFeatures = error ? [] : PLATFORM_SITE_FEATURES.map((feature) => {
+            const enabled = isSettingEnabled(
+              settingMap.get(feature.key),
+              feature.defaultEnabled !== false
+            ) && (!feature.masterKey || isSettingEnabled(
+              settingMap.get(feature.masterKey),
+              feature.masterDefaultEnabled !== false
+            ));
+            return { ...feature, enabled };
+          });
+          const featureGroups = ['クラブトップ', '部員ポータル', '一般公開', 'ブログ', 'トップ']
+            .map((area) => ({
+              area,
+              features: activeFeatures.filter((feature) => feature.area === area),
+            }))
+            .filter((group) => group.features.length);
+          const slug = encodeURIComponent(tenant.slug);
+          const featureHtml = featureGroups.map((group) => `
+            <div class="platform-map-node">
+              <strong>${platformEscape(group.area)}の機能</strong>
+              <div class="platform-feature-list">
+                ${group.features.map((feature) => `
+                  <span class="platform-feature ${feature.enabled ? '' : 'is-disabled'}">
+                    ${feature.enabled ? 'ON' : 'OFF'} ・ ${platformEscape(feature.label)}
+                  </span>
+                `).join('')}
+              </div>
+            </div>
+          `).join('');
+          const settingsTable = settings.map((setting) => `
+            <tr><th>${platformEscape(settingLabel(setting.key))}<br /><code>${platformEscape(setting.key)}</code></th>
+              <td style="white-space:pre-wrap;overflow-wrap:anywhere;">${platformEscape(setting.value || '（未設定）')}</td></tr>
+          `).join('');
+          return `
+            <article class="platform-map-club">
+              <div class="is-flex is-align-items-center is-flex-wrap-wrap" style="gap:.5rem;">
+                <strong>${platformEscape(tenant.site_name || tenant.name)}</strong>
+                <span class="tag ${active ? 'is-success is-light' : 'is-light'}">${active ? '公開中' : '停止中'}</span>
+                <code>/${platformEscape(tenant.slug)}/</code>
+              </div>
+              <div class="platform-map-tree">
+                ${error ? `<p class="has-text-danger">${platformEscape(error)}</p>` : ''}
+                <div class="platform-map-node">
+                  <strong>クラブトップ</strong>
+                  ${active ? `<a href="/${slug}/" target="_blank" rel="noopener noreferrer">/${platformEscape(tenant.slug)}/</a>` : '<span class="has-text-grey">停止中のためアクセス不可</span>'}
+                </div>
+                <div class="platform-map-node">
+                  <strong>部員ポータル</strong>
+                  ${active ? `<a href="/${slug}/portal/" target="_blank" rel="noopener noreferrer">/${platformEscape(tenant.slug)}/portal/</a>` : '<span class="has-text-grey">停止中のためアクセス不可</span>'}
+                </div>
+                ${featureHtml}
+                ${error ? '' : `<details class="platform-map-settings">
+                  <summary class="has-text-link" style="cursor:pointer;">読み込んだ設定項目（${settings.length}）</summary>
+                  <div class="table-container mt-2">
+                    <table class="table is-fullwidth is-bordered is-striped is-narrow">
+                      <thead><tr><th>設定項目</th><th>設定値</th></tr></thead>
+                      <tbody>${settingsTable || '<tr><td colspan="2">設定はありません。</td></tr>'}</tbody>
+                    </table>
+                  </div>
+                </details>`}
+              </div>
+            </article>
+          `;
+        }).join('')}
+      </div>
+    `;
+  } catch (error) {
+    container.innerHTML = `<p class="has-text-danger">${platformEscape(error.message || 'サイト関係図を読み込めませんでした。')}</p>`;
+    showPlatformError(error.message);
+  }
+}
 
 function platformEscape(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -133,7 +292,7 @@ async function openPlatformMessageThread(threadId) {
         ${(data.messages || []).map((message) => `
           <article class="platform-message-bubble ${message.sender_role === 'superadmin' ? 'is-own' : ''}">
             <div class="is-flex is-justify-content-space-between is-align-items-center mb-2">
-              <strong>${message.sender_role === 'superadmin' ? '最高管理者' : 'クラブadmin'}</strong>
+              <strong>${message.sender_role === 'superadmin' ? '管理者' : 'クラブadmin'}</strong>
               <time class="is-size-7 has-text-grey">${platformEscape(message.created_at || '')}</time>
             </div>
             <div class="content">${window.RichEditorCommon?.sanitizeHtml(message.body_html || '') || ''}</div>
@@ -179,6 +338,7 @@ function setPlatformLoggedIn(loggedIn) {
 async function loadTenantOverview() {
   clearPlatformError();
   const data = await platformApi('/api/platform/tenants');
+  platformTenantsCache = data.tenants || [];
   document.getElementById('summary-clubs').textContent =
     `${data.summary?.active || 0} / ${data.summary?.total || 0}`;
   document.getElementById('summary-views').textContent =
@@ -285,6 +445,7 @@ async function loadTenantOverview() {
   renderPlatformMessageTenants(data.tenants);
   await loadPlatformNotices();
   await loadPlatformMessages(false);
+  if (currentPlatformPage === 'site-map') await loadPlatformSiteMap();
 }
 
 async function loadPlatformNotices() {
@@ -735,6 +896,10 @@ document.getElementById('platform-backup-restore').addEventListener('click', asy
 
 document.getElementById('platform-refresh').addEventListener('click', () => {
   loadTenantOverview().catch((error) => showPlatformError(error.message));
+});
+
+document.querySelectorAll('[data-platform-nav]').forEach((button) => {
+  button.addEventListener('click', () => setPlatformPage(button.dataset.platformNav));
 });
 
 document.getElementById('platform-logout').addEventListener('click', () => {

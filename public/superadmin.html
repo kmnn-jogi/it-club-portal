@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>最高管理者 | 部活ポータル</title>
+  <title>管理者 | 部活ポータル</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
   <link rel="stylesheet" href="/css/common.css" />
   <link rel="stylesheet" href="/css/theme.css" />
@@ -35,9 +35,31 @@
     .platform-message-conversation { display:flex; flex-direction:column; gap:.8rem; max-height:60vh; overflow-y:auto; }
     .platform-message-bubble { width:fit-content; max-width:95%; padding:1rem; border:1px solid var(--site-border); border-radius:12px; background:var(--site-bg); overflow-wrap:anywhere; }
     .platform-message-bubble.is-own { align-self:flex-end; border-color:color-mix(in srgb, var(--aqua-primary) 45%, var(--site-border)); background:color-mix(in srgb, var(--aqua-primary) 8%, var(--site-bg)); }
+    .platform-layout { display:grid; grid-template-columns:230px minmax(0, 1fr); gap:1.25rem; align-items:start; }
+    .platform-sidebar { position:sticky; top:1rem; padding:.75rem; border:1px solid var(--site-border); border-radius:var(--site-radius); background:var(--site-bg); box-shadow:var(--site-shadow); }
+    .platform-nav-button { display:flex; align-items:center; gap:.7rem; width:100%; padding:.75rem; border:0; border-radius:8px; background:transparent; color:var(--site-text); text-align:left; cursor:pointer; }
+    .platform-nav-button:hover, .platform-nav-button.is-active { background:color-mix(in srgb, var(--aqua-primary) 12%, var(--site-bg)); color:var(--aqua-deep); }
+    .platform-page-title { margin-bottom:1rem; }
+    .platform-map { padding:1rem; border:1px solid var(--site-border); border-radius:12px; background:var(--site-bg); }
+    .platform-map-root { display:inline-flex; align-items:center; gap:.6rem; padding:.8rem 1rem; border-radius:999px; background:color-mix(in srgb, var(--aqua-primary) 15%, var(--site-bg)); font-weight:700; }
+    .platform-map-clubs { margin:1rem 0 0 1.1rem; padding-left:1.2rem; border-left:2px solid var(--site-border); }
+    .platform-map-club { position:relative; margin:0 0 1rem; padding:1rem; border:1px solid var(--site-border); border-radius:10px; background:var(--site-bg); }
+    .platform-map-club::before { position:absolute; top:1.5rem; left:-1.35rem; width:1.2rem; border-top:2px solid var(--site-border); content:""; }
+    .platform-map-tree { margin:.75rem 0 0 .4rem; padding-left:1rem; border-left:2px solid var(--site-border); }
+    .platform-map-node { position:relative; padding:.35rem 0 .35rem .7rem; }
+    .platform-map-node::before { position:absolute; top:1rem; left:-1rem; width:.9rem; border-top:1px solid var(--site-border); content:""; }
+    .platform-feature-list { display:flex; flex-wrap:wrap; gap:.35rem; margin:.4rem 0 .25rem .4rem; }
+    .platform-feature { padding:.25rem .55rem; border-radius:999px; background:color-mix(in srgb, #22c55e 13%, var(--site-bg)); color:var(--site-text); font-size:.78rem; }
+    .platform-feature.is-disabled { background:color-mix(in srgb, #94a3b8 13%, var(--site-bg)); color:var(--site-muted-text); }
+    .platform-map-settings { margin-top:.75rem; }
     @media (max-width: 640px) {
       .platform-header { align-items: flex-start; gap: 0.75rem; }
       .tenant-stat { min-width: 0; }
+    }
+    @media (max-width: 800px) {
+      .platform-layout { grid-template-columns:1fr; }
+      .platform-sidebar { position:static; display:flex; gap:.3rem; overflow-x:auto; }
+      .platform-nav-button { width:auto; min-width:max-content; }
     }
   </style>
 </head>
@@ -47,7 +69,7 @@
       <header class="is-flex is-justify-content-space-between platform-header mb-5">
         <div>
           <p class="has-text-info has-text-weight-semibold is-size-7 platform-eyebrow">PLATFORM CONTROL</p>
-          <h1 class="title is-3 mb-2">最高管理者</h1>
+          <h1 class="title is-3 mb-2">管理者</h1>
           <p class="subtitle is-6">クラブサイトと利用状況を一元管理します。</p>
         </div>
         <button id="platform-logout" class="button is-light hidden" type="button">
@@ -57,7 +79,7 @@
       </header>
 
       <section id="platform-login-panel" class="platform-panel platform-login" aria-labelledby="platform-login-title">
-        <h2 id="platform-login-title" class="title is-5">最高管理者ログイン</h2>
+        <h2 id="platform-login-title" class="title is-5">管理者ログイン</h2>
         <p class="mb-4">Cloudflare Pages の環境変数 <code>SUPERADMIN_PASSWORD</code> に設定したパスワードを入力してください。</p>
         <form id="platform-login-form">
           <div class="field">
@@ -75,7 +97,30 @@
 
       <div id="platform-error" class="notification is-danger is-light hidden" role="alert"></div>
       <div id="platform-app" class="hidden">
-        <section class="columns is-multiline mb-2" aria-label="全体統計">
+        <div class="platform-layout">
+          <nav class="platform-sidebar" aria-label="管理メニュー">
+            <button type="button" class="platform-nav-button is-active" data-platform-nav="dashboard">
+              <i class="fa-solid fa-chart-pie"></i><span>ダッシュボード</span>
+            </button>
+            <button type="button" class="platform-nav-button" data-platform-nav="clubs">
+              <i class="fa-solid fa-building-user"></i><span>クラブ管理</span>
+            </button>
+            <button type="button" class="platform-nav-button" data-platform-nav="site-map">
+              <i class="fa-solid fa-diagram-project"></i><span>サイト関係図</span>
+            </button>
+            <button type="button" class="platform-nav-button" data-platform-nav="messages">
+              <i class="fa-solid fa-envelope"></i><span>adminメッセージ</span>
+            </button>
+            <button type="button" class="platform-nav-button" data-platform-nav="notices">
+              <i class="fa-solid fa-bullhorn"></i><span>お知らせ配信</span>
+            </button>
+            <button type="button" class="platform-nav-button" data-platform-nav="backup">
+              <i class="fa-solid fa-box-archive"></i><span>バックアップ</span>
+            </button>
+          </nav>
+          <div class="platform-page-content">
+            <h2 id="platform-page-title" class="title is-4 platform-page-title">ダッシュボード</h2>
+        <section class="columns is-multiline mb-2 platform-page-section" data-platform-section="dashboard" aria-label="全体統計">
           <div class="column is-4">
             <div class="platform-stat-card">
               <p class="heading">登録クラブ</p>
@@ -96,6 +141,7 @@
           </div>
         </section>
 
+        <div class="platform-page-section hidden" data-platform-section="clubs">
         <section class="platform-panel mb-5">
           <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-circle-plus platform-section-icon" aria-hidden="true"></i>新しいクラブを作成</h2>
           <p class="is-size-7 has-text-grey mb-4">
@@ -144,10 +190,19 @@
           </div>
           <div id="tenant-list" class="is-flex is-flex-direction-column tenant-list"></div>
         </section>
+        </div>
 
-        <section class="platform-panel mt-5">
+        <section class="platform-panel hidden" data-platform-section="site-map">
+          <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-diagram-project platform-section-icon" aria-hidden="true"></i>サイト関係図</h2>
+          <p class="is-size-7 has-text-grey mb-4">公開クラブ一覧から各クラブのトップ、ポータル、設定で有効になっている機能までを樹形図で表示します。</p>
+          <div id="platform-site-map" class="platform-map" aria-live="polite">
+            <p class="has-text-grey">クラブ設定を読み込んでいます...</p>
+          </div>
+        </section>
+
+        <section class="platform-panel hidden" data-platform-section="messages">
           <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-envelope platform-section-icon" aria-hidden="true"></i>adminとのメッセージ</h2>
-          <p class="is-size-7 has-text-grey mb-4">クラブごとのスレッドで、最高管理者とadminが相互にメッセージを送受信できます。</p>
+          <p class="is-size-7 has-text-grey mb-4">クラブごとのスレッドで、管理者とクラブadminが相互にメッセージを送受信できます。</p>
           <div class="field">
             <label class="label" for="platform-message-tenant">クラブ</label>
             <div class="control">
@@ -204,7 +259,7 @@
           </div>
         </section>
 
-        <section class="platform-panel mt-5">
+        <section class="platform-panel hidden" data-platform-section="notices">
           <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-bullhorn platform-section-icon" aria-hidden="true"></i>管理者向けお知らせ</h2>
           <p class="is-size-7 has-text-grey mb-4">選択したクラブのadmin画面へ、障害・修正情報などを配信します。admin側で閉じても、あとから再表示できます。</p>
           <form id="platform-notice-form">
@@ -254,7 +309,7 @@
           <div id="platform-notice-list"></div>
         </section>
 
-        <section class="platform-panel mt-5">
+        <section class="platform-panel hidden" data-platform-section="backup">
           <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-box-archive platform-section-icon" aria-hidden="true"></i>全サイトのバックアップ・復元</h2>
           <div class="notification is-warning is-light">
             復元すると、バックアップに含まれる全クラブ・設定・運用データへ置き換わります。復元前に現在の全サイトバックアップを保存してください。バックアップJSONには各クラブの管理者・部員用パスワードのハッシュ値と全設定が含まれるため、安全な場所に保管し、共有しないでください。管理者セッションは安全のため復元されません。
@@ -275,6 +330,8 @@
           </button>
           <p id="platform-backup-status" class="help mt-3" role="status" aria-live="polite"></p>
         </section>
+          </div>
+        </div>
       </div>
     </div>
   </main>
