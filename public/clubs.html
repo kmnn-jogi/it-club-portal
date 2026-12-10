@@ -52,7 +52,6 @@
     @keyframes club-nebula-drift { from { transform: rotate(-5deg) scale(.96); } to { transform: rotate(5deg) scale(1.04); } }
     .club-orbit.has-expanded .club-orbit-center { opacity: .16; }
     @media (max-width: 560px) { .club-orbit-item { width: min(148px, 44vw); height: 54px; } .club-capsule-name { font-size: .78rem; } .club-orbit-item.is-expanded { width: min(245px, 78vw); height: 218px; } }
-    @media (prefers-reduced-motion: reduce) { .club-orbit::before, .club-card, .club-orbit-item { animation: none; transition: none; } }
     .club-orbit { background: none; }
     .club-orbit::before { inset: 3%; border: 0; background: none; filter: blur(28px); opacity: 0; animation: none; }
     .club-orbit::after { display: none; }
@@ -62,12 +61,15 @@
     .club-orbit-item.is-expanded .club-orbit-glow { width: min(390px, 105vw); opacity: .88; filter: blur(42px); }
     .club-card { border-color: color-mix(in srgb, var(--club-color, #0ea5e9) 42%, var(--site-border)); border-radius: var(--site-radius); background: radial-gradient(circle at 32% 24%, color-mix(in srgb, var(--club-color, #0ea5e9) 38%, var(--club-surface, #fff)), color-mix(in srgb, var(--club-color, #0ea5e9) 20%, var(--club-surface, #fff)) 48%, var(--club-surface, #fff)); box-shadow: 0 0 22px color-mix(in srgb, var(--club-color, #0ea5e9) 30%, transparent), 0 8px 26px color-mix(in srgb, var(--club-color, #0ea5e9) 22%, transparent), inset 0 1px 0 rgba(255,255,255,.62); }
     .club-orbit-item.is-expanded .club-card { border-color: color-mix(in srgb, var(--club-color, #0ea5e9) 48%, var(--site-border)); background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--club-color, #0ea5e9) 28%, var(--club-surface, #fff)), transparent 62%), var(--club-surface, var(--site-surface)); box-shadow: 0 0 38px color-mix(in srgb, var(--club-color, #0ea5e9) 34%, transparent), 0 18px 48px color-mix(in srgb, var(--club-color, #0ea5e9) 26%, transparent), var(--site-shadow); }
+    .club-selection-ripple { position: absolute; z-index: 0; width: var(--ripple-size); height: var(--ripple-size); border-radius: 50%; pointer-events: none; background: radial-gradient(circle, color-mix(in srgb, var(--ripple-color) 28%, transparent) 0%, color-mix(in srgb, var(--ripple-color) 18%, transparent) 34%, transparent 72%); transform: translate(-50%, -50%) scale(.12); animation: club-selection-wave .82s cubic-bezier(.16, 1, .3, 1) forwards; }
+    @keyframes club-selection-wave { 0% { opacity: .9; transform: translate(-50%, -50%) scale(.12); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
     .club-card[data-club-theme="dark"] { --club-surface: #111827; --club-text: #e5e7eb; }
     .club-card[data-club-theme="light"], .club-card[data-club-theme="system"] { --club-surface: var(--site-surface); --club-text: var(--site-text); }
     @media (prefers-color-scheme: dark) {
       .club-card[data-club-theme="system"] { --club-surface: #111827; --club-text: #e5e7eb; }
     }
     .clubs-footer { border-top: 1px solid var(--site-border); }
+    @media (prefers-reduced-motion: reduce) { .club-orbit::before, .club-card, .club-orbit-item, .club-selection-ripple { animation: none; transition: none; } }
   </style>
 </head>
 <body data-site-mode="public">

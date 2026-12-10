@@ -186,11 +186,29 @@ clubOrbitList.addEventListener('focusout', (event) => {
   }
 });
 
+function showClubSelectionRipple(link, event) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const listRect = clubOrbitList.getBoundingClientRect();
+  const linkRect = link.getBoundingClientRect();
+  const x = event.clientX ? event.clientX - listRect.left : linkRect.left + linkRect.width / 2 - listRect.left;
+  const y = event.clientY ? event.clientY - listRect.top : linkRect.top + linkRect.height / 2 - listRect.top;
+  const ripple = document.createElement('span');
+  ripple.className = 'club-selection-ripple';
+  ripple.setAttribute('aria-hidden', 'true');
+  ripple.style.left = `${x}px`;
+  ripple.style.top = `${y}px`;
+  ripple.style.setProperty('--ripple-size', `${Math.max(listRect.width, listRect.height) * 1.5}px`);
+  ripple.style.setProperty('--ripple-color', link.style.getPropertyValue('--club-color'));
+  clubOrbitList.append(ripple);
+  ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+}
+
 clubOrbitList.addEventListener('click', (event) => {
   const link = event.target.closest('.club-orbit-item');
   if (!link || event.detail === 0 || !window.matchMedia('(hover: none)').matches) return;
   if (link.classList.contains('is-expanded')) return;
   event.preventDefault();
+  showClubSelectionRipple(link, event);
   setExpandedClub(link);
 });
 

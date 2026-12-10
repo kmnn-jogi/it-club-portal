@@ -19,6 +19,70 @@
   --site-section-space: 3rem;
 }
 
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: site-page-fade-out 0.22s ease both;
+}
+
+::view-transition-new(root) {
+  animation: site-page-fade-in 0.3s ease both;
+}
+
+@keyframes site-page-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes site-page-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@supports (transition-behavior: allow-discrete) {
+  :where(body *) {
+    transition: opacity 0.24s ease, display 0.24s allow-discrete;
+  }
+}
+
+.hidden,
+.is-hidden {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+@supports (transition-behavior: allow-discrete) {
+  .modal {
+    transition: opacity 0.24s ease, display 0.24s allow-discrete;
+  }
+
+  .modal:not(.is-active) {
+    opacity: 0;
+  }
+
+  .modal.is-active {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .modal.is-active {
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(body *) {
+    transition-duration: 0.01ms !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms;
+  }
+}
+
 html[data-site-theme="light"] {
   color-scheme: light;
   --bulma-scheme-main: #ffffff;
