@@ -75,6 +75,15 @@ export async function handlePlatformRequest(request, env, db, path, method) {
     return json(await getTenantOverview(db));
   }
 
+  if (path === '/platform/version' && method === 'GET') {
+    const commit = String(env.CF_PAGES_COMMIT_SHA || '');
+    return json({
+      version: commit ? commit.slice(0, 7) : 'local',
+      commit,
+      branch: env.CF_PAGES_BRANCH || 'unknown',
+    });
+  }
+
   const tenantSettingsMatch = path.match(/^\/platform\/tenants\/([a-f0-9-]+|default)\/settings$/i);
   if (tenantSettingsMatch && method === 'GET') {
     const tenant = await db.prepare(

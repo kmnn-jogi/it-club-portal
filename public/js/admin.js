@@ -2421,6 +2421,12 @@ async function loadSystemInfo() {
 
     const shaShort = info.cfPagesCommitSha || '不明';
     const shaFull = info.cfPagesCommitShaFull || '';
+    const versionBadge = document.getElementById('admin-build-version');
+    if (versionBadge) {
+      versionBadge.textContent = `Version ${shaShort}`;
+      versionBadge.title = `Git commit: ${shaFull || shaShort} / branch: ${info.cfPagesBranch || '不明'}`;
+      versionBadge.classList.remove('hidden');
+    }
 
     tbody.innerHTML = `
       <tr>

@@ -338,6 +338,7 @@ function setPlatformLoggedIn(loggedIn) {
 async function loadTenantOverview() {
   clearPlatformError();
   const data = await platformApi('/api/platform/tenants');
+  loadPlatformVersion();
   platformTenantsCache = data.tenants || [];
   document.getElementById('summary-clubs').textContent =
     `${data.summary?.active || 0} / ${data.summary?.total || 0}`;
@@ -446,6 +447,23 @@ async function loadTenantOverview() {
   await loadPlatformNotices();
   await loadPlatformMessages(false);
   if (currentPlatformPage === 'site-map') await loadPlatformSiteMap();
+}
+
+async function loadPlatformVersion() {
+  const badge = document.getElementById('platform-build-version');
+  if (!badge) return;
+  try {
+    const data = await platformApi('/api/platform/version');
+    badge.textContent = `Version ${data.version || 'unknown'}`;
+    badge.title = `Git commit: ${data.commit || 'unknown'} / branch: ${data.branch || 'unknown'}`;
+    badge.classList.remove('hidden', 'is-warning');
+    badge.classList.add('is-info', 'is-light');
+  } catch (error) {
+    badge.textContent = 'Version 取得失敗';
+    badge.title = error.message || '現在のバージョンを取得できませんでした。';
+    badge.classList.remove('hidden', 'is-info', 'is-light');
+    badge.classList.add('is-warning', 'is-light');
+  }
 }
 
 async function loadPlatformNotices() {
