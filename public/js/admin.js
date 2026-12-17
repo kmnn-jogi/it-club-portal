@@ -1242,8 +1242,9 @@ function switchAdminTab(tabId) {
     loadBioLinks();
   } else if (tabId === 'tab-forms') {
     loadAdminForms();
-  } else if (tabId === 'tab-settings') {
+  } else if (tabId === 'tab-calendar') {
     loadAdminCalendars();
+    loadCalendarPermissions();
   } else if (tabId === 'tab-blog') {
     loadAdminBlogData();
   } else if (tabId === 'tab-platform-messages') {
@@ -4592,21 +4593,102 @@ async function saveSiteGeneralSettings() {
 
 // ================= 複数カレンダー管理 =================
 let adminCalendarsCache = [];
+let adminCalendarWorkbook = null;
+let adminCalendarWorkbookPromise = Promise.resolve();
 
 function toggleCalSourceInputs() {
   const type = document.getElementById('cal-source-type')?.value || 'sheet';
-  document.getElementById('cal-sheet-fields')?.classList.toggle('hidden', type !== 'sheet');
+  const isSheet = type === 'sheet';
+  const isUpload = type === 'upload';
+  document.getElementById('cal-sheet-fields')?.classList.toggle('hidden', type === 'ical');
+  document.getElementById('cal-upload-fields')?.classList.toggle('hidden', !isUpload);
+  document.getElementById('cal-sheet-page')?.classList.toggle('hidden', isUpload);
+  document.getElementById('cal-upload-sheet-wrap')?.classList.toggle('hidden', !isUpload);
   const label = document.getElementById('cal-url-label');
   const input = document.getElementById('cal-url');
+  input?.closest('.field')?.classList.toggle('hidden', isUpload);
   if (label && input) {
     if (type === 'ical') {
       label.textContent = 'iCal（.ics / webcal）公開URL（必須）';
       input.placeholder = 'https://calendar.google.com/calendar/ical/.../basic.ics';
-    } else {
+    } else if (isSheet) {
       label.textContent = 'スプレッドシート URL（必須）';
       input.placeholder = 'https://docs.google.com/spreadsheets/d/...';
     }
   }
+}
+
+async function loadCalendarWorkbookFile() {
+  const file = document.getElementById('cal-workbook-file')?.files?.[0];
+  if (!file) return;
+  adminCalendarWorkbookPromise = (async () => {
+    if (!window.XLSX) throw new Error('Excel読み込みライブラリを利用できません。');
+    if (file.size > 8 * 1024 * 1024) throw new Error('Excelファイルは8MB以下にしてください。');
+    const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    if (workbook.SheetNames.length > 20) throw new Error('Excelのシート数は20以下にしてください。');
+    const sheets = workbook.SheetNames.map((name) => {
+      const sheet = workbook.Sheets[name];
+      if (sheet['!ref']) {
+        const range = XLSX.utils.decode_range(sheet['!ref']);
+        if (range.e.r >= 2000 || range.e.c >= 100) {
+          throw new Error('各シートは2,000行・100列以内にしてください。');
+        }
+      }
+      return {
+        name,
+        rows: XLSX.utils.sheet_to_json(sheet, {
+          header: 1,
+          raw: false,
+          defval: '',
+          blankrows: true,
+        }).map((row) => row.map((cell) => String(cell ?? ''))),
+      };
+    });
+    const parsedWorkbook = { sheets };
+    if (new Blob([JSON.stringify(parsedWorkbook)]).size > 500 * 1024) {
+      throw new Error('Excel内のデータ量が多すぎます。500KB相当以下にしてください。');
+    }
+    adminCalendarWorkbook = parsedWorkbook;
+    const select = document.getElementById('cal-upload-sheet');
+    select.innerHTML = sheets.map((sheet) => `<option value="${escapeHtml(sheet.name)}">${escapeHtml(sheet.name)}</option>`).join('');
+    document.getElementById('cal-sheet-page').value = sheets.length ? '1' : '';
+  })();
+  try {
+    await adminCalendarWorkbookPromise;
+    showToast('Excelファイルを読み込みました', 'success');
+  } catch (error) {
+    adminCalendarWorkbook = null;
+    adminCalendarWorkbookPromise = Promise.resolve();
+    showToast(error.message || 'Excelファイルを読み込めませんでした', 'error');
+  }
+}
+
+async function loadCalendarPermissions() {
+  const res = await memberFetch('/api/admin/calendar-permissions');
+  if (!res.ok) {
+    showToast('カレンダー権限の読み込みに失敗しました', 'error');
+    return;
+  }
+  const data = await res.json();
+  document.getElementById('calendar-member-event-edit').checked = Boolean(data.member_schedule_edit);
+  document.getElementById('calendar-member-workbook-edit').checked = Boolean(data.member_workbook_edit);
+}
+
+async function saveCalendarPermissions() {
+  const res = await memberFetch('/api/admin/calendar-permissions', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      member_schedule_edit: document.getElementById('calendar-member-event-edit').checked,
+      member_workbook_edit: document.getElementById('calendar-member-workbook-edit').checked,
+    }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    showToast(data.message || '権限設定を保存できませんでした', 'error');
+    return;
+  }
+  showToast('カレンダー権限を保存しました', 'success');
 }
 
 function addCalExtraColumnRow(label = '', range = '') {
@@ -4650,11 +4732,11 @@ async function loadAdminCalendars() {
         <div class="level-left">
           <div>
             <p class="has-text-weight-bold">
-              <span class="tag is-light mr-1">${c.source_type === 'ical' ? 'iCal' : 'シート'}</span>
+              <span class="tag is-light mr-1">${c.source_type === 'ical' ? 'iCal' : c.source_type === 'upload' ? 'Excel' : 'シート'}</span>
               ${Number(c.is_active) === 1 ? '<span class="tag is-success is-light mr-1">有効</span>' : '<span class="tag is-light mr-1">無効</span>'}
               ${escapeHtml(c.name)}
             </p>
-            <p class="is-size-7 has-text-grey">${escapeHtml(c.url)}</p>
+            ${c.source_type === 'upload' ? '' : `<p class="is-size-7 has-text-grey">${escapeHtml(c.url)}</p>`}
           </div>
         </div>
         <div class="level-right buttons">
@@ -4666,9 +4748,10 @@ async function loadAdminCalendars() {
     .join('');
 }
 
-function startEditCalendar(id) {
+async function startEditCalendar(id) {
   const c = adminCalendarsCache.find((item) => item.id === id);
   if (!c) return;
+  adminCalendarWorkbook = null;
   document.getElementById('cal-edit-id').value = c.id;
   document.getElementById('cal-name').value = c.name;
   document.getElementById('cal-source-type').value = c.source_type || 'sheet';
@@ -4689,11 +4772,37 @@ function startEditCalendar(id) {
   } catch (_) {}
 
   toggleCalSourceInputs();
+  if (c.source_type === 'upload') {
+    const workbookResponse = await memberFetch('/api/schedule/workbooks');
+    if (!workbookResponse.ok) {
+      showToast('Excelデータの読み込みに失敗しました', 'error');
+      resetCalendarEditor();
+      return;
+    }
+    const workbookData = await workbookResponse.json();
+    const saved = workbookData.workbooks?.find((item) => Number(item.id) === Number(c.id));
+    try {
+      adminCalendarWorkbook = saved?.workbook ? JSON.parse(saved.workbook) : null;
+    } catch (_) {
+      adminCalendarWorkbook = null;
+    }
+    if (!adminCalendarWorkbook?.sheets?.length) {
+      showToast('Excelデータが見つからないため編集できません', 'error');
+      resetCalendarEditor();
+      return;
+    }
+    document.getElementById('cal-upload-sheet').innerHTML = adminCalendarWorkbook.sheets
+      .map((sheet) => `<option value="${escapeHtml(sheet.name)}">${escapeHtml(sheet.name)}</option>`).join('');
+    document.getElementById('cal-upload-sheet').value = c.sheet_page || adminCalendarWorkbook.sheets[0].name;
+  }
   document.getElementById('cal-submit-label').textContent = 'カレンダーを更新する';
   document.getElementById('btn-cancel-cal-edit').classList.remove('hidden');
 }
 
 function resetCalendarEditor() {
+  adminCalendarWorkbook = null;
+  adminCalendarWorkbookPromise = Promise.resolve();
+  document.getElementById('cal-workbook-file').value = '';
   document.getElementById('cal-edit-id').value = '';
   document.getElementById('cal-name').value = '';
   document.getElementById('cal-source-type').value = 'sheet';
@@ -4712,7 +4821,9 @@ function resetCalendarEditor() {
 }
 
 async function saveAdminCalendar() {
+  await adminCalendarWorkbookPromise;
   const editId = document.getElementById('cal-edit-id').value;
+  const sourceType = document.getElementById('cal-source-type').value;
   const extra_columns = Array.from(document.querySelectorAll('.cal-extra-row'))
     .map((row) => ({
       label: row.querySelector('.cal-extra-label').value.trim(),
@@ -4722,10 +4833,12 @@ async function saveAdminCalendar() {
 
   const payload = {
     name: document.getElementById('cal-name').value.trim(),
-    source_type: document.getElementById('cal-source-type').value,
+    source_type: sourceType,
     color: document.getElementById('cal-color').value,
-    url: document.getElementById('cal-url').value.trim(),
-    sheet_page: document.getElementById('cal-sheet-page').value.trim(),
+    url: sourceType === 'upload' ? 'uploaded' : document.getElementById('cal-url').value.trim(),
+    sheet_page: sourceType === 'upload'
+      ? document.getElementById('cal-upload-sheet').value
+      : document.getElementById('cal-sheet-page').value.trim(),
     date_range: document.getElementById('cal-date-range').value.trim() || 'A2:A100',
     time_range: document.getElementById('cal-time-range').value.trim() || 'B2:B100',
     extra_columns,
@@ -4733,9 +4846,12 @@ async function saveAdminCalendar() {
     filter_keywords: document.getElementById('cal-filter-keywords').value.trim(),
     is_active: document.getElementById('cal-is-active').checked ? 1 : 0,
   };
+  if (adminCalendarWorkbook) payload.workbook_data = adminCalendarWorkbook;
 
-  if (!payload.name || !payload.url) {
-    showToast('カレンダー名とURLを入力してください', 'error');
+  const existingCalendar = adminCalendarsCache.find((item) => Number(item.id) === Number(editId));
+  if (!payload.name || (sourceType !== 'upload' && !payload.url) ||
+      (sourceType === 'upload' && !adminCalendarWorkbook && existingCalendar?.source_type !== 'upload')) {
+    showToast(sourceType === 'upload' ? 'カレンダー名とExcelファイルを入力してください' : 'カレンダー名とURLを入力してください', 'error');
     return;
   }
 

@@ -1585,11 +1585,20 @@
               </button>
             </li>
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-settings" data-group="サイト共通設定"
-                data-label="活動予定・Drive設定" onclick="switchAdminTab('tab-settings')">
+              <button type="button" class="admin-sidebar-item" data-tab="tab-calendar" data-group="サイト共通設定"
+                data-label="カレンダー管理" onclick="switchAdminTab('tab-calendar')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-regular fa-calendar-days"></i></span>
-                  <span>活動予定・Drive設定</span>
+                  <span>カレンダー管理</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-settings" data-group="サイト共通設定"
+                data-label="共有ドライブ設定" onclick="switchAdminTab('tab-settings')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-brands fa-google-drive"></i></span>
+                  <span>共有ドライブ設定</span>
                 </span>
               </button>
             </li>
@@ -3564,16 +3573,32 @@
             </div>
           </div>
 
-          <!-- タブ4: 活動予定・Drive設定 -->
-          <div id="tab-settings" class="admin-tab-pane hidden">
+          <!-- カレンダー管理 -->
+          <div id="tab-calendar" class="admin-tab-pane hidden">
+            <div class="box mb-5">
+              <h3 class="title is-5 mb-3">部員のカレンダー編集権限</h3>
+              <div class="field">
+                <label class="checkbox">
+                  <input id="calendar-member-event-edit" type="checkbox" />
+                  部員が予定を追加・編集できる
+                </label>
+              </div>
+              <div class="field">
+                <label class="checkbox">
+                  <input id="calendar-member-workbook-edit" type="checkbox" />
+                  部員がアップロードしたExcelをサイト内で編集できる
+                </label>
+              </div>
+              <button type="button" class="button is-info is-light" onclick="saveCalendarPermissions()">権限設定を保存</button>
+            </div>
             <!-- 複数カレンダー（スプレッドシート＋iCal）管理 -->
             <div class="box mb-5">
               <h3 class="title is-4 mb-2">
                 <span class="icon has-text-info mr-1"><i class="fa-regular fa-calendar-plus"></i></span>
-                複数カレンダー連携管理（スプレッドシート・Google/iCloudカレンダー）
+                カレンダー連携管理
               </h3>
               <p class="is-size-7 has-text-grey mb-4">
-                複数のGoogleスプレッドシートやiCal（.ics）URLを同時に登録し、活動予定ページで色分け統合表示できます。
+                Googleスプレッドシート・iCal・Excelファイルを登録できます。部内予定の追加や繰り返し設定は活動予定ページから行えます。
               </p>
 
               <input type="hidden" id="cal-edit-id" value="" />
@@ -3591,6 +3616,7 @@
                       <select id="cal-source-type" onchange="toggleCalSourceInputs()">
                         <option value="sheet">Google スプレッドシート</option>
                         <option value="ical">Google / iCloud カレンダー（iCal URL）</option>
+                        <option value="upload">Excelファイルをアップロード</option>
                       </select>
                     </div>
                   </div>
@@ -3611,11 +3637,20 @@
 
               <!-- スプレッドシート専用詳細設定 -->
               <div id="cal-sheet-fields" data-adv>
+                <div id="cal-upload-fields" class="field hidden">
+                  <label class="label">Excelファイル（.xlsx / .xls）</label>
+                  <input id="cal-workbook-file" class="input" type="file" accept=".xlsx,.xls"
+                    onchange="loadCalendarWorkbookFile()" />
+                  <p class="help">セルの内容をデータベースに保存します。1ファイル500KB相当まで、20シート・1シート2,000行まで。</p>
+                </div>
                 <div class="columns">
                   <div class="column is-4">
                     <div class="field">
                       <label class="label">シート番号 または シート名</label>
                       <input id="cal-sheet-page" class="input" type="text" placeholder="例：1 または 12月予定" />
+                      <div class="select is-fullwidth hidden" id="cal-upload-sheet-wrap">
+                        <select id="cal-upload-sheet"></select>
+                      </div>
                     </div>
                   </div>
                   <div class="column is-4">
@@ -3690,7 +3725,9 @@
               <h4 class="title is-5 mb-2">登録済みカレンダー一覧</h4>
               <div id="admin-calendars-list"></div>
             </div>
+          </div>
 
+          <div id="tab-settings" class="admin-tab-pane hidden">
             <div class="box">
               <h3 class="title is-4">共有ドライブ設定</h3>
               <hr />

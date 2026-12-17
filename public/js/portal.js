@@ -676,6 +676,11 @@ async function submitDriveRequest() {
 let allSchedules = [];
 let calendarMetas = []; // [{ name, color }]
 let visibleCalendarNames = new Set();
+let canManageScheduleEvents = false;
+let canEditScheduleWorkbooks = false;
+let scheduleWorkbooks = [];
+let selectedScheduleWorkbook = null;
+let scheduleWorkbookPage = 0;
 
 let currentCalYear = new Date().getFullYear();
 let currentCalMonth = new Date().getMonth(); // 0-11
@@ -865,6 +870,14 @@ async function loadFullSchedule(scheduleDataPromise) {
       memberFetch('/api/schedule?all=1').then((res) => res.json()));
     if (data.error) throw data.error;
     allSchedules = Array.isArray(data.schedules) ? data.schedules : [];
+    canManageScheduleEvents = Boolean(data.permissions?.canManageEvents);
+    canEditScheduleWorkbooks = Boolean(data.permissions?.canEditWorkbooks);
+    document.getElementById('schedule-add-event-button')?.classList.toggle('hidden', !canManageScheduleEvents);
+    try {
+      await loadScheduleWorkbooks();
+    } catch (error) {
+      showToast(error.message || '共有Excelの読み込みに失敗しました', 'error');
+    }
 
     const now = new Date();
     currentCalYear = now.getFullYear();
@@ -879,6 +892,237 @@ async function loadFullSchedule(scheduleDataPromise) {
     if (listContainer) listContainer.innerHTML = `<div class="column is-12">${errHtml}</div>`;
   }
 }
+
+async function loadScheduleWorkbooks() {
+  const section = document.getElementById('schedule-workbook-editor');
+  if (!section || !canEditScheduleWorkbooks) {
+    section?.classList.add('hidden');
+    return;
+  }
+  const response = await memberFetch('/api/schedule/workbooks');
+  if (!response.ok) {
+    throw new Error('共有Excelの読み込みに失敗しました。');
+  }
+  const data = await response.json();
+  scheduleWorkbooks = (data.workbooks || []).map((item) => {
+    let workbook = null;
+    try {
+      workbook = JSON.parse(item.workbook || '{}');
+    } catch (_) {}
+    return { id: Number(item.id), name: String(item.name || ''), workbook };
+  }).filter((item) => item.workbook?.sheets?.length);
+  section.classList.toggle('hidden', scheduleWorkbooks.length === 0);
+  const select = document.getElementById('schedule-workbook-select');
+  select.innerHTML = scheduleWorkbooks
+    .map((item) => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join('');
+  if (scheduleWorkbooks.length) {
+    await selectScheduleWorkbook(String(scheduleWorkbooks[0].id));
+  }
+}
+
+async function selectScheduleWorkbook(id) {
+  selectedScheduleWorkbook = scheduleWorkbooks.find((item) => item.id === Number(id)) || null;
+  scheduleWorkbookPage = 0;
+  const sheetSelect = document.getElementById('schedule-workbook-sheet');
+  if (!selectedScheduleWorkbook) {
+    sheetSelect.innerHTML = '';
+    document.getElementById('schedule-workbook-grid').innerHTML = '';
+    return;
+  }
+  sheetSelect.innerHTML = selectedScheduleWorkbook.workbook.sheets
+    .map((sheet, index) => `<option value="${index}">${escapeHtml(sheet.name)}</option>`).join('');
+  renderScheduleWorkbookGrid();
+}
+
+function renderScheduleWorkbookGrid() {
+  const host = document.getElementById('schedule-workbook-grid');
+  if (!host || !selectedScheduleWorkbook) return;
+  const sheetIndex = Number(document.getElementById('schedule-workbook-sheet').value || 0);
+  const sheet = selectedScheduleWorkbook.workbook.sheets[sheetIndex];
+  if (!sheet) return;
+  const rows = sheet.rows;
+  const pageSize = 100;
+  const start = scheduleWorkbookPage * pageSize;
+  const end = Math.min(rows.length, start + pageSize);
+  const colCount = Math.max(1, ...rows.slice(start, end).map((row) => row.length));
+  const header = Array.from({ length: colCount }, (_, index) => {
+    let value = '';
+    for (let n = index + 1; n; n = Math.floor((n - 1) / 26)) {
+      value = String.fromCharCode(65 + ((n - 1) % 26)) + value;
+    }
+    return `<th>${value}</th>`;
+  }).join('');
+  const body = rows.slice(start, end).map((row, rowIndex) => {
+    const cells = Array.from({ length: colCount }, (_, colIndex) =>
+      `<td contenteditable="true" spellcheck="false" data-row="${start + rowIndex}" data-col="${colIndex}" oninput="updateScheduleWorkbookCell(this)">${escapeHtml(row[colIndex] ?? '')}</td>`
+    ).join('');
+    return `<tr><th>${start + rowIndex + 1}</th>${cells}</tr>`;
+  }).join('');
+  host.innerHTML = `
+    <table class="table is-bordered is-striped is-narrow is-hoverable is-fullwidth">
+      <thead><tr><th>#</th>${header}</tr></thead><tbody>${body}</tbody>
+    </table>`;
+  document.getElementById('schedule-workbook-page-label').textContent =
+    rows.length ? `${start + 1}–${end}行 / ${rows.length}行` : '空のシート';
+}
+
+function updateScheduleWorkbookCell(cell) {
+  const sheetIndex = Number(document.getElementById('schedule-workbook-sheet').value || 0);
+  const rowIndex = Number(cell.dataset.row);
+  const colIndex = Number(cell.dataset.col);
+  const rows = selectedScheduleWorkbook?.workbook?.sheets?.[sheetIndex]?.rows;
+  if (!rows) return;
+  while (rows.length <= rowIndex) rows.push([]);
+  while (rows[rowIndex].length <= colIndex) rows[rowIndex].push('');
+  rows[rowIndex][colIndex] = cell.textContent || '';
+}
+window.updateScheduleWorkbookCell = updateScheduleWorkbookCell;
+
+function changeWorkbookPage(direction) {
+  const sheetIndex = Number(document.getElementById('schedule-workbook-sheet').value || 0);
+  const rowCount = selectedScheduleWorkbook?.workbook?.sheets?.[sheetIndex]?.rows?.length || 0;
+  const maxPage = Math.max(0, Math.ceil(rowCount / 100) - 1);
+  scheduleWorkbookPage = Math.max(0, Math.min(maxPage, scheduleWorkbookPage + direction));
+  renderScheduleWorkbookGrid();
+}
+window.changeWorkbookPage = changeWorkbookPage;
+
+function addScheduleWorkbookRow() {
+  const sheetIndex = Number(document.getElementById('schedule-workbook-sheet').value || 0);
+  const sheet = selectedScheduleWorkbook?.workbook?.sheets?.[sheetIndex];
+  if (!sheet || sheet.rows.length >= 2000) {
+    showToast('このシートにはこれ以上行を追加できません', 'error');
+    return;
+  }
+  const columns = Math.max(1, ...sheet.rows.map((row) => row.length));
+  sheet.rows.push(Array(columns).fill(''));
+  scheduleWorkbookPage = Math.floor((sheet.rows.length - 1) / 100);
+  renderScheduleWorkbookGrid();
+}
+window.addScheduleWorkbookRow = addScheduleWorkbookRow;
+
+function addScheduleWorkbookColumn() {
+  const sheetIndex = Number(document.getElementById('schedule-workbook-sheet').value || 0);
+  const sheet = selectedScheduleWorkbook?.workbook?.sheets?.[sheetIndex];
+  if (!sheet) return;
+  if (sheet.rows.some((row) => row.length >= 100)) {
+    showToast('このシートにはこれ以上列を追加できません', 'error');
+    return;
+  }
+  sheet.rows.forEach((row) => row.push(''));
+  renderScheduleWorkbookGrid();
+}
+window.addScheduleWorkbookColumn = addScheduleWorkbookColumn;
+
+async function saveScheduleWorkbook() {
+  if (!selectedScheduleWorkbook) return;
+  const response = await memberFetch(`/api/schedule/workbooks/${selectedScheduleWorkbook.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ workbook_data: JSON.stringify(selectedScheduleWorkbook.workbook) }),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    showToast(data.message || 'Excelの保存に失敗しました', 'error');
+    return;
+  }
+  showToast('Excelの変更を保存しました', 'success');
+  await loadFullSchedule(memberFetch('/api/schedule?all=1').then((res) => res.json()));
+}
+window.saveScheduleWorkbook = saveScheduleWorkbook;
+
+function downloadScheduleWorkbook() {
+  if (!selectedScheduleWorkbook || !window.XLSX) {
+    showToast('Excelの書き出し機能を利用できません', 'error');
+    return;
+  }
+  const workbook = XLSX.utils.book_new();
+  selectedScheduleWorkbook.workbook.sheets.forEach((sheet) => {
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.aoa_to_sheet(sheet.rows),
+      String(sheet.name || 'Sheet').slice(0, 31)
+    );
+  });
+  const filename = `${selectedScheduleWorkbook.name.replace(/[\\/:*?"<>|]/g, '_')}.xlsx`;
+  XLSX.writeFile(workbook, filename);
+}
+window.downloadScheduleWorkbook = downloadScheduleWorkbook;
+
+function toggleScheduleRecurrence() {
+  const recurring = document.getElementById('schedule-event-recurrence').value !== 'none';
+  document.getElementById('schedule-event-until-wrap').classList.toggle('hidden', !recurring);
+}
+window.toggleScheduleRecurrence = toggleScheduleRecurrence;
+
+function openScheduleEventEditor(eventId = null) {
+  if (!canManageScheduleEvents) return;
+  const event = eventId
+    ? allSchedules.find((item) => Number(item.editableEventId) === Number(eventId))
+    : null;
+  document.getElementById('schedule-event-id').value = eventId || '';
+  document.getElementById('schedule-event-modal-title').textContent = event ? '予定を編集' : '予定を追加';
+  document.getElementById('schedule-event-title').value = event?.eventTitle || '';
+  const defaultStart = new Date();
+  defaultStart.setMinutes(0, 0, 0);
+  defaultStart.setHours(defaultStart.getHours() + 1);
+  document.getElementById('schedule-event-start').value =
+    event?.startAt || `${formatLocalIso(defaultStart)}T${String(defaultStart.getHours()).padStart(2, '0')}:00`;
+  document.getElementById('schedule-event-end').value = event?.endAt || '';
+  document.getElementById('schedule-event-recurrence').value = event?.recurrence || 'none';
+  document.getElementById('schedule-event-until').value = event?.recurrenceUntil || '';
+  document.getElementById('schedule-event-color').value = event?.color || '#0ea5e9';
+  document.getElementById('schedule-event-description').value =
+    event?.extras?.find((extra) => extra.label === '詳細')?.value || '';
+  toggleScheduleRecurrence();
+  openModal('schedule-event-modal');
+}
+window.openScheduleEventEditor = openScheduleEventEditor;
+
+async function saveScheduleEvent() {
+  const id = document.getElementById('schedule-event-id').value;
+  const recurrence = document.getElementById('schedule-event-recurrence').value;
+  const payload = {
+    title: document.getElementById('schedule-event-title').value.trim(),
+    start_at: document.getElementById('schedule-event-start').value,
+    end_at: document.getElementById('schedule-event-end').value,
+    recurrence,
+    recurrence_until: recurrence === 'none' ? '' : document.getElementById('schedule-event-until').value,
+    color: document.getElementById('schedule-event-color').value,
+    description: document.getElementById('schedule-event-description').value.trim(),
+  };
+  if (!payload.title || !payload.start_at || (recurrence !== 'none' && !payload.recurrence_until)) {
+    showToast('予定名・開始日時・繰り返し終了日を入力してください', 'error');
+    return;
+  }
+  const response = await memberFetch(id ? `/api/schedule/events/${id}` : '/api/schedule/events', {
+    method: id ? 'PUT' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    showToast(data.message || '予定を保存できませんでした', 'error');
+    return;
+  }
+  closeModal('schedule-event-modal');
+  showToast(id ? '予定を更新しました' : '予定を追加しました', 'success');
+  await loadFullSchedule(memberFetch('/api/schedule?all=1').then((res) => res.json()));
+}
+window.saveScheduleEvent = saveScheduleEvent;
+
+async function deleteScheduleEvent(id) {
+  if (!canManageScheduleEvents || !confirm('この予定と繰り返し予定をすべて削除しますか？')) return;
+  const response = await memberFetch(`/api/schedule/events/${id}`, { method: 'DELETE' });
+  if (!response.ok) {
+    showToast('予定の削除に失敗しました', 'error');
+    return;
+  }
+  closeModal('schedule-detail-modal');
+  showToast('予定を削除しました', 'success');
+  await loadFullSchedule(memberFetch('/api/schedule?all=1').then((res) => res.json()));
+}
+window.deleteScheduleEvent = deleteScheduleEvent;
 
 function openScheduleDateFromQuery() {
   const iso = new URLSearchParams(window.location.search).get('date') || '';
@@ -1378,6 +1622,14 @@ function openScheduleDayDetail(isoDate) {
             ${
               extrasHtml
                 ? `<div class="schedule-extra-list">${extrasHtml}</div>`
+                : ''
+            }
+            ${
+              canManageScheduleEvents && ev.editableEventId
+                ? `<div class="buttons mt-3 mb-0">
+                    <button type="button" class="button is-small is-info is-light" onclick="openScheduleEventEditor(${Number(ev.editableEventId)})">編集</button>
+                    <button type="button" class="button is-small is-danger is-light" onclick="deleteScheduleEvent(${Number(ev.editableEventId)})">削除</button>
+                  </div>`
                 : ''
             }
           </div>

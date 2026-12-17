@@ -13,6 +13,7 @@ export const TENANT_DATA_TABLES = [
   'sns_links',
   'bio_links',
   'calendar_sources',
+  'calendar_events',
   'surveys',
   'blog_media',
   'blog_posts',

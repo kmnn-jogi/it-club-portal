@@ -39,6 +39,27 @@ function parseA1Range(rangeStr, defaultCol = 0, defaultStart = 1, defaultEnd = 9
   return { col, startRow, endRow };
 }
 
+function isValidScheduleDateTime(value) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 16) === value;
+}
+
+function isValidScheduleDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function isValidRecurrenceEnd(startAt, recurrenceUntil) {
+  if (!isValidScheduleDate(recurrenceUntil)) return false;
+  const start = new Date(`${startAt}:00Z`);
+  const maxEnd = new Date(start);
+  maxEnd.setUTCFullYear(maxEnd.getUTCFullYear() + 3);
+  return recurrenceUntil >= startAt.slice(0, 10) &&
+    recurrenceUntil <= maxEnd.toISOString().slice(0, 10);
+}
+
 function parseCSVLine(line) {
   const result = [];
   let cur = '';
@@ -61,6 +82,10 @@ function parseCSVLine(line) {
   }
   result.push(cur.trim());
   return result;
+}
+
+function utf8ByteLength(value) {
+  return new TextEncoder().encode(value).length;
 }
 
 function unfoldIcalLines(icsText) {
@@ -220,9 +245,30 @@ async function initializeSchema(db) {
       filter_keywords TEXT DEFAULT '',
       is_active INTEGER DEFAULT 1,
       sort_order INTEGER DEFAULT 0,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      workbook_data TEXT DEFAULT ''
     )`
       ).run();
+
+      await db.prepare(
+    `CREATE TABLE IF NOT EXISTS calendar_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      description TEXT DEFAULT '',
+      start_at TEXT NOT NULL,
+      end_at TEXT DEFAULT '',
+      recurrence TEXT DEFAULT 'none',
+      recurrence_until TEXT DEFAULT '',
+      color TEXT DEFAULT '#0ea5e9',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`
+      ).run();
+
+      const calendarColumns = await db.prepare('PRAGMA table_info(calendar_sources)').all();
+      if (!(calendarColumns.results || []).some((column) => column.name === 'workbook_data')) {
+        await db.prepare("ALTER TABLE calendar_sources ADD COLUMN workbook_data TEXT DEFAULT ''").run();
+      }
 
       await db.prepare(
     `CREATE TABLE IF NOT EXISTS surveys (
@@ -1227,7 +1273,9 @@ export async function onRequest(context) {
         const tablesRes = await env.DB.prepare(
           "SELECT name FROM sqlite_master WHERE type='table' AND (name LIKE '%calendar%' OR name LIKE '%schedule%')"
         ).all();
-        const tableNames = (tablesRes.results || []).map((r) => r.name);
+        const tableNames = (tablesRes.results || [])
+          .map((r) => r.name)
+          .filter((name) => name !== 'calendar_events');
 
         for (const tName of tableNames) {
           if (!/^[a-zA-Z0-9_]+$/.test(tName)) continue;
@@ -1259,10 +1307,6 @@ export async function onRequest(context) {
             filter_keywords: settings.sheet_filter_keywords || '',
           },
         ];
-      }
-
-      if (calendars.length === 0) {
-        return json({ schedules: [], debug: { detectedTable, calendarCount: 0 } });
       }
 
       const nowJst = new Date(Date.now() + 9 * 60 * 60 * 1000);
@@ -1371,37 +1415,58 @@ export async function onRequest(context) {
 
           // (B) Google スプレッドシート
           try {
-            const match = rawUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
-            if (!match) {
-              debugLogs.push({ calName, isIcal: false, error: 'invalid_sheet_url', rawUrl });
-              return;
-            }
-
-            const spreadsheetId = match[1];
-            const sheetPage = String(cal.sheet_page || cal.page || '').trim();
-
-            let csvUrl = '';
-            if (sheetPage !== '') {
-              if (/^\d+$/.test(sheetPage)) {
-                const sheetIndex = Math.max(0, parseInt(sheetPage, 10) - 1);
-                csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${sheetIndex}`;
-              } else {
-                csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetPage)}`;
+            let rows = [];
+            if (rawType === 'upload') {
+              let workbook;
+              try {
+                workbook = JSON.parse(cal.workbook_data || '{}');
+              } catch (_) {
+                workbook = {};
+              }
+              const sheets = Array.isArray(workbook.sheets) ? workbook.sheets : [];
+              const requestedSheet = String(cal.sheet_page || '').trim();
+              const selectedSheet = /^\d+$/.test(requestedSheet)
+                ? sheets[Math.max(0, Number(requestedSheet) - 1)]
+                : sheets.find((sheet) => sheet.name === requestedSheet) || sheets[0];
+              rows = Array.isArray(selectedSheet?.rows) ? selectedSheet.rows : [];
+              rows = rows.map((row) => (Array.isArray(row) ? row.map((cell) => String(cell ?? '')) : []));
+              if (!rows.length) {
+                debugLogs.push({ calName, isUpload: true, error: 'empty_workbook' });
+                return;
               }
             } else {
-              const gidMatch = rawUrl.match(/[?&#]gid=(\d+)/);
-              const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : '';
-              csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv${gidParam}`;
-            }
+              const match = rawUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
+              if (!match) {
+                debugLogs.push({ calName, isIcal: false, error: 'invalid_sheet_url', rawUrl });
+                return;
+              }
 
-            const csvRes = await fetch(csvUrl);
-            if (!csvRes.ok) {
-              debugLogs.push({ calName, isIcal: false, status: csvRes.status, csvUrl });
-              return;
-            }
+              const spreadsheetId = match[1];
+              const sheetPage = String(cal.sheet_page || cal.page || '').trim();
 
-            const csvText = await csvRes.text();
-            const rows = csvText.split(/\r?\n/).map(parseCSVLine);
+              let csvUrl = '';
+              if (sheetPage !== '') {
+                if (/^\d+$/.test(sheetPage)) {
+                  const sheetIndex = Math.max(0, parseInt(sheetPage, 10) - 1);
+                  csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${sheetIndex}`;
+                } else {
+                  csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetPage)}`;
+                }
+              } else {
+                const gidMatch = rawUrl.match(/[?&#]gid=(\d+)/);
+                const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : '';
+                csvUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv${gidParam}`;
+              }
+
+              const csvRes = await fetch(csvUrl);
+              if (!csvRes.ok) {
+                debugLogs.push({ calName, isIcal: false, status: csvRes.status, csvUrl });
+                return;
+              }
+
+              const csvText = await csvRes.text();
+              rows = csvText.split(/\r?\n/).map(parseCSVLine);
+            }
 
             const dateRange = parseA1Range(cal.date_range || cal.sheet_date_range || 'A2:A100', 0, 1, 99);
             const timeRange = parseA1Range(cal.time_range || cal.sheet_time_range || 'B2:B100', 1, 1, 99);
@@ -1474,10 +1539,113 @@ export async function onRequest(context) {
         })
       );
 
+      const eventRows = await env.DB.prepare(
+        'SELECT id, title, description, start_at, end_at, recurrence, recurrence_until, color FROM calendar_events ORDER BY start_at ASC, id ASC'
+      ).all();
+      const recurrenceWindowStart = new Date(todayStart.getTime() - 365 * 86400000);
+      const recurrenceWindowEnd = new Date(todayStart);
+      recurrenceWindowEnd.setUTCFullYear(recurrenceWindowEnd.getUTCFullYear() + 3);
+      for (const event of eventRows.results || []) {
+        const start = new Date(String(event.start_at || '').replace(' ', 'T') + (String(event.start_at || '').length === 16 ? ':00Z' : 'Z'));
+        if (Number.isNaN(start.getTime())) continue;
+        const end = event.end_at
+          ? new Date(String(event.end_at).replace(' ', 'T') + (String(event.end_at).length === 16 ? ':00Z' : 'Z'))
+          : null;
+        const until = event.recurrence_until ? new Date(`${event.recurrence_until}T23:59:59Z`) : start;
+        const recurrence = ['daily', 'weekly', 'monthly', 'yearly'].includes(event.recurrence)
+          ? event.recurrence
+          : 'none';
+        const getOccurrence = (index) => {
+          const date = new Date(start);
+          if (recurrence === 'daily') date.setUTCDate(start.getUTCDate() + index);
+          if (recurrence === 'weekly') date.setUTCDate(start.getUTCDate() + index * 7);
+          if (recurrence === 'monthly') {
+            const monthIndex = start.getUTCFullYear() * 12 + start.getUTCMonth() + index;
+            const year = Math.floor(monthIndex / 12);
+            const month = monthIndex % 12;
+            const day = Math.min(start.getUTCDate(), new Date(Date.UTC(year, month + 1, 0)).getUTCDate());
+            date.setUTCFullYear(year, month, day);
+          }
+          if (recurrence === 'yearly') {
+            const year = start.getUTCFullYear() + index;
+            const day = Math.min(
+              start.getUTCDate(),
+              new Date(Date.UTC(year, start.getUTCMonth() + 1, 0)).getUTCDate()
+            );
+            date.setUTCFullYear(year, start.getUTCMonth(), day);
+          }
+          return date;
+        };
+        let occurrenceIndex = 0;
+        let occurrence;
+        if (recurrence !== 'none' && start < recurrenceWindowStart) {
+          const elapsedDays = Math.floor((recurrenceWindowStart - start) / 86400000);
+          if (recurrence === 'daily') occurrenceIndex = elapsedDays;
+          if (recurrence === 'weekly') occurrenceIndex = Math.floor(elapsedDays / 7);
+          if (recurrence === 'monthly') {
+            occurrenceIndex = Math.max(
+              0,
+              (recurrenceWindowStart.getUTCFullYear() - start.getUTCFullYear()) * 12 +
+                recurrenceWindowStart.getUTCMonth() - start.getUTCMonth()
+            );
+          }
+          if (recurrence === 'yearly') {
+            occurrenceIndex = Math.max(0, recurrenceWindowStart.getUTCFullYear() - start.getUTCFullYear());
+          }
+          occurrence = getOccurrence(occurrenceIndex);
+          while (occurrence < recurrenceWindowStart) {
+            occurrenceIndex++;
+            occurrence = getOccurrence(occurrenceIndex);
+          }
+        } else {
+          occurrence = new Date(start);
+        }
+        let count = 0;
+        while (occurrence <= until && occurrence <= recurrenceWindowEnd && count < 1500) {
+          if (recurrence === 'none' || occurrence >= recurrenceWindowStart) {
+            const isoDate = toIsoDate(occurrence);
+            const pad = (value) => String(value).padStart(2, '0');
+            const time = `${pad(occurrence.getUTCHours())}:${pad(occurrence.getUTCMinutes())}`;
+            const endTime = end
+              ? `${pad(end.getUTCHours())}:${pad(end.getUTCMinutes())}`
+              : '';
+            allSchedules.push({
+              calendarName: '部内予定',
+              title: event.title,
+              color: event.color || '#0ea5e9',
+              isoDate,
+              date: `${occurrence.getUTCFullYear()}/${occurrence.getUTCMonth() + 1}/${occurrence.getUTCDate()}`,
+              time: endTime ? `${time} - ${endTime}` : time,
+              extras: [
+                { label: '予定', value: event.title },
+                ...(event.description ? [{ label: '詳細', value: event.description }] : []),
+              ],
+              editableEventId: event.id,
+              eventTitle: event.title,
+              startAt: String(event.start_at || ''),
+              endAt: String(event.end_at || ''),
+              recurrence,
+              recurrenceUntil: event.recurrence_until || '',
+            });
+          }
+          if (recurrence === 'none') break;
+          occurrenceIndex++;
+          occurrence = getOccurrence(occurrenceIndex);
+          count++;
+        }
+      }
+
       allSchedules.sort((a, b) => (a.isoDate || '9999-99-99').localeCompare(b.isoDate || '9999-99-99'));
 
       if (isAll) {
-        return json({ schedules: allSchedules, debug: { detectedTable, debugLogs } });
+        return json({
+          schedules: allSchedules,
+          permissions: {
+            canManageEvents: isAdminAuthorized() || settings.member_schedule_edit === '1',
+            canEditWorkbooks: isAdminAuthorized() || settings.member_workbook_edit === '1',
+          },
+          debug: { detectedTable, debugLogs },
+        });
       }
 
       const todayIso = toIsoDate(todayStart);
@@ -1494,6 +1662,132 @@ export async function onRequest(context) {
 
       return json({ schedules: upcoming });
     }
+
+    if (path === '/schedule/events' && method === 'POST') {
+      const settingsRes = await env.DB.prepare(
+        "SELECT value FROM settings WHERE key = 'member_schedule_edit'"
+      ).first();
+      if (!isAdminAuthorized() && settingsRes?.value !== '1') {
+        return json({ message: '予定の追加・編集は許可されていません。' }, 403);
+      }
+      const body = await request.json();
+      const title = String(body.title || '').trim();
+      const startAt = String(body.start_at || '').trim();
+      const endAt = String(body.end_at || '').trim();
+      const allowedRecurrences = ['none', 'daily', 'weekly', 'monthly', 'yearly'];
+      if (body.recurrence !== undefined && !allowedRecurrences.includes(body.recurrence)) {
+        return json({ message: '繰り返し設定が不正です。' }, 400);
+      }
+      const recurrence = body.recurrence || 'none';
+      const recurrenceUntil = String(body.recurrence_until || '').trim();
+      if (!title || title.length > 200 || !isValidScheduleDateTime(startAt)) {
+        return json({ message: '予定名と正しい開始日時を入力してください。' }, 400);
+      }
+      if (endAt && (!isValidScheduleDateTime(endAt) || endAt <= startAt)) {
+        return json({ message: '終了日時は開始日時より後にしてください。' }, 400);
+      }
+      if (recurrence !== 'none' && !isValidRecurrenceEnd(startAt, recurrenceUntil)) {
+        return json({ message: '繰り返しの終了日を開始日から3年以内で指定してください。' }, 400);
+      }
+      const description = String(body.description || '').trim().slice(0, 2000);
+      const color = /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : '#0ea5e9';
+      const result = await env.DB.prepare(
+        `INSERT INTO calendar_events (title, description, start_at, end_at, recurrence, recurrence_until, color)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      ).bind(title, description, startAt, endAt, recurrence, recurrenceUntil, color).run();
+      return json({ success: true, id: result.meta?.last_row_id });
+    }
+    if (path.startsWith('/schedule/events/') && (method === 'PUT' || method === 'DELETE')) {
+      const settingsRes = await env.DB.prepare(
+        "SELECT value FROM settings WHERE key = 'member_schedule_edit'"
+      ).first();
+      if (!isAdminAuthorized() && settingsRes?.value !== '1') {
+        return json({ message: '予定の追加・編集は許可されていません。' }, 403);
+      }
+      const id = Number(path.split('/').pop());
+      if (!Number.isInteger(id) || id < 1) return json({ message: '予定IDが不正です。' }, 400);
+      if (method === 'DELETE') {
+        await env.DB.prepare('DELETE FROM calendar_events WHERE id = ?').bind(id).run();
+        return json({ success: true });
+      }
+      const body = await request.json();
+      const title = String(body.title || '').trim();
+      const startAt = String(body.start_at || '').trim();
+      const endAt = String(body.end_at || '').trim();
+      const allowedRecurrences = ['none', 'daily', 'weekly', 'monthly', 'yearly'];
+      if (body.recurrence !== undefined && !allowedRecurrences.includes(body.recurrence)) {
+        return json({ message: '繰り返し設定が不正です。' }, 400);
+      }
+      const recurrence = body.recurrence || 'none';
+      const recurrenceUntil = String(body.recurrence_until || '').trim();
+      if (!title || title.length > 200 || !isValidScheduleDateTime(startAt)) {
+        return json({ message: '予定名と正しい開始日時を入力してください。' }, 400);
+      }
+      if (endAt && (!isValidScheduleDateTime(endAt) || endAt <= startAt)) {
+        return json({ message: '終了日時は開始日時より後にしてください。' }, 400);
+      }
+      if (recurrence !== 'none' && !isValidRecurrenceEnd(startAt, recurrenceUntil)) {
+        return json({ message: '繰り返しの終了日を開始日から3年以内で指定してください。' }, 400);
+      }
+      const description = String(body.description || '').trim().slice(0, 2000);
+      const color = /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : '#0ea5e9';
+      await env.DB.prepare(
+        `UPDATE calendar_events
+         SET title = ?, description = ?, start_at = ?, end_at = ?, recurrence = ?,
+             recurrence_until = ?, color = ?, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?`
+      ).bind(title, description, startAt, endAt, recurrence, recurrenceUntil, color, id).run();
+      return json({ success: true });
+    }
+    if (path === '/schedule/workbooks' && method === 'GET') {
+      const settingsRes = await env.DB.prepare(
+        "SELECT value FROM settings WHERE key = 'member_workbook_edit'"
+      ).first();
+      if (!isAdminAuthorized() && settingsRes?.value !== '1') {
+        return json({ workbooks: [] });
+      }
+      const workbookQuery = isAdminAuthorized()
+        ? "SELECT id, name, workbook_data FROM calendar_sources WHERE source_type = 'upload' ORDER BY sort_order ASC, id ASC"
+        : "SELECT id, name, workbook_data FROM calendar_sources WHERE source_type = 'upload' AND is_active = 1 ORDER BY sort_order ASC, id ASC";
+      const result = await env.DB.prepare(workbookQuery).all();
+      return json({
+        workbooks: (result.results || []).map((item) => ({
+          id: item.id,
+          name: item.name,
+          workbook: item.workbook_data || '',
+        })),
+      });
+    }
+    if (path.startsWith('/schedule/workbooks/') && method === 'PUT') {
+      const settingsRes = await env.DB.prepare(
+        "SELECT value FROM settings WHERE key = 'member_workbook_edit'"
+      ).first();
+      if (!isAdminAuthorized() && settingsRes?.value !== '1') {
+        return json({ message: 'Excelファイルの編集は許可されていません。' }, 403);
+      }
+      const id = Number(path.split('/').pop());
+      const body = await request.json();
+      const workbookData = String(body.workbook_data || '');
+      let workbook;
+      try {
+        workbook = JSON.parse(workbookData);
+      } catch (_) {
+        return json({ message: 'Excelデータを読み取れません。' }, 400);
+      }
+      if (!Number.isInteger(id) || id < 1 || utf8ByteLength(workbookData) > 500 * 1024 ||
+        !Array.isArray(workbook.sheets) || workbook.sheets.length < 1 || workbook.sheets.length > 20 ||
+        workbook.sheets.some((sheet) => !sheet || typeof sheet.name !== 'string' ||
+          !Array.isArray(sheet.rows) || sheet.rows.length > 2000 ||
+          sheet.rows.some((row) => !Array.isArray(row) || row.length > 100))) {
+        return json({ message: 'Excelデータの形式またはサイズが上限を超えています。' }, 400);
+      }
+      const result = await env.DB.prepare(
+        "UPDATE calendar_sources SET workbook_data = ? WHERE id = ? AND source_type = 'upload'"
+      ).bind(workbookData, id).run();
+      if (!result.meta?.changes) return json({ message: '対象のExcelカレンダーが見つかりません。' }, 404);
+      return json({ success: true });
+    }
+
     // 3-2. 公開中アンケート・フォーム一覧取得（部員向け）
     if (path === '/forms' && method === 'GET') {
       const res = await env.DB.prepare(
@@ -2458,51 +2752,62 @@ export async function onRequest(context) {
       return json({ success: true, tables: restoredCounts, totalRows });
     }
 
-    // 13. 複数カレンダーソース管理 CRUD
+    // 13. カレンダー権限とソース管理
+    if (path === '/admin/calendar-permissions' && method === 'GET') {
+      const result = await env.DB.prepare(
+        "SELECT key, value FROM settings WHERE key IN ('member_schedule_edit', 'member_workbook_edit')"
+      ).all();
+      const values = {};
+      for (const row of result.results || []) values[row.key] = row.value;
+      return json({
+        member_schedule_edit: values.member_schedule_edit === '1',
+        member_workbook_edit: values.member_workbook_edit === '1',
+      });
+    }
+    if (path === '/admin/calendar-permissions' && method === 'PUT') {
+      const body = await request.json();
+      await env.DB.batch([
+        env.DB.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
+          .bind('member_schedule_edit', body.member_schedule_edit === true ? '1' : '0'),
+        env.DB.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
+          .bind('member_workbook_edit', body.member_workbook_edit === true ? '1' : '0'),
+      ]);
+      return json({ success: true });
+    }
     if (path === '/admin/calendars' && method === 'GET') {
       const res = await env.DB.prepare(
-        'SELECT * FROM calendar_sources ORDER BY sort_order ASC, id ASC'
+        'SELECT id, name, source_type, color, url, sheet_page, date_range, time_range, extra_columns, filter_mode, filter_keywords, is_active, sort_order, created_at FROM calendar_sources ORDER BY sort_order ASC, id ASC'
       ).all();
       return json({ calendars: res.results || [] });
     }
     if (path === '/admin/calendars' && method === 'POST') {
       const b = await request.json();
-      if (!b.name || !b.url) return json({ success: false, message: 'カレンダー名とURLは必須です' }, 400);
+      const sourceType = ['ical', 'upload'].includes(b.source_type) ? b.source_type : 'sheet';
+      const workbook = b.workbook_data;
+      const workbookData = workbook ? JSON.stringify(workbook) : '';
+      const name = String(b.name || '').trim();
+      const calendarUrl = String(b.url || '').trim();
+      if (!name || (sourceType !== 'upload' && !calendarUrl)) {
+        return json({ success: false, message: 'カレンダー名とURLは必須です' }, 400);
+      }
+      if (sourceType === 'upload' &&
+        (!Array.isArray(workbook?.sheets) || !workbook.sheets.length ||
+          workbook.sheets.length > 20 || utf8ByteLength(workbookData) > 500 * 1024 ||
+          workbook.sheets.some((sheet) => !sheet || typeof sheet.name !== 'string' ||
+            !Array.isArray(sheet.rows) || sheet.rows.length > 2000 ||
+            sheet.rows.some((row) => !Array.isArray(row) || row.length > 100)))) {
+        return json({ success: false, message: 'Excelファイルの内容またはサイズが上限を超えています。' }, 400);
+      }
       const extraJson = JSON.stringify(Array.isArray(b.extra_columns) ? b.extra_columns : []);
       await env.DB.prepare(
-        `INSERT INTO calendar_sources (name, source_type, color, url, sheet_page, date_range, time_range, extra_columns, filter_mode, filter_keywords, is_active)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO calendar_sources (name, source_type, color, url, sheet_page, date_range, time_range, extra_columns, filter_mode, filter_keywords, is_active, workbook_data)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
         .bind(
-          b.name.trim(),
-          b.source_type === 'ical' ? 'ical' : 'sheet',
+          name,
+          sourceType,
           b.color || '#0ea5e9',
-          b.url.trim(),
-          (b.sheet_page || '').trim(),
-          (b.date_range || 'A2:A100').trim(),
-          (b.time_range || 'B2:B100').trim(),
-          extraJson,
-          b.filter_mode || 'exclude',
-          (b.filter_keywords || '').trim(),
-          Number(b.is_active) === 0 ? 0 : 1
-        )
-        .run();
-      return json({ success: true });
-    }
-    if (path.startsWith('/admin/calendars/') && method === 'PUT') {
-      const id = path.split('/').pop();
-      const b = await request.json();
-      const extraJson = JSON.stringify(Array.isArray(b.extra_columns) ? b.extra_columns : []);
-      await env.DB.prepare(
-        `UPDATE calendar_sources
-         SET name = ?, source_type = ?, color = ?, url = ?, sheet_page = ?, date_range = ?, time_range = ?, extra_columns = ?, filter_mode = ?, filter_keywords = ?, is_active = ?
-         WHERE id = ?`
-      )
-        .bind(
-          (b.name || '').trim(),
-          b.source_type === 'ical' ? 'ical' : 'sheet',
-          b.color || '#0ea5e9',
-          (b.url || '').trim(),
+          sourceType === 'upload' ? 'uploaded' : calendarUrl,
           (b.sheet_page || '').trim(),
           (b.date_range || 'A2:A100').trim(),
           (b.time_range || 'B2:B100').trim(),
@@ -2510,6 +2815,56 @@ export async function onRequest(context) {
           b.filter_mode || 'exclude',
           (b.filter_keywords || '').trim(),
           Number(b.is_active) === 0 ? 0 : 1,
+          workbookData
+        )
+        .run();
+      return json({ success: true });
+    }
+    if (path.startsWith('/admin/calendars/') && method === 'PUT') {
+      const id = path.split('/').pop();
+      const b = await request.json();
+      const sourceType = ['ical', 'upload'].includes(b.source_type) ? b.source_type : 'sheet';
+      const workbook = b.workbook_data;
+      const workbookData = workbook ? JSON.stringify(workbook) : null;
+      const name = String(b.name || '').trim();
+      const calendarUrl = String(b.url || '').trim();
+      if (!name || (sourceType !== 'upload' && !calendarUrl)) {
+        return json({ success: false, message: 'カレンダー名とURLは必須です' }, 400);
+      }
+      if (sourceType === 'upload' && !workbook) {
+        const existing = await env.DB.prepare(
+          "SELECT source_type, workbook_data FROM calendar_sources WHERE id = ?"
+        ).bind(id).first();
+        if (existing?.source_type !== 'upload' || !existing.workbook_data) {
+          return json({ success: false, message: 'Excelファイルを選択してください。' }, 400);
+        }
+      }
+      if (workbook && (!Array.isArray(workbook.sheets) || !workbook.sheets.length ||
+        workbook.sheets.length > 20 || utf8ByteLength(workbookData) > 500 * 1024 ||
+        workbook.sheets.some((sheet) => !sheet || typeof sheet.name !== 'string' ||
+          !Array.isArray(sheet.rows) || sheet.rows.length > 2000 ||
+          sheet.rows.some((row) => !Array.isArray(row) || row.length > 100)))) {
+        return json({ success: false, message: 'Excelファイルの内容またはサイズが上限を超えています。' }, 400);
+      }
+      const extraJson = JSON.stringify(Array.isArray(b.extra_columns) ? b.extra_columns : []);
+      await env.DB.prepare(
+        `UPDATE calendar_sources
+         SET name = ?, source_type = ?, color = ?, url = ?, sheet_page = ?, date_range = ?, time_range = ?, extra_columns = ?, filter_mode = ?, filter_keywords = ?, is_active = ?, workbook_data = COALESCE(?, workbook_data)
+         WHERE id = ?`
+      )
+        .bind(
+          name,
+          sourceType,
+          b.color || '#0ea5e9',
+          sourceType === 'upload' ? 'uploaded' : calendarUrl,
+          (b.sheet_page || '').trim(),
+          (b.date_range || 'A2:A100').trim(),
+          (b.time_range || 'B2:B100').trim(),
+          extraJson,
+          b.filter_mode || 'exclude',
+          (b.filter_keywords || '').trim(),
+          Number(b.is_active) === 0 ? 0 : 1,
+          workbookData,
           id
         )
         .run();

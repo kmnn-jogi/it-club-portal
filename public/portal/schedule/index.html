@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <link rel="stylesheet" href="/css/common.css" />
   <link rel="stylesheet" href="/css/theme.css" />
+  <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     /* 詳細モーダルの横幅MAX防止（スマートな中央カード表示） */
     #schedule-detail-modal .modal-card {
@@ -287,6 +288,46 @@
       <div class="container">
         <!-- カレンダー項目ごとの表示・非表示フィルター -->
         <div id="schedule-calendar-filters" class="mb-4"></div>
+        <div class="level is-mobile mb-4" style="flex-wrap: wrap; gap: 0.5rem;">
+          <div class="level-left">
+            <button type="button" class="button is-info hidden" id="schedule-add-event-button"
+              onclick="openScheduleEventEditor()">
+              <span class="icon"><i class="fa-solid fa-plus"></i></span>
+              <span>予定を追加</span>
+            </button>
+          </div>
+        </div>
+        <section id="schedule-workbook-editor" class="box hidden mb-5">
+          <h2 class="title is-5">共有Excelの編集</h2>
+          <p class="is-size-7 has-text-grey mb-3">編集内容はこのサイトに保存されます。編集したExcelファイルをダウンロードできます。</p>
+          <div class="columns is-vcentered">
+            <div class="column is-6">
+              <label class="label" for="schedule-workbook-select">編集するファイル</label>
+              <div class="select is-fullwidth">
+                <select id="schedule-workbook-select" onchange="selectScheduleWorkbook(this.value)"></select>
+              </div>
+            </div>
+            <div class="column is-4">
+              <label class="label" for="schedule-workbook-sheet">シート</label>
+              <div class="select is-fullwidth">
+                <select id="schedule-workbook-sheet" onchange="renderScheduleWorkbookGrid()"></select>
+              </div>
+            </div>
+            <div class="column is-2">
+              <label class="label">&nbsp;</label>
+              <button type="button" class="button is-info is-fullwidth" onclick="saveScheduleWorkbook()">保存</button>
+            </div>
+          </div>
+          <div class="buttons">
+            <button type="button" class="button is-small" onclick="addScheduleWorkbookRow()">行を追加</button>
+            <button type="button" class="button is-small" onclick="addScheduleWorkbookColumn()">列を追加</button>
+            <button type="button" class="button is-small" onclick="changeWorkbookPage(-1)">前の行</button>
+            <span id="schedule-workbook-page-label" class="is-size-7 has-text-grey"></span>
+            <button type="button" class="button is-small" onclick="changeWorkbookPage(1)">次の行</button>
+            <button type="button" class="button is-small is-link is-light" onclick="downloadScheduleWorkbook()">Excelをダウンロード</button>
+          </div>
+          <div class="table-container" id="schedule-workbook-grid"></div>
+        </section>
 
         <!-- 表示切替バー -->
         <div class="level is-mobile mb-4" style="flex-wrap: wrap; gap: 0.5rem;">
@@ -361,9 +402,62 @@
     </div>
   </div>
 
-
-
-
+  <div id="schedule-event-modal" class="modal">
+    <div class="modal-background" onclick="closeModal('schedule-event-modal')"></div>
+    <div class="modal-card" style="width: min(600px, calc(100vw - 2rem)); max-width: 600px; margin: 0 auto;">
+      <header class="modal-card-head">
+        <p class="modal-card-title" id="schedule-event-modal-title">予定を追加</p>
+        <button class="delete" aria-label="close" onclick="closeModal('schedule-event-modal')"></button>
+      </header>
+      <section class="modal-card-body">
+        <input id="schedule-event-id" type="hidden" />
+        <div class="field">
+          <label class="label" for="schedule-event-title">予定名</label>
+          <input id="schedule-event-title" class="input" maxlength="200" required />
+        </div>
+        <div class="columns">
+          <div class="column">
+            <label class="label" for="schedule-event-start">開始日時</label>
+            <input id="schedule-event-start" class="input" type="datetime-local" required />
+          </div>
+          <div class="column">
+            <label class="label" for="schedule-event-end">終了日時（任意）</label>
+            <input id="schedule-event-end" class="input" type="datetime-local" />
+          </div>
+        </div>
+        <div class="columns">
+          <div class="column is-4">
+            <label class="label" for="schedule-event-recurrence">繰り返し</label>
+            <div class="select is-fullwidth">
+              <select id="schedule-event-recurrence" onchange="toggleScheduleRecurrence()">
+                <option value="none">繰り返さない</option>
+                <option value="daily">毎日</option>
+                <option value="weekly">毎週</option>
+                <option value="monthly">毎月</option>
+                <option value="yearly">毎年</option>
+              </select>
+            </div>
+          </div>
+          <div class="column is-6 hidden" id="schedule-event-until-wrap">
+            <label class="label" for="schedule-event-until">繰り返し終了日</label>
+            <input id="schedule-event-until" class="input" type="date" />
+          </div>
+          <div class="column is-2">
+            <label class="label" for="schedule-event-color">色</label>
+            <input id="schedule-event-color" class="input" type="color" value="#0ea5e9" />
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="schedule-event-description">説明（任意）</label>
+          <textarea id="schedule-event-description" class="textarea" maxlength="2000"></textarea>
+        </div>
+      </section>
+      <footer class="modal-card-foot is-justify-content-flex-end">
+        <button type="button" class="button" onclick="closeModal('schedule-event-modal')">キャンセル</button>
+        <button type="button" class="button is-info" onclick="saveScheduleEvent()">保存</button>
+      </footer>
+    </div>
+  </div>
 
   <script defer src="/js/core.js"></script>
   <script defer src="/js/portal.js"></script>
