@@ -1271,14 +1271,27 @@ export async function onRequest(context) {
       );
 
       const parseScheduleDate = (str) => {
-        const m = String(str || '').match(/(?:(\d{4})[\/\-年])?\s*(\d{1,2})[\/\-月](\d{1,2})/);
-        if (!m) return null;
-        const y = m[1] ? parseInt(m[1], 10) : nowJst.getUTCFullYear();
-        const mo = parseInt(m[2], 10) - 1;
-        const d = parseInt(m[3], 10);
-        let dt = new Date(Date.UTC(y, mo, d));
-        if (!m[1] && dt.getTime() < todayStart.getTime() - 60 * 24 * 60 * 60 * 1000) {
-          dt = new Date(Date.UTC(y + 1, mo, d));
+        const value = String(str || '').trim();
+        const yearFirst = value.match(/(\d{4})[\/\-年]\s*(\d{1,2})[\/\-月]\s*(\d{1,2})/);
+        const yearLast = value.match(/(?:^|\D)(\d{1,2})[\/\-月](\d{1,2})[\/\-年](\d{4})(?:\D|$)/);
+        const yearless = value.match(/(?:^|\D)(\d{1,2})[\/\-月](\d{1,2})(?:\D|$)/);
+        const year = yearFirst
+          ? parseInt(yearFirst[1], 10)
+          : yearLast
+            ? parseInt(yearLast[3], 10)
+            : nowJst.getUTCFullYear();
+        const month = yearFirst
+          ? parseInt(yearFirst[2], 10)
+          : parseInt((yearLast || yearless)?.[1] || '', 10);
+        const day = yearFirst
+          ? parseInt(yearFirst[3], 10)
+          : parseInt((yearLast || yearless)?.[2] || '', 10);
+        if (!Number.isInteger(month) || !Number.isInteger(day)) return null;
+        const mo = month - 1;
+        const dt = new Date(Date.UTC(year, mo, day));
+        if (dt.getUTCMonth() !== mo || dt.getUTCDate() !== day) return null;
+        if (!yearFirst && !yearLast && dt.getTime() < todayStart.getTime() - 60 * 24 * 60 * 60 * 1000) {
+          dt.setUTCFullYear(year + 1);
         }
         return dt;
       };

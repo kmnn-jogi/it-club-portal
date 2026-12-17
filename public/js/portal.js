@@ -532,7 +532,7 @@ function renderAnnouncements() {
           </span>
         </div>
       </div>
-      <div class="news-detail-body" onclick="event.stopPropagation()">${formatRichContent(item.content)}</div>
+      <div class="news-detail-body work-detail-body" onclick="event.stopPropagation()">${formatRichContent(item.content)}</div>
     </div>`;
     })
     .join('');
