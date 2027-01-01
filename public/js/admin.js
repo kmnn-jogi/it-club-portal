@@ -1254,6 +1254,68 @@ function switchAdminTab(tabId) {
   }
 }
 
+function closeAdminFloatingSaveMenu() {
+  const menu = document.getElementById('admin-floating-save-menu');
+  const toggle = document.getElementById('admin-floating-save-toggle');
+  if (!menu || !toggle) return;
+  menu.classList.add('hidden');
+  toggle.setAttribute('aria-expanded', 'false');
+}
+
+function toggleAdminFloatingSaveMenu() {
+  const menu = document.getElementById('admin-floating-save-menu');
+  const toggle = document.getElementById('admin-floating-save-toggle');
+  if (!menu || !toggle) return;
+  if (!menu.classList.contains('hidden')) {
+    closeAdminFloatingSaveMenu();
+    return;
+  }
+
+  const activePane = document.querySelector('.admin-tab-pane:not(.hidden)');
+  const saveButtons = activePane
+    ? [...activePane.querySelectorAll('button[onclick]')].filter((button) => {
+        const handler = button.getAttribute('onclick') || '';
+        return /^\s*(?:return\s+)?save[A-Za-z0-9_]*\s*\(/.test(handler) &&
+          !button.disabled &&
+          !button.closest('.hidden, [hidden]') &&
+          !(document.documentElement.dataset.easyMode === '1' && button.closest('[data-adv]'));
+      })
+    : [];
+
+  menu.replaceChildren();
+  if (saveButtons.length === 0) {
+    const emptyMessage = document.createElement('p');
+    emptyMessage.className = 'is-size-7 has-text-grey px-2 py-1';
+    emptyMessage.textContent = 'この画面に保存できる項目はありません。';
+    menu.append(emptyMessage);
+  } else {
+    saveButtons.forEach((saveButton) => {
+      const menuButton = document.createElement('button');
+      menuButton.type = 'button';
+      menuButton.className = 'button is-light is-fullwidth has-text-left';
+      menuButton.setAttribute('role', 'menuitem');
+      menuButton.textContent = saveButton.textContent.replace(/\s+/g, ' ').trim() || '保存する';
+      menuButton.addEventListener('click', () => {
+        closeAdminFloatingSaveMenu();
+        saveButton.click();
+      });
+      menu.append(menuButton);
+    });
+  }
+
+  menu.classList.remove('hidden');
+  toggle.setAttribute('aria-expanded', 'true');
+}
+
+document.addEventListener('click', (event) => {
+  const container = document.getElementById('admin-floating-save-container');
+  if (container && !container.contains(event.target)) closeAdminFloatingSaveMenu();
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeAdminFloatingSaveMenu();
+});
+
 function renderAdminLists() {
   // お知らせ一覧
   document.getElementById('admin-news-list').innerHTML = appData.announcements

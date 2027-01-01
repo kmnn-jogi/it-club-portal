@@ -455,11 +455,11 @@ const ADMIN_TOUR_STEPS = {
       },
     },
     {
-      element: 'button[onclick="saveBioProfileSettings()"]',
+      element: '#admin-floating-save-toggle',
       popover: {
         title: 'プロフィール・デザイン設定を保存！',
         description:
-          '公開スイッチやデザイン・QR設定を変更したら、<strong>必ずこの青い保存ボタン</strong>を押してください。',
+          '公開スイッチやデザイン・QR設定を変更したら、右下の<strong>「保存」</strong>を開き、「プロフィール・デザイン・QR設定を保存する」を選んでください。',
         side: 'top',
       },
     },
@@ -575,11 +575,11 @@ const ADMIN_TOUR_STEPS = {
       },
     },
     {
-      element: 'button[onclick="saveAdminForm()"]',
+      element: '#admin-floating-save-toggle',
       popover: {
         title: 'アンケートを追加・保存！',
         description:
-          '入力が終わったらこの青いボタンを押して公開します。',
+          '入力が終わったら右下の<strong>「保存」</strong>を開き、「アンケートを追加する」を選んで公開します。',
         side: 'top',
       },
     },
@@ -838,11 +838,11 @@ const ADMIN_TOUR_STEPS = {
       },
     },
     {
-      element: 'button[onclick="saveSiteGeneralSettings()"]',
+      element: '#admin-floating-save-toggle',
       popover: {
         title: 'サイト全体設定を保存！',
         description:
-          '変更が終わったら、一番下のこの青いボタンを押して保存してください。',
+          '変更が終わったら右下の<strong>「保存」</strong>を開き、「サイト全体設定を保存する」を選んでください。',
         side: 'top',
       },
     },
@@ -912,11 +912,11 @@ const ADMIN_TOUR_STEPS = {
       },
     },
     {
-      element: 'button[onclick="saveShowcaseSettings()"]',
+      element: '#admin-floating-save-toggle',
       popover: {
         title: '一般公開・展示設定を保存！',
         description:
-          '設定を変更したら、必ずこの青いボタンを押して保存してください。',
+          '設定を変更したら右下の<strong>「保存」</strong>を開き、「一般公開・展示設定を保存する」を選んでください。',
         side: 'top',
       },
     },
@@ -996,11 +996,11 @@ const ADMIN_TOUR_STEPS = {
       },
     },
     {
-      element: 'button[onclick="saveAdminCalendar()"]',
+      element: '#admin-floating-save-toggle',
       popover: {
         title: 'カレンダーを追加・保存する',
         description:
-          'カレンダー情報の入力が終わったらこのボタンを押して登録します（複数カレンダーの同時登録に対応しています）。',
+          'カレンダー情報の入力が終わったら右下の<strong>「保存」</strong>を開き、「カレンダーを追加する」を選んで登録します。',
         side: 'top',
       },
     },
