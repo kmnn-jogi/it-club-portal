@@ -27,6 +27,7 @@
       if (!pageReady || activeRequests || manualLoads) return;
       bar.classList.remove('is-active');
       bar.setAttribute('aria-hidden', 'true');
+      document.documentElement.classList.remove('site-index-loading');
     }, 450);
   };
 
