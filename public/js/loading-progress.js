@@ -5,12 +5,14 @@
   bar.setAttribute('role', 'progressbar');
   bar.setAttribute('aria-label', 'ページを読み込み中');
   bar.setAttribute('aria-valuetext', '読み込み中');
+  bar.setAttribute('aria-hidden', 'false');
   bar.innerHTML = '<span></span>';
   document.body.prepend(bar);
 
   let activeRequests = 0;
   let manualLoads = 0;
   let hideTimer = 0;
+  let pageReady = false;
 
   const show = () => {
     window.clearTimeout(hideTimer);
@@ -20,9 +22,9 @@
 
   const scheduleHide = () => {
     window.clearTimeout(hideTimer);
-    if (activeRequests || manualLoads) return;
+    if (!pageReady || activeRequests || manualLoads) return;
     hideTimer = window.setTimeout(() => {
-      if (activeRequests || manualLoads) return;
+      if (!pageReady || activeRequests || manualLoads) return;
       bar.classList.remove('is-active');
       bar.setAttribute('aria-hidden', 'true');
     }, 450);
@@ -41,6 +43,7 @@
 
   const nativeFetch = window.fetch.bind(window);
   window.fetch = (...args) => {
+    if (pageReady) return nativeFetch(...args);
     activeRequests += 1;
     show();
     return nativeFetch(...args).finally(() => {
@@ -49,5 +52,21 @@
     });
   };
 
-  document.addEventListener('DOMContentLoaded', scheduleHide, { once: true });
+  const markPageReady = async () => {
+    try {
+      await document.fonts?.ready;
+    } catch (_) {}
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        pageReady = true;
+        scheduleHide();
+      });
+    });
+  };
+
+  if (document.readyState === 'complete') {
+    markPageReady();
+  } else {
+    window.addEventListener('load', markPageReady, { once: true });
+  }
 })();
