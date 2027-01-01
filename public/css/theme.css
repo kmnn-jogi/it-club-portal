@@ -150,8 +150,8 @@ html[data-site-theme="dark"] {
     --site-positive: #86efac;
     --site-negative: #fca5a5;
     --site-border: #4b5563;
-    --site-card-surface: color-mix(in srgb, var(--aqua-primary) 12%, var(--site-bg));
-    --site-card-border: color-mix(in srgb, var(--aqua-primary) 42%, transparent);
+    --site-card-surface: var(--site-surface);
+    --site-card-border: var(--site-border);
     --site-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
   }
 }
@@ -474,7 +474,6 @@ body>footer.footer,
 .admin-sidebar,
 .modal-card {
   background-color: var(--site-card-surface) !important;
-  border: 1px solid var(--site-card-border) !important;
   border-radius: var(--site-radius) !important;
   box-shadow: var(--site-shadow) !important;
 }
