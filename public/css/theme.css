@@ -9,11 +9,11 @@
   --site-positive: #15803d;
   --site-negative: #dc2626;
   --site-border: rgba(148, 163, 184, 0.35);
-  --site-card-surface: color-mix(in srgb, var(--aqua-primary) 6%, var(--site-bg));
-  --site-card-border: color-mix(in srgb, var(--aqua-primary) 32%, transparent);
-  --site-radius: 12px;
+  --site-card-surface: var(--site-bg);
+  --site-card-border: var(--site-border);
+  --site-radius: 6px;
   --site-navbar-height: 64px;
-  --site-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+  --site-shadow: 0 0.5em 1em -0.125em rgba(10, 10, 10, 0.1), 0 0 0 1px rgba(10, 10, 10, 0.02);
   --site-font-fallback: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --site-font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --site-section-space: 3rem;
@@ -50,7 +50,7 @@ body[data-site-mode="portal"] #main-app-container.portal-app-entering {
   opacity: 1;
 }
 
-.site-loading-progress > span {
+.site-loading-progress>span {
   display: block;
   width: 38%;
   height: 100%;
@@ -61,9 +61,17 @@ body[data-site-mode="portal"] #main-app-container.portal-app-entering {
 }
 
 @keyframes site-progress-sweep {
-  0% { transform: translateX(-105%); }
-  55% { transform: translateX(170%); }
-  100% { transform: translateX(290%); }
+  0% {
+    transform: translateX(-105%);
+  }
+
+  55% {
+    transform: translateX(170%);
+  }
+
+  100% {
+    transform: translateX(290%);
+  }
 }
 
 @supports (transition-behavior: allow-discrete) {
@@ -91,7 +99,7 @@ body[data-site-mode="portal"] #main-app-container.portal-app-entering {
     transition-duration: 0.01ms !important;
   }
 
-  .site-loading-progress > span {
+  .site-loading-progress>span {
     width: 100%;
     animation: none;
   }
@@ -122,8 +130,8 @@ html[data-site-theme="dark"] {
   --site-positive: #86efac;
   --site-negative: #fca5a5;
   --site-border: #4b5563;
-  --site-card-surface: color-mix(in srgb, var(--aqua-primary) 12%, var(--site-bg));
-  --site-card-border: color-mix(in srgb, var(--aqua-primary) 42%, transparent);
+  --site-card-surface: var(--site-surface);
+  --site-card-border: var(--site-border);
   --site-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
 }
 
@@ -446,7 +454,7 @@ body[data-site-mode="admin"] .admin-sidebar-item.is-active {
 }
 
 .footer,
-body > footer.footer,
+body>footer.footer,
 .site-unified-footer {
   background: var(--site-surface) !important;
   color: var(--site-text) !important;
@@ -552,11 +560,11 @@ body > footer.footer,
   line-height: 1.45;
 }
 
-.portal-schedule-stack-item + .portal-schedule-stack-item {
+.portal-schedule-stack-item+.portal-schedule-stack-item {
   margin-top: 0.2rem;
 }
 
-.portal-schedule-stack-item > span:last-child {
+.portal-schedule-stack-item>span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -569,7 +577,7 @@ body > footer.footer,
   background: color-mix(in srgb, var(--site-card-surface) 88%, var(--site-bg));
 }
 
-.schedule-past-group > summary {
+.schedule-past-group>summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -581,17 +589,17 @@ body > footer.footer,
   list-style: none;
 }
 
-.schedule-past-group > summary::-webkit-details-marker {
+.schedule-past-group>summary::-webkit-details-marker {
   display: none;
 }
 
-.schedule-past-group > summary::after {
+.schedule-past-group>summary::after {
   content: "＋";
   margin-left: auto;
   font-size: 0.8rem;
 }
 
-.schedule-past-group[open] > summary::after {
+.schedule-past-group[open]>summary::after {
   content: "－";
 }
 
@@ -769,7 +777,7 @@ body > footer.footer,
     --site-navbar-height: 56px;
   }
 
-  .navbar > .container {
+  .navbar>.container {
     padding: 0.45rem 0.75rem !important;
   }
 
@@ -821,7 +829,7 @@ body > footer.footer,
     padding: 1px 2px;
   }
 
-  #schedule-page-list > .column {
+  #schedule-page-list>.column {
     padding-left: 0;
     padding-right: 0;
   }
@@ -909,6 +917,7 @@ html[data-site-theme="dark"] .week-grid-hour-tick {
 }
 
 @media (prefers-color-scheme: dark) {
+
   html[data-site-theme="system"] .is-light.has-text-white,
   html[data-site-theme="system"] .is-white.has-text-white,
   html[data-site-theme="system"] .has-background-white.has-text-white,
