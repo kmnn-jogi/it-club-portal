@@ -1301,6 +1301,56 @@
         font-size: 0.82rem !important;
       }
     }
+
+    /* === 管理画面 スタイリッシュ化パッチ === */
+    .admin-sidebar {
+      padding: 1.5rem 1rem;
+      background-color: var(--site-surface, var(--bulma-scheme-main, #ffffff));
+    }
+
+    .admin-sidebar-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .admin-sidebar-group-title {
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      opacity: 0.75;
+      margin-bottom: 0.5rem;
+    }
+
+    .admin-sidebar-item {
+      padding: 0.55rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
+    }
+
+    .admin-sidebar-item.is-active {
+      box-shadow: none;
+      font-weight: 600;
+    }
+
+    .admin-main-content .box {
+      border-radius: var(--site-radius, 8px);
+      border: 1px solid var(--site-border, rgba(148, 163, 184, 0.28));
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      padding: 1.5rem;
+    }
+
+    .admin-tab-pane h3.title.is-4 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .admin-tab-pane .filter-settings-box {
+      border: 1px solid var(--site-border, rgba(148, 163, 184, 0.3));
+      background-color: color-mix(in srgb, var(--aqua-primary, #0ea5e9) 5%, transparent);
+      border-radius: 8px;
+    }
+
+    html[data-easy-mode="1"] .admin-main-content .container {
+      max-width: 820px;
+    }
   </style>
 
   <!-- かんたん管理モード自動判定 -->
@@ -1318,8 +1368,9 @@
       if (isEasy) {
         document.documentElement.dataset.easyMode = '1';
         localStorage.setItem('admin_easy_mode', '1');
-        const sec = document.getElementById('tab-security');
-        if (sec && !sec.classList.contains('hidden') && typeof switchAdminTab === 'function') {
+        const activeTab = document.querySelector('.admin-tab-pane:not(.hidden)');
+        const advTabs = ['tab-security', 'tab-sns', 'tab-bio-links', 'tab-settings'];
+        if (activeTab && advTabs.includes(activeTab.id) && typeof switchAdminTab === 'function') {
           switchAdminTab('tab-news');
         }
       } else {
@@ -1437,33 +1488,12 @@
 
         <div class="admin-sidebar-group">
           <div class="admin-sidebar-group-title">
-            <i class="fa-solid fa-envelope"></i>
-            <span>連絡</span>
-          </div>
-          <ul class="admin-sidebar-list">
-            <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-platform-messages"
-                data-group="連絡" data-label="管理者からのメッセージ"
-                onclick="switchAdminTab('tab-platform-messages')">
-                <span class="admin-sidebar-item-left">
-                  <span class="icon is-small has-text-info"><i class="fa-solid fa-envelope"></i></span>
-                  <span>管理者からのメッセージ</span>
-                </span>
-                <span id="platform-message-unread-badge" class="tag is-danger is-rounded is-small hidden">0</span>
-              </button>
-            </li>
-          </ul>
-        </div>
-
-        <!-- コンテンツ管理 -->
-        <div class="admin-sidebar-group">
-          <div class="admin-sidebar-group-title">
             <i class="fa-solid fa-layer-group"></i>
-            <span>コンテンツ管理</span>
+            <span>日常の更新</span>
           </div>
           <ul class="admin-sidebar-list">
             <li>
-              <button type="button" class="admin-sidebar-item is-active" data-tab="tab-news" data-group="コンテンツ管理"
+              <button type="button" class="admin-sidebar-item is-active" data-tab="tab-news" data-group="日常の更新"
                 data-label="お知らせ管理" onclick="switchAdminTab('tab-news')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-bullhorn"></i></span>
@@ -1472,34 +1502,7 @@
               </button>
             </li>
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-works" data-group="コンテンツ管理"
-                data-label="作品・属性管理" onclick="switchAdminTab('tab-works')">
-                <span class="admin-sidebar-item-left">
-                  <span class="icon is-small has-text-info"><i class="fa-solid fa-laptop-code"></i></span>
-                  <span>作品・属性管理</span>
-                </span>
-              </button>
-            </li>
-            <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-sns" data-group="コンテンツ管理"
-                data-label="外部リンク・SNS管理" onclick="switchAdminTab('tab-sns')">
-                <span class="admin-sidebar-item-left">
-                  <span class="icon is-small has-text-info"><i class="fa-solid fa-link"></i></span>
-                  <span>外部リンク・SNS管理</span>
-                </span>
-              </button>
-            </li>
-            <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-forms" data-group="コンテンツ管理"
-                data-label="アンケート管理" onclick="switchAdminTab('tab-forms')">
-                <span class="admin-sidebar-item-left">
-                  <span class="icon is-small has-text-info"><i class="fa-solid fa-square-poll-vertical"></i></span>
-                  <span>アンケート管理</span>
-                </span>
-              </button>
-            </li>
-            <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-blog" data-group="コンテンツ管理"
+              <button type="button" class="admin-sidebar-item" data-tab="tab-blog" data-group="日常の更新"
                 data-label="ブログ管理" onclick="switchAdminTab('tab-blog')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-newspaper"></i></span>
@@ -1508,18 +1511,55 @@
                 <span id="admin-blog-pending-badge" class="tag is-warning is-rounded is-small hidden">0</span>
               </button>
             </li>
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-works" data-group="日常の更新"
+                data-label="作品・属性管理" onclick="switchAdminTab('tab-works')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-laptop-code"></i></span>
+                  <span>作品・属性管理</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-sns" data-group="日常の更新"
+                data-label="外部リンク・SNS管理" onclick="switchAdminTab('tab-sns')" data-adv>
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-link"></i></span>
+                  <span>外部リンク・SNS管理</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-forms" data-group="日常の更新"
+                data-label="アンケート管理" onclick="switchAdminTab('tab-forms')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-square-poll-vertical"></i></span>
+                  <span>アンケート管理</span>
+                </span>
+              </button>
+            </li>
           </ul>
         </div>
 
-        <!-- 申請・承認 -->
         <div class="admin-sidebar-group">
           <div class="admin-sidebar-group-title">
             <i class="fa-solid fa-clipboard-check"></i>
-            <span>申請・承認</span>
+            <span>確認・承認</span>
           </div>
           <ul class="admin-sidebar-list">
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-work-requests" data-group="申請・承認"
+              <button type="button" class="admin-sidebar-item" data-tab="tab-platform-messages"
+                data-group="確認・承認" data-label="管理者からのメッセージ"
+                onclick="switchAdminTab('tab-platform-messages')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-envelope"></i></span>
+                  <span>管理者からのメッセージ</span>
+                </span>
+                <span id="platform-message-unread-badge" class="tag is-danger is-rounded is-small hidden">0</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-work-requests" data-group="確認・承認"
                 data-label="作品登録申請" onclick="switchAdminTab('tab-work-requests')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-inbox"></i></span>
@@ -1529,7 +1569,7 @@
               </button>
             </li>
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-drive" data-group="申請・承認"
+              <button type="button" class="admin-sidebar-item" data-tab="tab-drive" data-group="確認・承認"
                 data-label="Drive権限申請" onclick="switchAdminTab('tab-drive')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-brands fa-google-drive"></i></span>
@@ -1540,43 +1580,14 @@
           </ul>
         </div>
 
-        <!-- 公開ページ管理 -->
         <div class="admin-sidebar-group">
           <div class="admin-sidebar-group-title">
             <i class="fa-solid fa-display"></i>
-            <span>公開ページ管理</span>
+            <span>公開・サイト設定</span>
           </div>
           <ul class="admin-sidebar-list">
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-bio-links" data-group="公開ページ管理"
-                data-label="リンクプロフィール管理" onclick="switchAdminTab('tab-bio-links')">
-                <span class="admin-sidebar-item-left">
-                  <span class="icon is-small has-text-info"><i class="fa-solid fa-id-card"></i></span>
-                  <span>リンクプロフィール</span>
-                </span>
-              </button>
-            </li>
-            <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-showcase" data-group="公開ページ管理"
-                data-label="一般公開・作品展示設定" onclick="switchAdminTab('tab-showcase')">
-                <span class="admin-sidebar-item-left">
-                  <span class="icon is-small has-text-warning"><i class="fa-solid fa-display"></i></span>
-                  <span>一般公開・作品展示設定</span>
-                </span>
-              </button>
-            </li>
-          </ul>
-        </div>
-
-        <!-- サイト共通設定 -->
-        <div class="admin-sidebar-group">
-          <div class="admin-sidebar-group-title">
-            <i class="fa-solid fa-gear"></i>
-            <span>サイト共通設定</span>
-          </div>
-          <ul class="admin-sidebar-list">
-            <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-site-general" data-group="サイト共通設定"
+              <button type="button" class="admin-sidebar-item" data-tab="tab-site-general" data-group="公開・サイト設定"
                 data-label="サイト全体・表示設定" onclick="switchAdminTab('tab-site-general')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-sliders"></i></span>
@@ -1585,7 +1596,25 @@
               </button>
             </li>
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-calendar" data-group="サイト共通設定"
+              <button type="button" class="admin-sidebar-item" data-tab="tab-showcase" data-group="公開・サイト設定"
+                data-label="一般公開・作品展示設定" onclick="switchAdminTab('tab-showcase')">
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-warning"><i class="fa-solid fa-display"></i></span>
+                  <span>一般公開・作品展示設定</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-bio-links" data-group="公開・サイト設定"
+                data-label="リンクプロフィール管理" onclick="switchAdminTab('tab-bio-links')" data-adv>
+                <span class="admin-sidebar-item-left">
+                  <span class="icon is-small has-text-info"><i class="fa-solid fa-id-card"></i></span>
+                  <span>リンクプロフィール</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="admin-sidebar-item" data-tab="tab-calendar" data-group="公開・サイト設定"
                 data-label="カレンダー管理" onclick="switchAdminTab('tab-calendar')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-regular fa-calendar-days"></i></span>
@@ -1594,8 +1623,8 @@
               </button>
             </li>
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-settings" data-group="サイト共通設定"
-                data-label="共有ドライブ設定" onclick="switchAdminTab('tab-settings')">
+              <button type="button" class="admin-sidebar-item" data-tab="tab-settings" data-group="公開・サイト設定"
+                data-label="共有ドライブ設定" onclick="switchAdminTab('tab-settings')" data-adv>
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-brands fa-google-drive"></i></span>
                   <span>共有ドライブ設定</span>
@@ -1605,15 +1634,14 @@
           </ul>
         </div>
 
-        <!-- 運用・分析 -->
         <div class="admin-sidebar-group" data-adv>
           <div class="admin-sidebar-group-title">
             <i class="fa-solid fa-chart-line"></i>
-            <span>運用・分析</span>
+            <span>システム管理</span>
           </div>
           <ul class="admin-sidebar-list">
             <li>
-              <button type="button" class="admin-sidebar-item" data-tab="tab-security" data-group="運用・分析"
+              <button type="button" class="admin-sidebar-item" data-tab="tab-security" data-group="システム管理"
                 data-label="バックアップ・利用状況" onclick="switchAdminTab('tab-security')">
                 <span class="admin-sidebar-item-left">
                   <span class="icon is-small has-text-info"><i class="fa-solid fa-chart-line"></i></span>
@@ -3151,7 +3179,7 @@
                         </div>
                       </div>
                     </div>
-                    <div class="column is-6">
+                    <div class="column is-6" data-adv>
                       <div class="field">
                         <label class="label is-small">フォントスタイル</label>
                         <div class="select is-fullwidth">
@@ -3385,7 +3413,7 @@
             </div>
 
             <!-- 2. portal.html / index.html 表示項目の選択 -->
-            <div class="box mb-5">
+            <div class="box mb-5" data-adv>
               <h3 class="title is-4 mb-2">
                 <span class="icon has-text-info mr-1"><i class="fa-solid fa-eye"></i></span>
                 各ページの表示項目設定

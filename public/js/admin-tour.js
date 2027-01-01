@@ -15,7 +15,7 @@ const ADMIN_TOUR_STEPS = {
       popover: {
         title: '📢 お知らせ管理（詳細モード）',
         description:
-          '部員ポータルに掲載する連絡事項の作成・装飾・ピン留め・公開期間（NEWバッジ）などを細かく設定できる画面です。',
+          '部員ポータルに掲載する連絡事項の作成・装飾・ピン留め・公開期間（NEWバッジ）などを細かく設定できます。左のメニューは「日常の更新」「確認・承認」「公開・サイト設定」「システム管理」の4グループです。',
       },
     },
     {
@@ -23,7 +23,7 @@ const ADMIN_TOUR_STEPS = {
       popover: {
         title: '📢 お知らせ管理の使いかた',
         description:
-          '部員ポータルに載せる連絡事項を作る画面です。<br>タイトルと本文を入れて青いボタンを押すだけで公開できます。',
+          '部員ポータルに載せる連絡事項を作る画面です。<br>タイトルと本文を入れて青いボタンを押すだけで公開できます。日常の更新や申請確認は左のメニューから開けます。',
       },
     },
     {
@@ -1107,8 +1107,9 @@ function startCurrentTabTour(isManual = false) {
   const isEasy = isEasyAdminMode();
   let tabKey = detectActiveAdminTab();
 
-  // かんたんモード中に詳細専用タブ（tab-security）にいた場合はお知らせタブへ戻す
-  if (isEasy && tabKey === 'tab-security' && typeof switchAdminTab === 'function') {
+  // かんたんモードで非表示になるタブにいる場合はお知らせタブへ戻す
+  const advTabs = ['tab-security', 'tab-sns', 'tab-bio-links', 'tab-settings'];
+  if (isEasy && advTabs.includes(tabKey) && typeof switchAdminTab === 'function') {
     switchAdminTab('tab-news');
     tabKey = 'tab-news';
   }
