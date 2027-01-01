@@ -1,13 +1,13 @@
 (() => {
-  const bar = document.createElement('div');
+  const bar = document.getElementById('site-loading-progress') || document.createElement('div');
   bar.id = 'site-loading-progress';
   bar.className = 'site-loading-progress is-active';
   bar.setAttribute('role', 'progressbar');
   bar.setAttribute('aria-label', 'ページを読み込み中');
   bar.setAttribute('aria-valuetext', '読み込み中');
   bar.setAttribute('aria-hidden', 'false');
-  bar.innerHTML = '<span></span>';
-  document.body.prepend(bar);
+  if (!bar.firstElementChild) bar.innerHTML = '<span></span>';
+  if (!bar.parentNode) document.body.prepend(bar);
 
   let activeRequests = 0;
   let manualLoads = 0;
