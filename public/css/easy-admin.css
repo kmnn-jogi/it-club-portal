@@ -3,7 +3,7 @@
    ============================================================= */
 
 /* 1. 上級者向け目印（data-adv）がついた要素をすべて非表示 */
-html[data-easyMode="1"] [data-adv] {
+html[data-easy-mode="1"] [data-adv] {
   display: none !important;
 }
 
@@ -11,7 +11,7 @@ html[data-easyMode="1"] [data-adv] {
 .easy-only {
   display: none !important;
 }
-html[data-easyMode="1"] .easy-only {
+html[data-easy-mode="1"] .easy-only {
   display: inline-flex !important;
 }
 
