@@ -36,7 +36,7 @@
     .showcase-folder-card {
       cursor: pointer;
       border-left: 4px solid #f59e0b;
-      border-radius: 10px;
+      border-radius: var(--site-radius);
       transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
     .showcase-folder-card:hover {
@@ -45,7 +45,7 @@
     }
     .showcase-file-card {
       cursor: pointer;
-      border-radius: 12px;
+      border-radius: var(--site-radius);
       overflow: hidden;
       height: 100%;
       display: flex;
@@ -303,7 +303,7 @@
 </head>
 <body data-site-mode="public">
   <!-- トースト通知 -->
-  <div id="toast-container" style="position: fixed; bottom: 1rem; left: 1rem; z-index: 9999;"></div>
+  <div id="toast-container"></div>
 
   <!-- 全ページ共通ナビゲーション（一般公開用） -->
   <header id="site-navbar-host" data-nav-mode="public"></header>

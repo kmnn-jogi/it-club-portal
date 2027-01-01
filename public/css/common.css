@@ -235,11 +235,6 @@
       padding: 1rem;
     }
 
-    @media (prefers-color-scheme: dark) {
-      #site-lock-screen {
-        background: linear-gradient(135deg, #0369a1 0%, #0f172a 100%);
-      }
-    }
 
     .lock-card {
       max-width: 460px;
@@ -258,12 +253,6 @@
       transition: background 0.3s ease;
     }
 
-    @media (prefers-color-scheme: dark) {
-      .hero-aqua.is-default-theme {
-        background: linear-gradient(135deg, #0369a1 0%, #0c4a6e 100%);
-        color: #f0f9ff;
-      }
-    }
 
     .hero-aqua.has-bg-image::before {
       content: "";
@@ -433,11 +422,6 @@
       font-weight: 600;
     }
 
-    @media (prefers-color-scheme: dark) {
-      .news-detail-body a {
-        color: #38bdf8;
-      }
-    }
 
     .news-detail-body ul {
       list-style: disc;
@@ -513,12 +497,6 @@
       background-color: rgba(14, 165, 233, 0.08);
     }
 
-    @media (prefers-color-scheme: dark) {
-      .filter-settings-box {
-        background-color: rgba(14, 165, 233, 0.14);
-        border-color: rgba(56, 189, 248, 0.45);
-      }
-    }
 
     /* リッチテキストエディタ */
     .rich-toolbar {
@@ -618,15 +596,6 @@
       height: 18px;
     }
 
-    @media (prefers-color-scheme: dark) {
-      .sns-brand-dark {
-        color: #f8fafc !important;
-      }
-
-      .site-icon-wrapper {
-        background-color: rgba(148, 163, 184, 0.14);
-      }
-    }
 
     .work-card {
       height: 100%;
@@ -751,7 +720,8 @@
       }
     }
 
-    .hidden {
+    .hidden,
+    .is-hidden {
       display: none !important;
     }
 
@@ -1096,19 +1066,14 @@ iframe[src*="forms.gle"] {
 
 @media screen and (max-width: 640px) {
   .buttons:not(.has-addons) {
-    display: flex;
-    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding-bottom: 0.25rem;
-    -webkit-overflow-scrolling: touch;
   }
 
   .buttons:not(.has-addons) > .button {
-    width: auto;
-    flex: 0 0 auto;
-    white-space: nowrap !important;
+    width: 100%;
+    min-width: 0;
   }
 }
 

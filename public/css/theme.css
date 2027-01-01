@@ -21,8 +21,7 @@
 
 .hidden,
 .is-hidden {
-  opacity: 0 !important;
-  pointer-events: none !important;
+  display: none !important;
 }
 
 body[data-site-mode="portal"] #main-app-container {
@@ -548,7 +547,7 @@ body > footer.footer,
   align-items: flex-start;
   gap: 0.25rem;
   overflow: hidden;
-  color: var(--site-text-muted);
+  color: var(--site-muted-text);
   font-size: 0.78rem;
   line-height: 1.45;
 }
@@ -575,7 +574,7 @@ body > footer.footer,
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  color: var(--site-text-muted);
+  color: var(--site-muted-text);
   cursor: pointer;
   font-size: 0.9rem;
   font-weight: 600;
@@ -612,7 +611,7 @@ body > footer.footer,
   border: 1px solid var(--site-card-border);
   border-radius: calc(var(--site-radius) * 0.7);
   background: var(--site-card-surface);
-  color: var(--site-text-muted);
+  color: var(--site-muted-text);
   cursor: pointer;
   font-size: 0.78rem;
   text-align: left;

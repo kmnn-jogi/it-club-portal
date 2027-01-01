@@ -535,7 +535,7 @@ function renderShowcaseItems() {
             const safeUrl = escapeHtml(ensureAbsoluteUrl(w.url));
             return `
               <div class="column is-12-mobile is-6-tablet is-4-desktop">
-                <div class="box" style="height: 100%; display: flex; flex-direction: column; justify-content: space-between; border-top: 4px solid ${escapeHtml(borderColor)}; border-radius: 12px;">
+                <div class="box" style="height: 100%; display: flex; flex-direction: column; justify-content: space-between; border-top: 4px solid ${escapeHtml(borderColor)}; border-radius: var(--site-radius);">
                   <div style="min-width: 0;">
                     <div class="tags mb-2">
                       ${
@@ -783,7 +783,7 @@ function renderPublicBlogCards(posts) {
                        </div>`
                     : ''
                 }
-                <div class="is-flex is-align-items-center is-justify-content-space-between pt-2" style="border-top: 1px solid rgba(148,163,184,0.2);">
+                <div class="is-flex is-align-items-center is-justify-content-space-between pt-2" style="border-top: 1px solid var(--site-border);">
                   <span class="is-size-7 has-text-grey">
                     <i class="fa-solid fa-pen-nib mr-1"></i>${escapeHtml(p.author)}
                   </span>

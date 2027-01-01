@@ -25,7 +25,7 @@
 
     html {
       scroll-behavior: smooth;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      font-family: var(--site-font-family);
     }
 
     body {
@@ -50,7 +50,7 @@
 
     /* カードの丸み・シャドウ */
     .studio-box {
-      border-radius: 12px;
+      border-radius: var(--site-radius);
       border: 1px solid rgba(148, 163, 184, 0.25);
       box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
       transition: box-shadow 0.2s ease;
@@ -1250,9 +1250,7 @@
     function formatHtmlString(rawHtml) {
       if (!rawHtml || !rawHtml.trim()) return '';
       const parser = new DOMParser();
-      const doc = parser.parseFromString('<body data-site-mode="admin">' + rawHtml + '
-  <script src="/js/core.js"></script>
-</body>', 'text/html');
+      const doc = parser.parseFromString('<body data-site-mode="admin">' + rawHtml + '</body>', 'text/html');
       return serializeCleanHtmlFromDom(doc.body);
     }
 

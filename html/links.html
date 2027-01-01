@@ -1,0 +1,745 @@
+<!-- サイト表示パス: /links.html -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>リンク一覧 | 情報技術部</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/css/common.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet" />
+  <script defer src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
+  <style>
+    html, body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      position: relative;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    /* 背景画像オーバーレイ */
+    body.has-bg-image::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, var(--bg-overlay-opacity, 0.42));
+      backdrop-filter: blur(var(--bg-blur, 0px));
+      -webkit-backdrop-filter: blur(var(--bg-blur, 0px));
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* フォントバリエーション */
+    body.font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif; }
+    body.font-rounded { font-family: "M PLUS Rounded 1c", sans-serif; }
+    body.font-maru-pop { font-family: "Zen Maru Gothic", sans-serif; }
+    body.font-serif { font-family: "Shippori Mincho", serif; }
+    body.font-kaku-bold { font-family: "Dela Gothic One", sans-serif; }
+    body.font-handwriting { font-family: "Yomogi", cursive; }
+    body.font-brush { font-family: "Yuji Syuku", serif; }
+    body.font-pixel { font-family: "DotGothic16", monospace; }
+    body.font-cute-pop { font-family: "Hachi Maru Pop", cursive; }
+    body.font-mono { font-family: "JetBrains Mono", "Hiragino Kaku Gothic ProN", monospace; }
+    body.font-modern-en { font-family: "Montserrat", sans-serif; }
+    body.font-elegant-en { font-family: "Playfair Display", serif; }
+
+    .links-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 640px;
+      padding: 2.75rem 1.25rem 4rem;
+      margin: 0 auto;
+    }
+
+    /* アバター形状＆枠線 */
+    .bio-avatar-wrap {
+      width: 108px;
+      height: 108px;
+      margin: 0 auto 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .bio-avatar-wrap.ring-gradient {
+      padding: 4px;
+      background: linear-gradient(45deg, #f59e0b, #ec4899, #8b5cf6, #0ea5e9);
+    }
+
+    .bio-avatar-wrap.ring-neon {
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.8), 0 0 36px rgba(56, 189, 248, 0.4);
+    }
+
+    .bio-avatar, .bio-avatar-placeholder {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border: 3px solid rgba(255, 255, 255, 0.78);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+      background-color: rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bio-avatar-wrap.ring-gradient .bio-avatar,
+    .bio-avatar-wrap.ring-gradient .bio-avatar-placeholder {
+      border: 2px solid #ffffff;
+    }
+
+    /* アバター形状クラス */
+    .avatar-circle, .avatar-circle .bio-avatar, .avatar-circle .bio-avatar-placeholder { border-radius: 50%; }
+    .avatar-rounded, .avatar-rounded .bio-avatar, .avatar-rounded .bio-avatar-placeholder { border-radius: 26px; }
+    .avatar-square, .avatar-square .bio-avatar, .avatar-square .bio-avatar-placeholder { border-radius: 6px; }
+    .avatar-hexagon, .avatar-hexagon .bio-avatar, .avatar-hexagon .bio-avatar-placeholder {
+      border-radius: 0;
+      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+    }
+
+    .bio-description {
+      white-space: pre-wrap;
+      line-height: 1.65;
+      max-width: 520px;
+      margin: 0 auto 2rem;
+      opacity: 0.92;
+      overflow-wrap: anywhere;
+    }
+
+    /* リンク一覧レイアウトバリエーション */
+    #bio-links-list.layout-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    #bio-links-list.layout-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    #bio-links-list.layout-grid-2 .bio-link-item {
+      flex-direction: column;
+      text-align: center;
+      padding: 1.15rem 0.85rem;
+      margin-bottom: 0;
+      gap: 0.55rem;
+    }
+
+    #bio-links-list.layout-grid-2 .bio-link-arrow {
+      display: none;
+    }
+
+    #bio-links-list.layout-featured-first .bio-link-item:first-child {
+      padding: 1.3rem 1.35rem;
+      font-size: 1.12rem;
+      border-width: 2px;
+      transform: scale(1.01);
+    }
+
+    @media screen and (max-width: 480px) {
+      #bio-links-list.layout-grid-2 {
+        gap: 0.65rem;
+      }
+    }
+
+    /* リンクボタン共通 */
+    .bio-link-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      width: 100%;
+      padding: 0.95rem 1.2rem;
+      margin-bottom: 0.95rem;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1rem;
+      overflow: hidden;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    /* 順次フェードイン */
+    @keyframes linkFadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .bio-link-animate {
+      animation: linkFadeUp 0.4s ease backwards;
+    }
+
+    /* ホバーエフェクトバリエーション */
+    .hover-lift .bio-link-item:hover { transform: translateY(-3px) scale(1.01); }
+    .hover-zoom .bio-link-item:hover { transform: scale(1.03); }
+    .hover-slide .bio-link-item:hover { transform: translateX(5px); }
+    .hover-shine .bio-link-item::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.55s ease;
+      pointer-events: none;
+    }
+    .hover-shine .bio-link-item:hover::after {
+      left: 150%;
+    }
+
+    /* ボタン形状バリエーション */
+    .bio-btn-rounded { border-radius: 14px; }
+    .bio-btn-pill { border-radius: 999px; }
+    .bio-btn-square { border-radius: 4px; }
+    .bio-btn-double { border-radius: 10px; outline: 2px solid currentColor; outline-offset: -5px; }
+    .bio-btn-chamfer {
+      border-radius: 0;
+      clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+    }
+    .bio-btn-leaf { border-radius: 24px 4px 24px 4px; }
+    .bio-btn-parallelogram {
+      border-radius: 4px;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    }
+    .bio-btn-ribbon {
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+    }
+    .bio-btn-ticket {
+      border-radius: 6px;
+      clip-path: polygon(0 0, 100% 0, 100% 35%, 97% 50%, 100% 65%, 100% 100%, 0 100%, 0 65%, 3% 50%, 0 35%);
+    }
+    .bio-btn-dashed { border-radius: 12px; border: 2px dashed currentColor !important; }
+    .bio-btn-hard-shadow { border: 2px solid currentColor !important; box-shadow: 0 3px 0 currentColor !important; }
+
+    /* ================= テーマ別スタイル（全10種） ================= */
+    /* 1. グラスモーフィズム */
+    .theme-glass .bio-link-item {
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+      color: inherit;
+    }
+    .theme-glass .bio-link-item:hover { background: rgba(255, 255, 255, 0.34); }
+
+    /* 2. クリーン・ホワイト */
+    .theme-clean .bio-link-item {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+    }
+
+    /* 3. ダーク・モダン */
+    .theme-dark .bio-link-item {
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    /* 4. ポップ・立体シャドウ */
+    .theme-pop .bio-link-item {
+      background: #ffffff;
+      color: #0f172a;
+      border: 2px solid #0f172a;
+      box-shadow: 4px 4px 0px #0f172a;
+    }
+    .theme-pop .bio-link-item:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0px #0f172a;
+    }
+
+    /* 5. サイバー・ネオン */
+    .theme-neon .bio-link-item {
+      background: rgba(9, 13, 26, 0.85);
+      color: #e0f2fe;
+      border: 1.5px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45), inset 0 0 10px rgba(56, 189, 248, 0.15);
+    }
+    .theme-neon .bio-link-item:hover {
+      border-color: #f472b6;
+      box-shadow: 0 0 18px rgba(244, 114, 182, 0.65), inset 0 0 12px rgba(244, 114, 182, 0.25);
+    }
+
+    /* 6. ニューモーフィズム */
+    .theme-neumorphism .bio-link-item {
+      background: rgba(255, 255, 255, 0.25);
+      color: inherit;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 6px 6px 14px rgba(0, 0, 0, 0.16), -4px -4px 12px rgba(255, 255, 255, 0.25);
+    }
+
+    /* 7. レトロターミナル */
+    .theme-retro .bio-link-item {
+      background: #0a0f0d;
+      color: #4ade80;
+      border: 2px solid #4ade80;
+      box-shadow: 0 0 0 2px #0a0f0d, 0 0 0 4px #4ade80;
+    }
+    .theme-retro .bio-link-item:hover {
+      background: #4ade80;
+      color: #0a0f0d;
+    }
+
+    /* 8. パステル・ソフト */
+    .theme-pastel .bio-link-item {
+      background: #fff1f2;
+      color: #881337;
+      border: 2px solid #fda4af;
+      box-shadow: 0 6px 16px rgba(244, 63, 94, 0.12);
+    }
+
+    /* 9. ミニマル・下線のみ */
+    .theme-minimal .bio-link-item {
+      background: transparent;
+      color: inherit;
+      border: none;
+      border-bottom: 1.5px solid currentColor;
+      border-radius: 0 !important;
+      padding-left: 0.4rem;
+      padding-right: 0.4rem;
+    }
+
+    /* 10. グラデーション枠線 */
+    .theme-gradient-border .bio-link-item {
+      background: linear-gradient(#ffffff, #ffffff) padding-box,
+                  linear-gradient(135deg, #0ea5e9, #8b5cf6, #ec4899) border-box;
+      color: #0f172a;
+      border: 2.5px solid transparent;
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.16);
+    }
+
+    /* アウトライン指定時の上書き */
+    .bio-btn-outline {
+      background: transparent !important;
+      border: 2px solid currentColor !important;
+      color: inherit !important;
+      box-shadow: none !important;
+    }
+
+    .bio-link-icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.9);
+      overflow: hidden;
+    }
+
+    .bio-link-icon-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* 自動取得ファビコンは小さく中央に表示 */
+    .bio-link-icon-box img.site-favicon-img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+
+    .bio-link-text-wrap {
+      flex: 1 1 auto;
+      text-align: center;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .bio-link-subtitle {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 500;
+      opacity: 0.8;
+      margin-top: 0.15rem;
+    }
+
+    .bio-link-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 0.12rem 0.5rem;
+      border-radius: 999px;
+      background: #f59e0b;
+      color: #ffffff;
+      vertical-align: middle;
+      margin-left: 0.4rem;
+      letter-spacing: 0.03em;
+    }
+
+    .bio-qr-card {
+      margin-top: 2.25rem;
+      padding: 1.35rem;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+      display: inline-block;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="font-sans" data-site-mode="public" data-hide-site-footer="true">
+  <div id="links-loading-screen" class="hidden"></div>
+
+  <!-- 非公開画面 -->
+  <div id="links-closed-screen" class="section hidden" style="width: 100%; margin: auto 0;">
+    <div class="container" style="max-width: 520px;">
+      <div class="box has-text-centered p-6">
+        <span class="icon is-large has-text-grey mb-3"><i class="fa-solid fa-lock fa-3x"></i></span>
+        <h1 id="links-closed-title" class="title is-4 mb-3">このサイトは公開されていない</h1>
+        <p class="is-size-7 has-text-grey">現在このページは非公開に設定されています。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 公開メインコンテンツ -->
+  <main id="links-main-screen" class="links-container hidden">
+    <div class="has-text-centered">
+      <div id="bio-avatar-area"></div>
+      <h1 id="bio-profile-name" class="title is-3 mb-2" style="color: inherit;"></h1>
+      <p id="bio-profile-desc" class="bio-description is-size-6"></p>
+    </div>
+
+    <div id="bio-links-list" class="layout-list"></div>
+
+    <!-- QRコード表示エリア -->
+    <div id="bio-qr-wrapper" class="has-text-centered hidden">
+      <div class="bio-qr-card">
+        <p class="is-size-7 has-text-weight-bold mb-2">
+          <i class="fa-solid fa-qrcode mr-1"></i>このページのQRコード
+        </p>
+        <div id="bio-public-qr-canvas" style="line-height: 0;"></div>
+        <div class="buttons is-centered mt-3 mb-0">
+          <button type="button" class="button is-small is-light" onclick="copyCurrentPageUrl()">
+            <span class="icon is-small"><i class="fa-solid fa-link"></i></span>
+            <span>URLコピー</span>
+          </button>
+          <button type="button" class="button is-small is-info is-light" onclick="downloadPublicBioQr()">
+            <span class="icon is-small"><i class="fa-solid fa-download"></i></span>
+            <span>QR保存</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+
+  <script>
+    let publicBioQrInstance = null;
+
+    function isColorDark(hex) {
+      const clean = (hex || '#0ea5e9').replace('#', '');
+      if (clean.length !== 6) return true;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return luminance < 0.58;
+    }
+
+    function copyCurrentPageUrl() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        alert('このページのURLをコピーしました');
+      });
+    }
+
+    function downloadPublicBioQr() {
+      if (!publicBioQrInstance) return;
+      publicBioQrInstance.download({ name: 'profile-links-qr', extension: 'png' });
+    }
+
+    function loadBioFontStyle(fontStyle) {
+      const googleFonts = {
+        'maru-pop': 'Zen+Maru+Gothic:wght@400;700',
+        'kaku-bold': 'Dela+Gothic+One',
+        handwriting: 'Yomogi',
+        brush: 'Yuji+Syuku',
+        pixel: 'DotGothic16',
+        'cute-pop': 'Hachi+Maru+Pop',
+        'modern-en': 'Montserrat:wght@400;600;700',
+        'elegant-en': 'Playfair+Display:wght@400;600;700',
+      };
+      const font = googleFonts[fontStyle];
+      if (!font) return;
+
+      const linkId = `bio-font-${fontStyle}`;
+      if (document.getElementById(linkId)) return;
+      const link = document.createElement('link');
+      link.id = linkId;
+      link.rel = 'stylesheet';
+      link.href = `https://fonts.googleapis.com/css2?family=${font}&display=swap`;
+      document.head.appendChild(link);
+    }
+
+    function applyBioBackground(p) {
+      const c1 = p.bgColor || '#0ea5e9';
+      const c2 = p.bgColor2 || '#2563eb';
+      const angle = p.bgAngle || '135deg';
+      document.body.classList.remove('has-bg-image');
+      document.body.style.background = '';
+      document.body.style.backgroundColor = '';
+      document.body.style.backgroundImage = '';
+      document.body.style.backgroundSize = '';
+      document.body.style.backgroundPosition = '';
+
+      if (p.bgMode === 'color') {
+        document.body.style.background = c1;
+      } else if (p.bgMode === 'sunset') {
+        document.body.style.background = `linear-gradient(155deg, ${c1} 0%, ${c2} 55%, #4f46e5 100%)`;
+      } else if (p.bgMode === 'mesh') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `
+          radial-gradient(at 15% 15%, ${c2} 0px, transparent 55%),
+          radial-gradient(at 85% 20%, #ec4899 0px, transparent 50%),
+          radial-gradient(at 75% 85%, ${c2} 0px, transparent 55%),
+          radial-gradient(at 20% 85%, #38bdf8 0px, transparent 50%)
+        `;
+      } else if (p.bgMode === 'aurora') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `
+          radial-gradient(at 15% 15%, #34d399 0px, transparent 55%),
+          radial-gradient(at 85% 30%, #818cf8 0px, ${c2} 70%)
+        `;
+      } else if (p.bgMode === 'pattern-dots') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `radial-gradient(${c2} 1.5px, transparent 1.5px)`;
+        document.body.style.backgroundSize = '22px 22px';
+      } else if (p.bgMode === 'pattern-grid') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `
+          linear-gradient(to right, ${c2}33 1px, transparent 1px),
+          linear-gradient(to bottom, ${c2}33 1px, transparent 1px)
+        `;
+        document.body.style.backgroundSize = '28px 28px';
+      } else if (p.bgMode === 'pattern-stripe') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `repeating-linear-gradient(-45deg, transparent, transparent 12px, ${c2}55 12px, ${c2}55 24px)`;
+      } else if (p.bgMode === 'pattern-circuit') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `radial-gradient(${c2}55 2px, transparent 2px), linear-gradient(to right, ${c2}22 1px, transparent 1px)`;
+        document.body.style.backgroundSize = '24px 24px';
+      } else if (p.bgMode === 'radial-glow') {
+        document.body.style.background = `radial-gradient(circle at 50% 25%, ${c1} 0%, ${c2} 100%)`;
+      } else if (p.bgMode === 'diagonal-split') {
+        document.body.style.background = `linear-gradient(125deg, ${c1} 0%, ${c1} 49.8%, ${c2} 50.2%, ${c2} 100%)`;
+      } else if (p.bgMode === 'pattern-polka') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `radial-gradient(${c2}55 5px, transparent 5.5px), radial-gradient(${c2}55 5px, transparent 5.5px)`;
+        document.body.style.backgroundPosition = '0 0, 18px 18px';
+        document.body.style.backgroundSize = '36px 36px';
+      } else if (p.bgMode === 'pattern-checker') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `repeating-conic-gradient(${c2}33 0% 25%, transparent 0% 50%)`;
+        document.body.style.backgroundSize = '28px 28px';
+      } else if (p.bgMode === 'pattern-zigzag') {
+        document.body.style.backgroundColor = c1;
+        document.body.style.backgroundImage = `
+          linear-gradient(135deg, ${c2}44 25%, transparent 25%),
+          linear-gradient(225deg, ${c2}44 25%, transparent 25%),
+          linear-gradient(45deg, ${c2}44 25%, transparent 25%),
+          linear-gradient(315deg, ${c2}44 25%, transparent 25%)
+        `;
+        document.body.style.backgroundPosition = '14px 0, 14px 0, 0 0, 0 0';
+        document.body.style.backgroundSize = '28px 28px';
+      } else if (p.bgMode === 'image' && p.bgImageUrl) {
+        document.body.classList.add('has-bg-image');
+        document.body.style.background = `url("${p.bgImageUrl.replace(/"/g, '%22')}") center / cover no-repeat fixed`;
+        document.body.style.setProperty('--bg-overlay-opacity', p.bgOverlay ?? '0.45');
+        document.body.style.setProperty('--bg-blur', `${p.bgBlur || 0}px`);
+      } else {
+        document.body.style.background =
+          angle === 'radial'
+            ? `radial-gradient(circle at top, ${c1} 0%, ${c2} 100%)`
+            : `linear-gradient(${angle}, ${c1} 0%, ${c2} 100%)`;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const loadingEl = document.getElementById('links-loading-screen');
+      const closedEl = document.getElementById('links-closed-screen');
+      const mainEl = document.getElementById('links-main-screen');
+
+      try {
+        const res = await fetch('/api/bio-links/public');
+        const data = await res.json();
+
+        loadingEl.classList.add('hidden');
+
+        if (!data.enabled) {
+          document.getElementById('links-closed-title').textContent = data.message || 'このサイトは公開されていない';
+          closedEl.classList.remove('hidden');
+          return;
+        }
+
+        const p = data.profile || {};
+        const links = data.links || [];
+
+        document.title = `${p.name || 'リンク一覧'}`;
+
+        // フォント・背景・文字色適用
+        document.body.className = `font-${p.fontStyle || 'sans'}`;
+        loadBioFontStyle(p.fontStyle);
+        applyBioBackground(p);
+
+        if (p.textColor && p.textColor !== 'auto') {
+          document.body.style.color = p.textColor;
+        } else if (p.bgMode === 'image') {
+          document.body.style.color = '#ffffff';
+        } else {
+          document.body.style.color = isColorDark(p.bgColor) ? '#ffffff' : '#0f172a';
+        }
+
+        // テーマ＆ホバーエフェクトクラス適用
+        mainEl.classList.add(`theme-${p.theme || 'glass'}`);
+        mainEl.classList.add(`hover-${p.hoverEffect || 'lift'}`);
+
+        // アイコン描画（形状・リング枠線・エラー時フォールバック対応）
+        const avatarArea = document.getElementById('bio-avatar-area');
+        const shapeClass = `avatar-${p.avatarShape || 'circle'}`;
+        const ringClass = p.avatarBorder && p.avatarBorder !== 'none' ? `ring-${p.avatarBorder}` : '';
+        const innerAvatar = p.avatarUrl
+          ? `<img src="${escapeHtml(p.avatarUrl)}" alt="${escapeHtml(p.name)}" class="bio-avatar" onerror="this.outerHTML='<div class=\\'bio-avatar-placeholder\\'><i class=\\'fa-solid fa-laptop-code fa-2x\\'></i></div>'" />`
+          : `<div class="bio-avatar-placeholder"><i class="fa-solid fa-laptop-code fa-2x"></i></div>`;
+        avatarArea.innerHTML = `<div class="bio-avatar-wrap ${shapeClass} ${ringClass}">${innerAvatar}</div>`;
+
+        // 名前・説明描画
+        document.getElementById('bio-profile-name').textContent = p.name || '';
+        const descEl = document.getElementById('bio-profile-desc');
+        if (p.description) {
+          descEl.textContent = p.description;
+        } else {
+          descEl.classList.add('hidden');
+        }
+
+        // リンク一覧レイアウト＆ボタン形状描画
+        const listEl = document.getElementById('bio-links-list');
+        listEl.className = `layout-${p.layoutMode || 'list'}`;
+
+        const btnStyleMap = {
+          pill: 'bio-btn-pill',
+          square: 'bio-btn-square',
+          outline: 'bio-btn-rounded bio-btn-outline',
+          double: 'bio-btn-double',
+          chamfer: 'bio-btn-chamfer',
+          leaf: 'bio-btn-leaf',
+          parallelogram: 'bio-btn-parallelogram',
+          ribbon: 'bio-btn-ribbon',
+          ticket: 'bio-btn-ticket',
+          dashed: 'bio-btn-dashed',
+          'hard-shadow': 'bio-btn-hard-shadow',
+          rounded: 'bio-btn-rounded',
+        };
+        const btnStyleClass = btnStyleMap[p.buttonStyle] || 'bio-btn-rounded';
+
+        if (links.length === 0) {
+          listEl.innerHTML = '<p class="has-text-centered is-size-7" style="opacity: 0.8;">登録されているリンクはまだありません。</p>';
+        } else {
+          listEl.innerHTML = links
+            .map((item, idx) => {
+              const safeUrl = ensureAbsoluteUrl(item.url);
+              const meta = detectSnsIcon(item.title, item.url);
+              const iconContent =
+                item.icon_mode === 'custom' && item.icon_url
+                  ? `<img src="${escapeHtml(item.icon_url)}" alt="" onerror="this.outerHTML='<i class=\\'fa-solid fa-link\\' style=\\'color:#0ea5e9;\\'></i>'" />`
+                  : `<span style="color: ${escapeHtml(meta.color)}; display:inline-flex; align-items:center; justify-content:center;">${renderSiteIconHtml(meta, 'fa-lg', false)}</span>`;
+
+              const badgeHtml = item.badge_text
+                ? `<span class="bio-link-badge">${escapeHtml(item.badge_text)}</span>`
+                : '';
+              const subtitleHtml = item.subtitle
+                ? `<span class="bio-link-subtitle">${escapeHtml(item.subtitle)}</span>`
+                : '';
+
+              return `
+                <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer"
+                   class="bio-link-item bio-link-animate ${btnStyleClass}"
+                   style="animation-delay: ${Math.min(idx * 0.05, 0.5)}s;">
+                  <span class="bio-link-icon-box">${iconContent}</span>
+                  <span class="bio-link-text-wrap">
+                    <span>${escapeHtml(item.title)}${badgeHtml}</span>
+                    ${subtitleHtml}
+                  </span>
+                  <span class="bio-link-arrow" style="width: 36px; text-align: right; opacity: 0.65;">
+                    <i class="fa-solid fa-arrow-up-right-from-square is-size-7"></i>
+                  </span>
+                </a>
+              `;
+            })
+            .join('');
+        }
+
+        // QRコード描画
+        if (p.qrEnabled && typeof QRCodeStyling !== 'undefined') {
+          const qrWrapper = document.getElementById('bio-qr-wrapper');
+          const qrCanvas = document.getElementById('bio-public-qr-canvas');
+          qrWrapper.classList.remove('hidden');
+
+          publicBioQrInstance = new QRCodeStyling({
+            width: 190,
+            height: 190,
+            type: 'canvas',
+            data: window.location.href,
+            image: p.qrShowIcon && p.avatarUrl ? p.avatarUrl : undefined,
+            dotsOptions: {
+              color: p.qrFgColor || '#0f172a',
+              type: p.qrDotStyle || 'rounded',
+            },
+            backgroundOptions: {
+              color: p.qrBgColor || '#ffffff',
+            },
+            cornersSquareOptions: {
+              type: p.qrCornerStyle || 'extra-rounded',
+              color: p.qrFgColor || '#0f172a',
+            },
+            cornersDotOptions: {
+              type: p.qrCornerStyle === 'dot' ? 'dot' : 'square',
+              color: p.qrFgColor || '#0f172a',
+            },
+            imageOptions: {
+              crossOrigin: 'anonymous',
+              margin: 4,
+              imageSize: 0.35,
+            },
+          });
+          publicBioQrInstance.append(qrCanvas);
+        }
+
+        mainEl.classList.remove('hidden');
+      } catch (err) {
+        loadingEl.classList.add('hidden');
+        closedEl.classList.remove('hidden');
+      }
+    });
+  </script>
+
+  <script defer src="/js/core.js"></script>
+  <script defer src="/js/loading-progress.js"></script>
+</body>
+</html>

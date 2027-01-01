@@ -1756,7 +1756,7 @@ function renderWorks() {
       const hasUrl = Boolean(w.url && w.url.trim());
       const detailUrl = window.tenantPath(`/portal/work/?id=${encodeURIComponent(w.id)}`);
       return `
-      <div class="column is-12-tablet is-6-desktop is-4-desktop">
+      <div class="column is-12-mobile is-6-tablet is-4-desktop">
         <div class="box work-card" style="border-top-color: ${escapeHtml(borderColor)};">
           <div style="min-width: 0;">
             <div class="tags mb-2">
@@ -1816,11 +1816,6 @@ function renderWorks() {
 // =============================================================
 // 作品詳細ページ作成ツール＆5種類のテンプレート定義（Admin同等）
 // =============================================================
-function insertReqWorkPageTable() { insertRichTable('req-work-page-rich-editor'); }
-function addReqWorkPageTableRow() { addRichTableRow('req-work-page-rich-editor'); }
-function addReqWorkPageTableCol() { addRichTableCol('req-work-page-rich-editor'); }
-function removeReqWorkPageTableRow() { removeRichTableRow('req-work-page-rich-editor'); }
-function removeReqWorkPageTableCol() { removeRichTableCol('req-work-page-rich-editor'); }
 
 function initReqWorkPageBuilder(selectedTemplate = 'standard', initialHtml = '') {
   const options = Object.entries(WORK_PAGE_TEMPLATES).map(([key, tpl]) => ({
@@ -1889,128 +1884,7 @@ function insertReqWorkPageSnippet(htmlSnippet) {
   window.RichEditorCommon?.insertHtml('req-work-page-rich-editor', htmlSnippet);
 }
 
-function insertReqWorkPageTable() {
-  insertReqWorkPageSnippet(`
-    <table>
-      <thead>
-        <tr><th>項目</th><th>内容</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>項目1</td><td>詳細を記入</td></tr>
-        <tr><td>項目2</td><td>詳細を記入</td></tr>
-      </tbody>
-    </table><p></p>
-  `);
-}
-
-// カーソルが置かれている表のセル・行・テーブルを取得
-function getSelectedReqWorkPageTableCell() {
-  const editor = document.getElementById('req-work-page-rich-editor');
-  const selection = window.getSelection();
-  if (!editor || !selection || selection.rangeCount === 0) return null;
-
-  let node = selection.anchorNode;
-  if (node && node.nodeType === Node.TEXT_NODE) {
-    node = node.parentNode;
-  }
-  if (!node || !editor.contains(node)) return null;
-
-  const cell = node.closest('td, th');
-  const row = cell ? cell.closest('tr') : null;
-  const table = row ? row.closest('table') : null;
-  if (!cell || !row || !table || !editor.contains(table)) return null;
-
-  return { cell, row, table };
-}
-
-// 縦（行）を1つ増やす
-function addReqWorkPageTableRow() {
-  const target = getSelectedReqWorkPageTableCell();
-  if (!target) {
-    showToast('増やしたい表の中のマスをクリックしてから押してください', 'info');
-    return;
-  }
-
-  const colCount = target.row.cells.length;
-  const newRow = document.createElement('tr');
-  for (let i = 0; i < colCount; i++) {
-    const td = document.createElement('td');
-    td.textContent = '詳細を記入';
-    newRow.appendChild(td);
-  }
-
-  // 見出し行(thead)にカーソルがある場合はデータ部(tbody)の先頭に追加
-  if (target.row.parentElement && target.row.parentElement.tagName === 'THEAD') {
-    const tbody = target.table.querySelector('tbody');
-    if (tbody) {
-      tbody.insertBefore(newRow, tbody.firstChild);
-    } else {
-      target.table.appendChild(newRow);
-    }
-  } else {
-    target.row.after(newRow);
-  }
-}
-
-// 横（列）を1つ増やす
-function addReqWorkPageTableCol() {
-  const target = getSelectedReqWorkPageTableCell();
-  if (!target) {
-    showToast('増やしたい表の中のマスをクリックしてから押してください', 'info');
-    return;
-  }
-
-  const colIdx = target.cell.cellIndex;
-  target.table.querySelectorAll('tr').forEach((tr) => {
-    const isHeader =
-      (tr.parentElement && tr.parentElement.tagName === 'THEAD') || Boolean(tr.querySelector('th'));
-    const newCell = document.createElement(isHeader ? 'th' : 'td');
-    newCell.textContent = isHeader ? '見出し' : '内容';
-
-    const refCell = tr.cells[colIdx];
-    if (refCell) {
-      refCell.after(newCell);
-    } else {
-      tr.appendChild(newCell);
-    }
-  });
-}
-
-// 縦（行）を1つ減らす
-function removeReqWorkPageTableRow() {
-  const target = getSelectedReqWorkPageTableCell();
-  if (!target) {
-    showToast('削除したい行のマスをクリックしてから押してください', 'info');
-    return;
-  }
-
-  if (target.table.querySelectorAll('tr').length <= 1) {
-    target.table.remove();
-    return;
-  }
-  target.row.remove();
-}
-
-// 横（列）を1つ減らす
-function removeReqWorkPageTableCol() {
-  const target = getSelectedReqWorkPageTableCell();
-  if (!target) {
-    showToast('削除したい列のマスをクリックしてから押してください', 'info');
-    return;
-  }
-
-  const colIdx = target.cell.cellIndex;
-  if (target.row.cells.length <= 1) {
-    target.table.remove();
-    return;
-  }
-
-  target.table.querySelectorAll('tr').forEach((tr) => {
-    if (tr.cells[colIdx]) {
-      tr.cells[colIdx].remove();
-    }
-  });
-}
+function insertReqWorkPageTable() { insertRichTable('req-work-page-rich-editor'); }
 
 function insertReqWorkPageImage() {
   const imgUrl = window.prompt('挿入する画像のURL（https://...）を入力してください：');
@@ -2087,7 +1961,7 @@ async function loadPendingWorkRequests() {
     listEl.innerHTML = pendingWorkRequestsCache
       .map(
         (r) => `
-        <div class="is-flex is-align-items-center is-justify-content-space-between py-2" style="border-top: 1px solid rgba(148, 163, 184, 0.25); gap: 0.5rem;">
+        <div class="is-flex is-align-items-center is-justify-content-space-between py-2" style="border-top: 1px solid var(--site-border); gap: 0.5rem;">
           <div style="min-width: 0;">
             <p class="has-text-weight-semibold is-size-7 mb-0">
               ${
@@ -2671,7 +2545,7 @@ function renderPortalPublishedGrid(posts) {
                        </div>`
                     : ''
                 }
-                <div class="is-flex is-align-items-center is-justify-content-space-between pt-2" style="border-top:1px solid rgba(148,163,184,0.2);">
+                <div class="is-flex is-align-items-center is-justify-content-space-between pt-2" style="border-top:1px solid var(--site-border);">
                   <span class="is-size-7 has-text-grey">
                     <i class="fa-solid fa-pen-nib mr-1"></i>${escapeHtml(p.author)}
                   </span>

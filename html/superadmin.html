@@ -1,0 +1,387 @@
+<!-- サイト表示パス: /superadmin.html -->
+<!DOCTYPE html>
+<html lang="ja" data-site-theme="system">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>管理者 | 部活ポータル</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.2/css/bulma.min.css" />
+  <link rel="stylesheet" href="/css/common.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body { min-height: 100vh; }
+    .platform-shell { max-width: 1080px; margin: 0 auto; }
+    .platform-header, .platform-panel { border: 1px solid var(--site-border); border-radius: var(--site-radius); background: var(--site-bg); box-shadow: var(--site-shadow); }
+    .platform-header { padding: clamp(1.25rem, 4vw, 2rem); }
+    .platform-eyebrow { letter-spacing: .12em; }
+    .platform-stat-card { height: 100%; padding: 1.25rem; border: 1px solid var(--site-border); border-top: 3px solid var(--aqua-primary); border-radius: var(--site-radius); background: var(--site-bg); box-shadow: var(--site-shadow); }
+    .platform-stat-card .title { color: var(--site-text); }
+    .platform-dashboard-panel { border:1px solid var(--site-border); border-radius:var(--site-radius); background:var(--site-bg); box-shadow:var(--site-shadow); padding:1.25rem; }
+    .platform-dashboard-chart-scroll { width:100%; overflow-x:auto; }
+    .platform-dashboard-chart { display:block; width:100%; min-width:560px; color:var(--site-muted-text); }
+    .platform-dashboard-legend { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:.45rem 1rem; margin:.75rem 0 0; padding:0; list-style:none; }
+    .platform-dashboard-legend li { display:flex; align-items:center; gap:.5rem; min-width:0; font-size:.82rem; }
+    .platform-dashboard-legend li > span:nth-child(2) { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .platform-dashboard-legend-swatch { flex:0 0 .75rem; width:.75rem; height:.75rem; border-radius:50%; background:var(--legend-color); }
+    .tenant-card { --tenant-color: var(--aqua-primary); position: relative; overflow: hidden; border: 1px solid var(--site-border); border-left: 4px solid var(--tenant-color); border-radius: var(--site-radius); background: var(--site-bg); box-shadow: var(--site-shadow); transition: transform .18s ease, box-shadow .18s ease; }
+    .tenant-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px color-mix(in srgb, var(--tenant-color) 18%, transparent); }
+    .tenant-card .tenant-site-name { color: var(--tenant-color); }
+    .tenant-card.is-disabled { --tenant-color: #9ca3af; opacity: 0.82; }
+    .platform-panel { padding: clamp(1rem, 3vw, 1.5rem); }
+    .platform-login { max-width: 640px; margin: 0 auto; }
+    .platform-section-heading { display: flex; align-items: center; gap: .65rem; }
+    .platform-section-icon { color: var(--aqua-primary); }
+    .tenant-list { gap: 1rem; }
+    .tenant-stat { min-width: 105px; }
+    .slug-value { overflow-wrap: anywhere; }
+    .tenant-card details > summary { color: var(--aqua-deep); font-weight: 600; }
+    .platform-message-list { display:flex; flex-direction:column; gap:.45rem; max-height:65vh; overflow-y:auto; }
+    .platform-message-row { display:flex; align-items:center; gap:.35rem; }
+    .platform-message-item { display:flex; flex:1; flex-direction:column; gap:.3rem; min-width:0; width:100%; padding:.8rem; border:1px solid var(--site-border); border-radius:8px; background:var(--site-bg); color:var(--site-text); text-align:left; cursor:pointer; }
+    .platform-thread-delete { flex:0 0 auto; }
+    .platform-message-item:hover, .platform-message-item.is-selected { border-color:var(--aqua-primary); background:color-mix(in srgb, var(--aqua-primary) 8%, var(--site-bg)); }
+    .platform-message-conversation { display:flex; flex-direction:column; gap:.8rem; max-height:60vh; overflow-y:auto; }
+    .platform-message-bubble { width:fit-content; max-width:95%; padding:1rem; border:1px solid var(--site-border); border-radius:12px; background:var(--site-bg); overflow-wrap:anywhere; }
+    .platform-message-bubble.is-own { align-self:flex-end; border-color:color-mix(in srgb, var(--aqua-primary) 45%, var(--site-border)); background:color-mix(in srgb, var(--aqua-primary) 8%, var(--site-bg)); }
+    .platform-layout { display:grid; grid-template-columns:230px minmax(0, 1fr); gap:1.25rem; align-items:start; }
+    .platform-sidebar { position:sticky; top:1rem; padding:.75rem; border:1px solid var(--site-border); border-radius:var(--site-radius); background:var(--site-bg); box-shadow:var(--site-shadow); }
+    .platform-nav-button { display:flex; align-items:center; gap:.7rem; width:100%; padding:.75rem; border:0; border-radius:8px; background:transparent; color:var(--site-text); text-align:left; cursor:pointer; }
+    .platform-nav-button:hover, .platform-nav-button.is-active { background:color-mix(in srgb, var(--aqua-primary) 12%, var(--site-bg)); color:var(--aqua-deep); }
+    .platform-page-title { margin-bottom:1rem; }
+    .platform-map { padding:1rem; border:1px solid var(--site-border); border-radius:12px; background:var(--site-bg); }
+    .platform-map-root { display:inline-flex; align-items:center; gap:.6rem; padding:.8rem 1rem; border-radius:999px; background:color-mix(in srgb, var(--aqua-primary) 15%, var(--site-bg)); font-weight:700; }
+    .platform-map-clubs { margin:1rem 0 0 1.1rem; padding-left:1.2rem; border-left:2px solid var(--site-border); }
+    .platform-map-club { position:relative; margin:0 0 1rem; padding:1rem; border:1px solid var(--site-border); border-radius:10px; background:var(--site-bg); }
+    .platform-map-club::before { position:absolute; top:1.5rem; left:-1.35rem; width:1.2rem; border-top:2px solid var(--site-border); content:""; }
+    .platform-map-tree { margin:.75rem 0 0 .4rem; padding-left:1rem; border-left:2px solid var(--site-border); }
+    .platform-map-node { position:relative; padding:.35rem 0 .35rem .7rem; }
+    .platform-map-node::before { position:absolute; top:1rem; left:-1rem; width:.9rem; border-top:1px solid var(--site-border); content:""; }
+    .platform-feature-list { display:flex; flex-wrap:wrap; gap:.35rem; margin:.4rem 0 .25rem .4rem; }
+    .platform-feature { padding:.25rem .55rem; border-radius:999px; background:color-mix(in srgb, #22c55e 13%, var(--site-bg)); color:var(--site-text); font-size:.78rem; }
+    .platform-feature.is-disabled { background:color-mix(in srgb, #94a3b8 13%, var(--site-bg)); color:var(--site-muted-text); }
+    .platform-map-settings { margin-top:.75rem; }
+    @media (max-width: 640px) {
+      .platform-header { align-items: flex-start; gap: 0.75rem; }
+      .tenant-stat { min-width: 0; }
+    }
+    @media (max-width: 800px) {
+      .platform-layout { grid-template-columns:1fr; }
+      .platform-sidebar { position:static; display:flex; gap:.3rem; overflow-x:auto; }
+      .platform-nav-button { width:auto; min-width:max-content; }
+    }
+  </style>
+</head>
+<body data-site-mode="admin">
+  <main class="section">
+    <div class="platform-shell">
+      <header class="is-flex is-justify-content-space-between platform-header mb-5">
+        <div>
+          <p class="has-text-info has-text-weight-semibold is-size-7 platform-eyebrow">PLATFORM CONTROL</p>
+          <h1 class="title is-3 mb-2">管理者</h1>
+          <p class="subtitle is-6">クラブサイトと利用状況を一元管理します。</p>
+          <span id="platform-build-version" class="tag is-info is-light hidden" title="デプロイされたGitコミットを識別するバージョン"></span>
+        </div>
+        <button id="platform-logout" class="button is-light hidden" type="button">
+          <span class="icon"><i class="fa-solid fa-right-from-bracket"></i></span>
+          <span>ログアウト</span>
+        </button>
+      </header>
+
+      <section id="platform-login-panel" class="platform-panel platform-login" aria-labelledby="platform-login-title">
+        <h2 id="platform-login-title" class="title is-5">管理者ログイン</h2>
+        <p class="mb-4">Cloudflare Pages の環境変数 <code>SUPERADMIN_PASSWORD</code> に設定したパスワードを入力してください。</p>
+        <form id="platform-login-form">
+          <div class="field">
+            <label class="label" for="platform-password">パスワード</label>
+            <div class="control">
+              <input id="platform-password" class="input" type="password" autocomplete="current-password" required />
+            </div>
+          </div>
+          <button class="button is-info" type="submit">
+            <span class="icon"><i class="fa-solid fa-lock-open"></i></span>
+            <span>ログイン</span>
+          </button>
+        </form>
+      </section>
+
+      <div id="platform-error" class="notification is-danger is-light hidden" role="alert"></div>
+      <div id="platform-app" class="hidden">
+        <div class="platform-layout">
+          <nav class="platform-sidebar" aria-label="管理メニュー">
+            <button type="button" class="platform-nav-button is-active" data-platform-nav="dashboard">
+              <i class="fa-solid fa-chart-pie"></i><span>ダッシュボード</span>
+            </button>
+            <button type="button" class="platform-nav-button" data-platform-nav="clubs">
+              <i class="fa-solid fa-building-user"></i><span>クラブ管理</span>
+            </button>
+            <button type="button" class="platform-nav-button" data-platform-nav="settings">
+              <i class="fa-solid fa-gear"></i><span>サイト設定</span>
+            </button>
+            <button type="button" class="platform-nav-button" data-platform-nav="site-map">
+              <i class="fa-solid fa-diagram-project"></i><span>サイト関係図</span>
+            </button>
+            <button type="button" class="platform-nav-button" data-platform-nav="messages">
+              <i class="fa-solid fa-envelope"></i><span>adminメッセージ</span>
+            </button>
+            <button type="button" class="platform-nav-button" data-platform-nav="notices">
+              <i class="fa-solid fa-bullhorn"></i><span>お知らせ配信</span>
+            </button>
+            <button type="button" class="platform-nav-button" data-platform-nav="backup">
+              <i class="fa-solid fa-box-archive"></i><span>バックアップ</span>
+            </button>
+          </nav>
+          <div class="platform-page-content">
+            <h2 id="platform-page-title" class="title is-4 platform-page-title">ダッシュボード</h2>
+        <section class="columns is-multiline mb-2 platform-page-section" data-platform-section="dashboard" aria-label="全体統計">
+          <div class="column is-4">
+            <div class="platform-stat-card">
+              <p class="heading">登録クラブ</p>
+              <p id="summary-clubs" class="title is-4">-</p>
+            </div>
+          </div>
+          <div class="column is-4">
+            <div class="platform-stat-card">
+              <p class="heading">累計ページ閲覧数</p>
+              <p id="summary-views" class="title is-4">-</p>
+            </div>
+          </div>
+          <div class="column is-4">
+            <div class="platform-stat-card">
+              <p class="heading">登録作品数</p>
+              <p id="summary-works" class="title is-4">-</p>
+            </div>
+          </div>
+          <div class="column is-4">
+            <div class="platform-stat-card">
+              <p class="heading">直近24時間の閲覧数</p>
+              <p id="summary-recent-views" class="title is-4">-</p>
+            </div>
+          </div>
+        </section>
+        <section class="platform-dashboard-panel platform-page-section mb-5" data-platform-section="dashboard" aria-labelledby="dashboard-views-title">
+          <h3 id="dashboard-views-title" class="title is-5">クラブ別・直近24時間の閲覧状況</h3>
+          <p class="is-size-7 has-text-grey mb-4">時間単位の閲覧記録を集計しています。</p>
+          <div id="platform-dashboard-views">
+            <p class="has-text-grey">閲覧数を読み込んでいます...</p>
+          </div>
+        </section>
+
+        <section class="platform-panel hidden" data-platform-section="settings">
+          <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-gear platform-section-icon" aria-hidden="true"></i>部活一覧ページ設定</h2>
+          <p class="is-size-7 has-text-grey mb-4">公開ページ「clubs.html」のタイトルを設定します。</p>
+          <form id="platform-site-settings-form">
+            <div id="platform-site-settings-status" class="notification is-light hidden" role="status"></div>
+            <div class="field">
+              <label class="label" for="platform-clubs-page-title">部活一覧ページのタイトル</label>
+              <div class="control">
+                <input id="platform-clubs-page-title" class="input" type="text" maxlength="80" required
+                  placeholder="部活サイト一覧" />
+              </div>
+              <p class="help">1〜80文字。保存後、部活一覧ページに反映されます。</p>
+            </div>
+            <button class="button is-info" type="submit">
+              <span class="icon"><i class="fa-solid fa-floppy-disk"></i></span><span>タイトルを保存</span>
+            </button>
+          </form>
+        </section>
+
+        <div class="platform-page-section hidden" data-platform-section="clubs">
+        <section class="platform-panel mb-5">
+          <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-circle-plus platform-section-icon" aria-hidden="true"></i>新しいクラブを作成</h2>
+          <p class="is-size-7 has-text-grey mb-4">
+            URL は <code>https://（Pagesのドメイン）/クラブ名/</code> になります。管理者と部員用の初期パスワードを設定してください。
+          </p>
+          <form id="tenant-create-form">
+            <div class="columns is-multiline">
+              <div class="column is-6">
+                <label class="label" for="tenant-name">クラブ名</label>
+                <input id="tenant-name" class="input" maxlength="100" required placeholder="例：情報技術部" />
+              </div>
+              <div class="column is-6">
+                <label class="label" for="tenant-slug">URL用クラブ名</label>
+                <div class="field has-addons">
+                  <p class="control"><span class="button is-static">/</span></p>
+                  <p class="control is-expanded">
+                    <input id="tenant-slug" class="input" maxlength="40" pattern="[a-z0-9-]+" required placeholder="it-club" />
+                  </p>
+                  <p class="control"><span class="button is-static">/</span></p>
+                </div>
+                <p class="help">半角英小文字・数字・ハイフンを使用します。</p>
+              </div>
+              <div class="column is-6">
+                <label class="label" for="tenant-admin-password">管理者の初期パスワード</label>
+                <input id="tenant-admin-password" class="input" type="password" minlength="4" maxlength="256" autocomplete="new-password" required />
+              </div>
+              <div class="column is-6">
+                <label class="label" for="tenant-member-password">部員用の初期パスワード</label>
+                <input id="tenant-member-password" class="input" type="password" minlength="4" maxlength="256" autocomplete="new-password" required />
+              </div>
+            </div>
+            <button class="button is-info" type="submit">
+              <span class="icon"><i class="fa-solid fa-plus"></i></span>
+              <span>クラブを作成</span>
+            </button>
+          </form>
+        </section>
+
+        <section>
+          <div class="is-flex is-justify-content-space-between is-align-items-center mb-3">
+            <h2 class="title is-5 mb-0 platform-section-heading"><i class="fa-solid fa-building-user platform-section-icon" aria-hidden="true"></i>管理中のクラブ</h2>
+            <button id="platform-refresh" class="button is-small is-light" type="button">
+              <span class="icon"><i class="fa-solid fa-rotate"></i></span>
+              <span>更新</span>
+            </button>
+          </div>
+          <div id="tenant-list" class="is-flex is-flex-direction-column tenant-list"></div>
+        </section>
+        </div>
+
+        <section class="platform-panel hidden" data-platform-section="site-map">
+          <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-diagram-project platform-section-icon" aria-hidden="true"></i>サイト関係図</h2>
+          <p class="is-size-7 has-text-grey mb-4">公開クラブ一覧から各クラブのトップ、ポータル、設定で有効になっている機能までを樹形図で表示します。</p>
+          <div id="platform-site-map" class="platform-map" aria-live="polite">
+            <p class="has-text-grey">クラブ設定を読み込んでいます...</p>
+          </div>
+        </section>
+
+        <section class="platform-panel hidden" data-platform-section="messages">
+          <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-envelope platform-section-icon" aria-hidden="true"></i>adminとのメッセージ</h2>
+          <p class="is-size-7 has-text-grey mb-4">クラブごとのスレッドで、管理者とクラブadminが相互にメッセージを送受信できます。</p>
+          <div class="field">
+            <label class="label" for="platform-message-tenant">クラブ</label>
+            <div class="control">
+              <div class="select is-fullwidth">
+                <select id="platform-message-tenant"></select>
+              </div>
+            </div>
+          </div>
+          <div class="buttons">
+            <button id="platform-message-refresh" class="button is-small is-light" type="button">
+              <span class="icon"><i class="fa-solid fa-rotate"></i></span><span>更新</span>
+            </button>
+            <button id="platform-message-new" class="button is-small is-info" type="button">
+              <span class="icon"><i class="fa-solid fa-pen"></i></span><span>新しいメッセージ</span>
+            </button>
+          </div>
+          <div class="columns">
+            <div class="column is-4">
+              <div id="platform-message-list" class="platform-message-list">
+              </div>
+            </div>
+            <div class="column is-8">
+              <div id="platform-message-conversation">
+                <div class="notification is-light">クラブを選び、メッセージを開いてください。</div>
+              </div>
+              <form id="platform-message-form" class="hidden mt-4">
+                <div id="platform-message-subject-field" class="field">
+                  <label class="label" for="platform-message-subject">件名</label>
+                  <input id="platform-message-subject" class="input" maxlength="160" required />
+                </div>
+                <div class="field">
+                  <label class="label" for="platform-message-editor">本文</label>
+                  <div class="buttons are-small mb-2" role="toolbar" aria-label="本文の書式">
+                    <button class="button" type="button" data-platform-message-command="formatBlock" data-platform-message-value="H2">見出し</button>
+                    <button class="button" type="button" data-platform-message-command="bold" aria-label="太字"><i class="fa-solid fa-bold"></i></button>
+                    <button class="button" type="button" data-platform-message-command="italic" aria-label="斜体"><i class="fa-solid fa-italic"></i></button>
+                    <button class="button" type="button" data-platform-message-command="insertUnorderedList" aria-label="箇条書き"><i class="fa-solid fa-list-ul"></i></button>
+                    <button class="button" type="button" data-platform-message-command="insertOrderedList" aria-label="番号付きリスト"><i class="fa-solid fa-list-ol"></i></button>
+                    <button class="button" type="button" data-platform-message-action="link"><i class="fa-solid fa-link"></i><span>リンク</span></button>
+                    <button class="button" type="button" data-platform-message-action="table"><i class="fa-solid fa-table"></i><span>表</span></button>
+                    <button class="button" type="button" data-platform-message-command="undo" aria-label="元に戻す"><i class="fa-solid fa-rotate-left"></i></button>
+                    <button class="button" type="button" data-platform-message-command="redo" aria-label="やり直す"><i class="fa-solid fa-rotate-right"></i></button>
+                  </div>
+                  <div id="platform-message-editor" class="textarea" contenteditable="true" role="textbox"
+                    aria-multiline="true" style="min-height:180px; overflow-y:auto;"></div>
+                </div>
+                <button id="platform-message-send" class="button is-info" type="submit">
+                  <span class="icon"><i class="fa-solid fa-paper-plane"></i></span><span>送信</span>
+                </button>
+                <button type="button" id="platform-message-cancel" class="button is-light">キャンセル</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="platform-panel hidden" data-platform-section="notices">
+          <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-bullhorn platform-section-icon" aria-hidden="true"></i>管理者向けお知らせ</h2>
+          <p class="is-size-7 has-text-grey mb-4">選択したクラブのadmin画面へ、障害・修正情報などを配信します。admin側で閉じても、あとから再表示できます。</p>
+          <form id="platform-notice-form">
+            <div class="field">
+              <label class="label" for="platform-notice-title">タイトル</label>
+              <input id="platform-notice-title" class="input" maxlength="150" required />
+            </div>
+            <div class="field">
+              <div class="is-flex is-align-items-center is-justify-content-space-between mb-2">
+                <label class="label mb-0" for="platform-notice-editor">本文</label>
+                <div class="buttons are-small mb-0" aria-label="本文の書式">
+                  <button class="button" type="button" data-notice-command="formatBlock" data-notice-value="H2" aria-label="大見出し">見出し</button>
+                  <button class="button" type="button" data-notice-command="formatBlock" data-notice-value="H3" aria-label="小見出し">小見出し</button>
+                  <button class="button" type="button" data-notice-command="bold" aria-label="太字"><i class="fa-solid fa-bold"></i></button>
+                  <button class="button" type="button" data-notice-command="italic" aria-label="斜体"><i class="fa-solid fa-italic"></i></button>
+                  <button class="button" type="button" data-notice-command="underline" aria-label="下線"><i class="fa-solid fa-underline"></i></button>
+                  <button class="button" type="button" data-notice-command="insertUnorderedList" aria-label="箇条書き"><i class="fa-solid fa-list-ul"></i></button>
+                  <button class="button" type="button" data-notice-command="insertOrderedList" aria-label="番号付きリスト"><i class="fa-solid fa-list-ol"></i></button>
+                  <button class="button" type="button" data-notice-action="link"><i class="fa-solid fa-link"></i><span>リンク</span></button>
+                  <button class="button" type="button" data-notice-action="table"><i class="fa-solid fa-table"></i><span>表</span></button>
+                  <button class="button" type="button" data-notice-action="image"><i class="fa-regular fa-image"></i><span>画像</span></button>
+                  <button class="button" type="button" data-notice-command="insertHorizontalRule" aria-label="区切り線"><i class="fa-solid fa-minus"></i></button>
+                  <button class="button" type="button" data-notice-command="undo" aria-label="元に戻す"><i class="fa-solid fa-rotate-left"></i></button>
+                  <button class="button" type="button" data-notice-command="redo" aria-label="やり直す"><i class="fa-solid fa-rotate-right"></i></button>
+                </div>
+              </div>
+              <div id="platform-notice-editor" class="textarea" contenteditable="true" role="textbox"
+                aria-multiline="true" style="min-height: 180px; overflow-y: auto;"></div>
+            </div>
+            <div class="field">
+              <div class="is-flex is-align-items-center is-justify-content-space-between mb-2">
+                <label class="label mb-0">配信先</label>
+                <label class="checkbox is-size-7">
+                  <input id="platform-notice-select-all" type="checkbox" />
+                  稼働中をすべて選択
+                </label>
+              </div>
+              <div id="platform-notice-targets" class="columns is-multiline"></div>
+            </div>
+            <button class="button is-info" type="submit">
+              <span class="icon"><i class="fa-solid fa-paper-plane"></i></span>
+              <span>選択したクラブへ配信</span>
+            </button>
+          </form>
+          <hr />
+          <h3 class="title is-6">配信済み</h3>
+          <div id="platform-notice-list"></div>
+        </section>
+
+        <section class="platform-panel hidden" data-platform-section="backup">
+          <h2 class="title is-5 platform-section-heading"><i class="fa-solid fa-box-archive platform-section-icon" aria-hidden="true"></i>全サイトのバックアップ・復元</h2>
+          <div class="notification is-warning is-light">
+            復元すると、バックアップに含まれる全クラブ・設定・運用データへ置き換わります。復元前に現在の全サイトバックアップを保存してください。バックアップJSONには各クラブの管理者・部員用パスワードのハッシュ値と全設定が含まれるため、安全な場所に保管し、共有しないでください。管理者セッションは安全のため復元されません。
+          </div>
+          <div class="buttons">
+            <button id="platform-backup-export" class="button is-info" type="button">
+              <span class="icon"><i class="fa-solid fa-download"></i></span>
+              <span>全サイトをバックアップ</span>
+            </button>
+          </div>
+          <div class="field">
+            <label class="label" for="platform-backup-file">復元する全サイトバックアップ（JSON、50MB以下）</label>
+            <input id="platform-backup-file" class="input" type="file" accept=".json,application/json" />
+          </div>
+          <button id="platform-backup-restore" class="button is-danger" type="button" disabled>
+            <span class="icon"><i class="fa-solid fa-rotate-left"></i></span>
+            <span>全サイトを置き換えて復元</span>
+          </button>
+          <p id="platform-backup-status" class="help mt-3" role="status" aria-live="polite"></p>
+        </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script defer src="/js/core.js"></script>
+  <script defer src="/js/superadmin.js"></script>
+  <script defer src="/js/loading-progress.js"></script>
+</body>
+</html>

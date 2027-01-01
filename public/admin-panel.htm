@@ -1386,7 +1386,7 @@
             <span data-site-name>情報技術部</span>
           </a>
           <span class="tag is-info is-light has-text-weight-semibold ml-3 is-hidden-mobile">幹部管理ダッシュボード</span>
-          <span id="admin-build-version" class="tag is-info is-light ml-2 is-hidden-mobile hidden" title="デプロイされたGitコミットを識別するバージョン"></span>
+          <span id="admin-build-version" class="tag is-info is-light ml-2 is-hidden-mobile hidden" title="デプロイされたGitコミットを識別するバージョン" data-adv></span>
           <span class="easy-only easy-mode-badge ml-2">かんたんモード</span>
         </div>
 
@@ -1657,7 +1657,7 @@
                   <div id="platform-admin-notices-dismissed-list" class="mt-3"></div>
                 </details>
               </section>
-              <section class="mb-5" aria-labelledby="tenant-access-history-title">
+              <section class="mb-5" aria-labelledby="tenant-access-history-title" data-adv>
                 <div class="is-flex is-justify-content-space-between is-align-items-center mb-3"
                   style="gap: .75rem; flex-wrap: wrap;">
                   <div>
@@ -1798,7 +1798,7 @@
                     onclick="toggleNewsAdvancedToolbar(this)">
                     <span class="icon is-small"><i class="fa-solid fa-ellipsis"></i></span><span>その他の機能</span>
                   </button>
-                  <div id="news-toolbar-advanced" class="blog-toolbar-adv" aria-label="その他の書式">
+                  <div id="news-toolbar-advanced" class="blog-toolbar-adv" aria-label="その他の書式" data-adv>
                     <button type="button" class="button is-small" title="引用ブロック" onmousedown="event.preventDefault(); execNewsCmd('formatBlock', 'BLOCKQUOTE')"><i class="fa-solid fa-quote-left"></i><span>引用</span></button>
                     <button type="button" class="button is-small" title="水平線" onmousedown="event.preventDefault(); execNewsCmd('insertHorizontalRule')"><i class="fa-solid fa-minus"></i><span>区切り線</span></button>
                     <button type="button" class="button is-small is-info is-light" title="表を挿入" onmousedown="event.preventDefault(); insertNewsTable()"><i class="fa-solid fa-table"></i><span>表</span></button>
@@ -2125,7 +2125,7 @@
               </button>
             </div>
 
-            <div class="box mb-5" id="ai-work-import-box">
+            <div class="box mb-5" id="ai-work-import-box" data-adv>
               <h3 class="title is-4 mb-2">
                 <span class="icon has-text-info mr-1"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
                 AIで作品一覧を一括登録
@@ -2321,7 +2321,7 @@
 
           <!-- タブ3-3: リンクプロフィール管理（SNSリンク集ページ） -->
           <div id="tab-bio-links" class="admin-tab-pane hidden">
-            <div class="notification is-info is-light bio-profile-create-cta mb-4">
+            <div class="notification is-info is-light bio-profile-create-cta mb-4" data-adv>
               <span>プロフィールの作成は外部サイトからも行えます。</span>
               <a href="https://link-profile.pages.dev/" target="_blank" rel="noopener noreferrer"
                 class="button is-link is-light bio-profile-create-button">
@@ -2375,11 +2375,11 @@
                 <button type="button" class="button is-info bio-editor-step-button is-active"
                   data-bio-editor-tab="basic" onclick="setBioEditorStep('basic')">1. 基本情報</button>
                 <button type="button" class="button is-light bio-editor-step-button"
-                  data-bio-editor-tab="design" onclick="setBioEditorStep('design')">2. デザイン</button>
+                  data-adv data-bio-editor-tab="design" onclick="setBioEditorStep('design')">2. デザイン</button>
                 <button type="button" class="button is-light bio-editor-step-button"
                   data-bio-editor-tab="links" onclick="setBioEditorStep('links')">3. リンク</button>
                 <button type="button" class="button is-light bio-editor-step-button"
-                  data-bio-editor-tab="qr" onclick="setBioEditorStep('qr')">4. QR・公開</button>
+                  data-adv data-bio-editor-tab="qr" onclick="setBioEditorStep('qr')">4. QR・公開</button>
               </div>
 
               <!-- ワンクリックプリセット -->
@@ -3164,7 +3164,7 @@
                         </div>
                       </div>
                     </div>
-                    <div class="column is-12 site-font-settings">
+                    <div class="column is-12 site-font-settings" data-adv>
                       <div class="field">
                         <label class="label is-small" for="set-site-font-family">サイト全体のフォント</label>
                         <div class="select is-fullwidth">
@@ -3212,7 +3212,7 @@
                       <div class="field">
                         <label class="label is-small">カード・角のデザイン</label>
                         <div class="select is-fullwidth">
-                          <select id="set-site-card-style">
+                          <select id="set-site-card-style" data-adv>
                             <option value="rounded">角丸・柔らかい</option>
                             <option value="standard">標準</option>
                             <option value="sharp">角ばったデザイン</option>
@@ -3224,7 +3224,7 @@
                       <div class="field">
                         <label class="label is-small">画面の余白密度</label>
                         <div class="select is-fullwidth">
-                          <select id="set-site-density">
+                          <select id="set-site-density" data-adv>
                             <option value="comfortable">ゆったり</option>
                             <option value="standard">標準</option>
                             <option value="compact">コンパクト</option>
@@ -3236,7 +3236,7 @@
                       <div class="field">
                         <label class="label is-small">ナビゲーション表示</label>
                         <div class="select is-fullwidth">
-                          <select id="set-site-nav-style">
+                          <select id="set-site-nav-style" data-adv>
                             <option value="glass">半透明ガラス</option>
                             <option value="solid">標準・不透明</option>
                             <option value="minimal">境界線のみ・軽量</option>
@@ -3274,7 +3274,7 @@
               </div>
             </div>
 
-            <div class="box mb-5">
+            <div class="box mb-5" data-adv>
               <h3 class="title is-4 mb-2">
                 <span class="icon has-text-info mr-1"><i class="fa-solid fa-palette"></i></span>
                 サイト全体の見出し背景デザイン
@@ -3424,7 +3424,7 @@
               </button>
             </div>
 
-            <div class="box mb-5">
+            <div class="box mb-5" data-adv>
               <h3 class="title is-4 mb-2">
                 <span class="icon has-text-info mr-1"><i class="fa-solid fa-key"></i></span>
                 クラブのパスワード変更
@@ -3575,11 +3575,11 @@
 
           <!-- カレンダー管理 -->
           <div id="tab-calendar" class="admin-tab-pane hidden">
-            <div class="box mb-5">
+            <div class="box mb-5" data-adv>
               <h3 class="title is-5 mb-3">部員のカレンダー編集権限</h3>
               <div class="field">
                 <label class="checkbox">
-                  <input id="calendar-member-event-edit" type="checkbox" />
+                  <input id="calendar-member-event-edit" type="checkbox" data-adv />
                   部員が予定を追加・編集できる
                 </label>
               </div>
