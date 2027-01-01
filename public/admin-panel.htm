@@ -1348,8 +1348,10 @@
       border-radius: 8px;
     }
 
-    html[data-easy-mode="1"] .admin-main-content .container {
-      max-width: 820px;
+    #tenant-access-history .table-container {
+      max-height: min(55vh, 420px);
+      overflow: auto;
+      overscroll-behavior: contain;
     }
   </style>
 
