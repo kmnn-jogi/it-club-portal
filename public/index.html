@@ -13,6 +13,10 @@
       opacity: 0;
       visibility: hidden;
     }
+    html.site-index-revealing body > :not(#site-loading-progress):not(#site-index-loading-screen) {
+      opacity: 0;
+      visibility: visible;
+    }
     .site-loading-progress {
       position: fixed;
       z-index: 10000;
