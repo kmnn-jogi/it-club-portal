@@ -987,6 +987,28 @@
       margin-right: 0;
     }
 
+    .site-font-config {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      padding: 1rem;
+      border: 1px solid var(--site-border, rgba(148, 163, 184, 0.3));
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--aqua-primary, #0ea5e9) 4%, transparent);
+    }
+
+    .site-font-config > .columns {
+      margin: 0;
+    }
+
+    .site-font-config .column {
+      box-sizing: border-box;
+      min-width: 0;
+      padding-left: 0.5rem;
+      padding-right: 0.5rem;
+    }
+
     .site-font-settings .column {
       min-width: 0;
       padding-left: 0;
@@ -3181,62 +3203,70 @@
                         </div>
                       </div>
                     </div>
-                    <div class="column is-6" data-adv>
-                      <div class="field">
-                        <label class="label is-small">フォントスタイル</label>
-                        <div class="select is-fullwidth">
-                          <select id="set-site-font-style">
-                            <option value="sans">標準ゴシック</option>
-                            <option value="rounded">丸ゴシック寄り</option>
-                            <option value="serif">明朝体寄り</option>
-                            <option value="mono">等幅フォント寄り</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="column is-12 site-font-settings" data-adv>
-                      <div class="field">
-                        <label class="label is-small" for="set-site-font-family">サイト全体のフォント</label>
-                        <div class="select is-fullwidth">
-                          <select id="set-site-font-family" onchange="updateSiteBrandingPreview()">
-                            <option value="">上のフォントスタイルを使用</option>
-                            <option value="Noto Sans JP">Noto Sans JP（読みやすい標準）</option>
-                            <option value="M PLUS Rounded 1c">M PLUS Rounded 1c（丸ゴシック）</option>
-                            <option value="Zen Maru Gothic">Zen Maru Gothic（やわらかい丸ゴシック）</option>
-                            <option value="Shippori Mincho">Shippori Mincho（上品な明朝体）</option>
-                            <option value="Zen Old Mincho">Zen Old Mincho（伝統的な明朝体）</option>
-                            <option value="Kiwi Maru">Kiwi Maru（やさしい丸文字）</option>
-                            <option value="DotGothic16">DotGothic16（ドット風）</option>
-                            <option value="Dela Gothic One">Dela Gothic One（極太）</option>
-                            <option value="Orbitron">Orbitron（SF風）</option>
-                            <option value="Bebas Neue">Bebas Neue（英字見出し）</option>
-                          </select>
-                        </div>
-                        <p class="help">選んだフォントはサイト全体に反映されます。外部フォントを使う場合は下にURLを入力してください。</p>
-                      </div>
-                      <div class="columns is-multiline">
-                        <div class="column is-12">
-                          <label class="label is-small" for="set-site-font-url-type">URLの種類</label>
-                          <div class="select is-fullwidth">
-                            <select id="set-site-font-url-type" onchange="updateSiteBrandingPreview()">
-                              <option value="google">Google Fonts CSS</option>
-                              <option value="file">フォントファイル（woff2等）</option>
-                            </select>
+                    <div class="column is-12" data-adv>
+                      <section class="site-font-config" aria-labelledby="site-font-config-title">
+                        <h4 id="site-font-config-title" class="title is-5 mb-1">フォント設定</h4>
+                        <p class="help mb-3">サイト全体で使うフォントを選びます。外部フォントは必要な場合だけ設定してください。</p>
+                        <div class="columns is-multiline">
+                          <div class="column is-6">
+                            <div class="field">
+                              <label class="label is-small" for="set-site-font-style">フォントスタイル</label>
+                              <div class="select is-fullwidth">
+                                <select id="set-site-font-style">
+                                  <option value="sans">標準ゴシック</option>
+                                  <option value="rounded">丸ゴシック寄り</option>
+                                  <option value="serif">明朝体寄り</option>
+                                  <option value="mono">等幅フォント寄り</option>
+                                </select>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="column is-12 site-font-settings" data-adv>
+                            <div class="field">
+                              <label class="label is-small" for="set-site-font-family">サイト全体のフォント</label>
+                              <div class="select is-fullwidth">
+                                <select id="set-site-font-family" onchange="updateSiteBrandingPreview()">
+                                  <option value="">上のフォントスタイルを使用</option>
+                                  <option value="Noto Sans JP">Noto Sans JP（読みやすい標準）</option>
+                                  <option value="M PLUS Rounded 1c">M PLUS Rounded 1c（丸ゴシック）</option>
+                                  <option value="Zen Maru Gothic">Zen Maru Gothic（やわらかい丸ゴシック）</option>
+                                  <option value="Shippori Mincho">Shippori Mincho（上品な明朝体）</option>
+                                  <option value="Zen Old Mincho">Zen Old Mincho（伝統的な明朝体）</option>
+                                  <option value="Kiwi Maru">Kiwi Maru（やさしい丸文字）</option>
+                                  <option value="DotGothic16">DotGothic16（ドット風）</option>
+                                  <option value="Dela Gothic One">Dela Gothic One（極太）</option>
+                                  <option value="Orbitron">Orbitron（SF風）</option>
+                                  <option value="Bebas Neue">Bebas Neue（英字見出し）</option>
+                                </select>
+                              </div>
+                              <p class="help">選んだフォントはサイト全体に反映されます。外部フォントを使う場合は下にURLを入力してください。</p>
+                            </div>
+                            <div class="columns is-multiline">
+                              <div class="column is-12">
+                                <label class="label is-small" for="set-site-font-url-type">URLの種類</label>
+                                <div class="select is-fullwidth">
+                                  <select id="set-site-font-url-type" onchange="updateSiteBrandingPreview()">
+                                    <option value="google">Google Fonts CSS</option>
+                                    <option value="file">フォントファイル（woff2等）</option>
+                                  </select>
+                                </div>
+                              </div>
+                              <div class="column is-12">
+                                <label class="label is-small" for="set-site-font-url">フォントURL（HTTPS）</label>
+                                <input id="set-site-font-url" class="input" type="url" maxlength="2048"
+                                  placeholder="https://fonts.googleapis.com/css2?family=..." oninput="updateSiteBrandingPreview()" />
+                              </div>
+                              <div class="column is-12">
+                                <label class="label is-small" for="set-site-font-file-family">フォントファイルの名前</label>
+                                <input id="set-site-font-file-family" class="input" maxlength="80"
+                                  placeholder="例：My Club Font" oninput="updateSiteBrandingPreview()" />
+                                <p class="help">フォントファイルURLを使う場合に入力します。</p>
+                              </div>
+                            </div>
+                            <p class="help">Google Fontsは fonts.googleapis.com のCSS URLのみ、フォントファイルはHTTPSのwoff / woff2 / ttf / otfのみ利用できます。外部サービスのURLは閲覧者のブラウザーから読み込まれます。</p>
                           </div>
                         </div>
-                        <div class="column is-12">
-                          <label class="label is-small" for="set-site-font-url">フォントURL（HTTPS）</label>
-                          <input id="set-site-font-url" class="input" type="url" maxlength="2048"
-                            placeholder="https://fonts.googleapis.com/css2?family=..." oninput="updateSiteBrandingPreview()" />
-                        </div>
-                        <div class="column is-12">
-                          <label class="label is-small" for="set-site-font-file-family">フォントファイルの名前</label>
-                          <input id="set-site-font-file-family" class="input" maxlength="80"
-                            placeholder="例：My Club Font" oninput="updateSiteBrandingPreview()" />
-                          <p class="help">フォントファイルURLを使う場合に入力します。</p>
-                        </div>
-                      </div>
-                      <p class="help">Google Fontsは fonts.googleapis.com のCSS URLのみ、フォントファイルはHTTPSのwoff / woff2 / ttf / otfのみ利用できます。外部サービスのURLは閲覧者のブラウザーから読み込まれます。</p>
+                      </section>
                     </div>
                     <div class="column is-6" data-adv>
                       <div class="field">
