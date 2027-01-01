@@ -28,6 +28,12 @@
       bar.classList.remove('is-active');
       bar.setAttribute('aria-hidden', 'true');
       document.documentElement.classList.remove('site-index-loading');
+      const loadingScreen = document.getElementById('site-index-loading-screen');
+      if (loadingScreen) {
+        loadingScreen.classList.add('is-hiding');
+        loadingScreen.setAttribute('aria-hidden', 'true');
+        window.setTimeout(() => loadingScreen.remove(), 320);
+      }
     }, 450);
   };
 
